@@ -50,6 +50,7 @@ A.route('hoc', async view => {
   <h2 class="hubh">Công cụ chung</h2><div class="grid hubgrid">
     ${zon('gen') ? tile('vocab', '📘', 'Từ vựng theo chủ đề', `${C.words.toLocaleString('vi')} từ · ${C.topics} chủ đề · lọc A1 → C1`) : ''}
     ${tile('search', '🔎', 'Tra cứu', `${C.search.toLocaleString('vi')} mục: từ, câu, mẫu câu`)}
+    ${tile('phatam', '🗣', 'Bảng phát âm', '44 âm IPA · từ ví dụ · mẹo cho người Việt · luyện cặp âm')}
     ${tile('online', '🌐', 'Học online', 'Kênh, trang học miễn phí chọn lọc')}
     ${tile('map', '🗺', 'Bản đồ học', 'Mọi hạng mục trên một trang')}</div>
   ${other.length ? `<p class="mute small" style="margin-top:16px">Khu khác: ${other.map(z => `<a href="#${z}">${ZN[z][0]} ${ZN[z][1]}</a>`).join(' · ')} · <a href="#dangky">đổi khu học</a></p>` : ''}`;
@@ -64,7 +65,7 @@ A.route('luyen', async view => {
     ${tile('review', '🔁', 'Ôn tập', due ? `${due} thẻ đến hạn ôn` : 'Chưa có thẻ đến hạn')}
     ${tile('daily', '⚡', 'Thử thách hôm nay', dDone ? 'Đã xong hôm nay ✓ · làm lại để luyện' : '8 câu trộn · +30 XP')}</div>
   <h2 class="hubh">Trò chơi</h2><div class="grid hubgrid">
-    ${kid || zon('kids') ? tile('kplay', '🎪', 'Khu vui chơi của bé', 'Đếm số · bong bóng chữ · tô màu · sticker') + tile('kgame', '🎈', 'Trò chơi cho bé', 'Nghe chọn hình · lật thẻ · xếp chữ') : ''}
+    ${kid || zon('kids') ? tile('kplay', '🎪', 'Khu vui chơi của bé', 'Đếm số · bong bóng chữ · tô màu · sticker') + tile('kgame', '🎈', 'Trò chơi cho bé', 'Nghe chọn hình · lật thẻ · xếp chữ') + tile('kpuzzle', '🧩', 'Câu đố hình', 'Tìm đồ vật · xếp thứ tự · ghép hình') : ''}
     ${!kid ? tile('games', '⏱', 'Trò chơi từ vựng', 'Đua 60 giây · ghép cặp · nghe nhanh') : ''}
     <button class="card hcard" id="lSpin"><span class="tab"></span><div class="hrow"><span class="hic">🎡</span><div><h3>Vòng quay học tập</h3><span class="en">Không biết học gì? Quay thử!</span></div></div></button></div>
   <h2 class="hubh">Nói & kiểm tra</h2><div class="grid hubgrid">

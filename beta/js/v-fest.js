@@ -11,6 +11,9 @@ const vn = s => { const [y, m, d] = s.split('-'); return `${+d}/${+m}/${y}`; };
 const LUNAR_TET = { 2026: '02-17', 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-03', 2031: '01-23', 2032: '02-11' };
 const LUNAR_MOON = { 2026: '09-25', 2027: '09-15', 2028: '10-03', 2029: '09-22', 2030: '09-12', 2031: '10-01', 2032: '09-19' };
 const fixed = (md, before, after) => y => { const day = `${y}-${md}`; return [addD(day, -before), addD(day, after), day]; };
+/* 4.0.0: ngày theo thứ trong tuần (Ngày của Mẹ, của Cha, Lễ Tạ ơn) và Phục sinh */
+const nth = (m, wd, n, before, after) => y => { const d = new Date(y, m - 1, 1, 12); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + 7 * (n - 1)); const day = ymd(d); return [addD(day, -before), addD(day, after), day]; };
+const easter = (before, after) => y => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; const day = `${y}-${pad(mo)}-${pad(da)}`; return [addD(day, -before), addD(day, after), day]; };
 const lunar = (tbl, before, after) => y => tbl[y] ? [addD(`${y}-${tbl[y]}`, -before), addD(`${y}-${tbl[y]}`, after), `${y}-${tbl[y]}`] : null;
 /* key, emoji, tên, cửa sổ(năm) → [bắt đầu, kết thúc, ngày chính], hiệu ứng, màu a/b, lời chúc, sự kiện học liên quan */
 const FESTS = [
@@ -26,9 +29,15 @@ const FESTS = [
   ['halloween', '🎃', 'Halloween', fixed('10-31', 3, 0), 'spooky', '#ea580c', '#7c3aed', 'Happy Halloween! Trick or treat? Học từ vựng "rùng rợn" nào!', 'halloween'],
   ['teacher', '📚', 'Nhà giáo Việt Nam 20/11', fixed('11-20', 3, 0), 'flowers', '#2563eb', '#f59e0b', 'Tri ân thầy cô nhân ngày Nhà giáo Việt Nam 20/11!', 'teacher'],
   ['xmas', '🎄', 'Giáng sinh', fixed('12-25', 6, 1), 'snow', '#15803d', '#dc2626', 'Merry Christmas! Chúc bạn một mùa Giáng sinh ấm áp.', 'xmas'],
+  ['easter', '🐣', 'Lễ Phục sinh', easter(2, 1), 'eggs', '#16a34a', '#f472b6', 'Happy Easter! Đi tìm trứng và học từ mới về mùa xuân nhé.', ''],
+  ['book', '📚', 'Ngày Sách & Bản quyền 23/4', fixed('04-23', 2, 0), 'books', '#0d9488', '#f59e0b', 'Happy World Book Day! Đọc một truyện tiếng Anh ngắn hôm nay nhé.', ''],
+  ['mother', '💝', 'Ngày của Mẹ', nth(5, 0, 2, 2, 0), 'hearts', '#db2777', '#f59e0b', 'Happy Mother\'s Day! Nói "I love you, Mom" thật to nào.', ''],
+  ['father', '👔', 'Ngày của Cha', nth(6, 0, 3, 2, 0), 'balloons', '#1d4ed8', '#0ea5e9', 'Happy Father\'s Day! Gửi bố một lời cảm ơn bằng tiếng Anh nhé.', ''],
+  ['school', '🎒', 'Ngày tựu trường 5/9', fixed('09-05', 3, 0), 'books', '#2563eb', '#facc15', 'Welcome back to school! Năm học mới, từ vựng mới!', ''],
+  ['thanks', '🦃', 'Lễ Tạ ơn', nth(11, 4, 4, 2, 0), 'autumn', '#c2410c', '#a16207', 'Happy Thanksgiving! Hôm nay bạn biết ơn điều gì? I am thankful for…', ''],
   ['newyear', '🎆', 'Năm mới dương lịch', fixed('12-31', 1, 1), 'fireworks', '#4f46e5', '#f59e0b', 'Happy New Year! Năm mới, mục tiêu tiếng Anh mới!', 'xmas']];
-const FX = { blossom: ['🌼', '🌸', '🧧', '✨'], hearts: ['❤️', '💕', '💌', '✨'], flowers: ['🌷', '🌸', '💐', '🌼'], leaves: ['🍃', '🌱', '🍀', '🌍'], balloons: ['🎈', '🎈', '🎉', '⭐'], lanterns: ['🏮', '⭐', '🌕', '🥮'], spooky: ['🦇', '🎃', '👻', '🍬'], snow: ['❄️', '❄️', '❄️', '✨'], fireworks: ['✨', '⭐', '🎉', '✨'] };
-const FX_NAME = { blossom: 'Hoa mai, hoa đào, lì xì rơi', hearts: 'Trái tim bay', flowers: 'Hoa rơi', leaves: 'Lá xanh rơi', balloons: 'Bóng bay bay lên', lanterns: 'Đèn lồng bay lên', spooky: 'Dơi, bí ngô, ma vui nhộn', snow: 'Tuyết rơi', fireworks: 'Pháo hoa' };
+const FX = { blossom: ['🌼', '🌸', '🧧', '✨'], hearts: ['❤️', '💕', '💌', '✨'], flowers: ['🌷', '🌸', '💐', '🌼'], leaves: ['🍃', '🌱', '🍀', '🌍'], balloons: ['🎈', '🎈', '🎉', '⭐'], lanterns: ['🏮', '⭐', '🌕', '🥮'], spooky: ['🦇', '🎃', '👻', '🍬'], snow: ['❄️', '❄️', '❄️', '✨'], fireworks: ['✨', '⭐', '🎉', '✨'], eggs: ['🥚', '🐣', '🌷', '🐰'], books: ['📚', '✏️', '⭐', '📖'], autumn: ['🍂', '🍁', '🥧', '🌾'] };
+const FX_NAME = { blossom: 'Hoa mai, hoa đào, lì xì rơi', hearts: 'Trái tim bay', flowers: 'Hoa rơi', leaves: 'Lá xanh rơi', balloons: 'Bóng bay bay lên', lanterns: 'Đèn lồng bay lên', spooky: 'Dơi, bí ngô, ma vui nhộn', snow: 'Tuyết rơi', fireworks: 'Pháo hoa' , eggs: 'Trứng, gà con, hoa xuân', books: 'Sách, bút chì, ngôi sao', autumn: 'Lá thu rơi' };
 A.FESTS = FESTS;
 
 /* ---------- cấu hình ---------- */

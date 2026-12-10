@@ -2,7 +2,7 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.0.0 (10/12/2026, build 261210.10)
+## Có gì mới ở 4.0.0 (10/12/2026, build 261210.11)
 - 🧹 Sắp xếp lại toàn bộ app cho gọn: menu còn 4 nhóm Hôm nay · Học · Luyện tập · Của tôi (14 mục thay vì 22), chỉ hiện khu bạn đăng ký. Không bỏ nội dung nào.
 - 🏠 Trang chủ "Hôm nay" chỉ còn 5 khối: lời chào và mục tiêu, 3 bước hôm nay (Từ mới → Ôn tập → Thử thách, nút chính tự nhảy tới bước kế tiếp), sự kiện, khu học, luyện thêm. Ngắn hơn một nửa trên điện thoại.
 - 📚 Trang mới Học và Luyện tập gom các mục rời; mỗi khu chia nhóm rõ ràng; trang IELTS thu gọn bảng band, cấu trúc đề, lộ trình thành mục bấm mở (ngắn còn 1/3).
@@ -15,6 +15,10 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🏅 Thêm 24 thành tựu (tổng 60). Cấp bậc theo thành tựu: cứ 3 thành tựu lên 1 cấp, 8 bậc từ 🌱 Mầm non đến 👑 Bậc thầy; hiện ở góc trên, trang Tài khoản và trang Thành tựu & cấp bậc.
 - 🌐 Chuyển tiến độ từ Claude sang website (và ngược lại) bằng 1 nút: mở website kèm mã tiến độ, website hỏi xác nhận rồi nạp; đăng nhập trên website là đồng bộ mọi máy.
 - 🧸 Khu Trẻ em thêm nhóm "Bé tự làm": ✍️ Tập viết chữ hoa, chữ thường, số 0–10 (tô theo nét mờ bằng ngón tay, nghe âm phonics và từ ví dụ, chấm 1–3 sao); 🐾 Thú cưng học cùng bé (6 bạn, học 10 XP được 1 món ăn, trứng nở và lớn qua 5 bậc, mở phụ kiện, chạm để nghe tiếng Anh); 🎙 Nói theo & ghi âm (nghe mẫu, ghi giọng bé, nghe lại, so sánh, bố mẹ chấm sao; bản ghi không rời khỏi máy); 📊 Báo cáo tuần cho bố mẹ (7 ngày, lưu thành ảnh). Thêm 5 thành tựu cho bé.
+- 🧩 Khu Trẻ em thêm: Câu đố hình (tìm đồ vật theo giọng đọc, xếp thứ tự 3 hình, ghép hình 2×2 và 3×3), 🖨 Phiếu bài tập in A4 (tô chữ, nối từ với hình, điền chữ thiếu, đếm và viết số, đọc và tô màu; tạo mới mỗi lần, có trang đáp án, in hoặc lưu PDF), 🌙 Giờ đi ngủ (màn hình tối dịu, ôn 5 từ thật chậm rồi chúc ngủ ngon; bố mẹ hẹn giờ để app nhắc bé đi ngủ, chỉ là lời nhắc).
+- 🗣 Bảng phát âm cho người mới: 44 âm IPA chia 6 nhóm, mỗi âm 3 từ ví dụ có giọng đọc và mẹo cho người Việt; luyện 18 cặp âm dễ nhầm (ship/sheep, three/tree, light/right…). Có ở trang Học và khu Phổ thông.
+- 🎉 Thêm 6 dịp lễ có giao diện riêng: Phục sinh, Ngày Sách 23/4, Ngày của Mẹ, Ngày của Cha, Tựu trường 5/9, Lễ Tạ ơn (tổng 19 dịp).
+- 🔧 Đóng hộp thoại khi chuyển trang hoặc bấm Esc.
 - 🧪 Kênh BETA riêng tại https://ducnguyen7999.github.io/LingoEngo/beta/: số phiên bản 4.0.0-beta.N theo bản chính thức sắp ra; dữ liệu tách riêng (lần đầu chép tiến độ bản chính để thử, không bao giờ ghi đè bản chính).
 - 📲 Làm lại trang Cài app: dùng đường dẫn website https://ducnguyen7999.github.io/LingoEngo/ (không dùng link Claude). Hướng dẫn mới cho Android (Chrome › Cài đặt ứng dụng), iPhone · iPad (Safari › Thêm vào MH chính), Windows và Mac (Chrome, Edge, Safari › Thêm vào Dock), tự mở đúng máy đang dùng; icon LE có sẵn, không cần tải ảnh hay app tạo lối tắt.
 
