@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '3.8.1', build: '261210.3' };
+const App = window.App = { routes: {}, ver: '3.8.2', build: '261210.4' };
 const D = window.D = window.D || {};
 
 /* ---------- tiện ích ---------- */
@@ -464,7 +464,23 @@ App.boot = function () {
   if (App.upgradedFrom) setTimeout(() => App.toast(`Đã lên bản ${App.ver} · tiến độ học của bạn vẫn giữ nguyên`), 900);
   let framed = true; try { framed = window.top !== window.self; } catch (e) { }
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !framed && !/claude|anthropic/.test(location.hostname)) {
-    navigator.serviceWorker.register('sw.js').catch(() => { });
+    /* 3.8.2: tự cập nhật — hỏi bản mới khi mở app, khi quay lại app và mỗi 30 phút; có bản mới thì tải lại (lúc app đang ẩn thì tải lại ngay, đang học thì hiện nút) */
+    const hadCtl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const chk = () => reg.update().catch(() => { });
+      setInterval(chk, 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+    }).catch(() => { });
+    let reloading = false;
+    const doReload = () => { if (reloading) return; reloading = true; App.save(true); location.reload(); };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadCtl) return; /* lần cài đầu tiên: không cần tải lại */
+      if (document.hidden) return doReload();
+      const t = document.createElement('div'); t.className = 'updbar';
+      t.innerHTML = '<span>✨ Đã có bản Lingo Engo mới.</span><button class="btn sm">Cập nhật ngay</button>';
+      t.querySelector('button').onclick = doReload; document.body.appendChild(t);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) doReload(); });
+    });
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { App.save(true); if (cReady) { clearTimeout(cT); cloudWrite(); } } });
   addEventListener('pagehide', () => App.save(true));

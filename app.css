@@ -513,3 +513,7 @@ html.fest .hero{color:var(--ink)}
 /* 3.8.0 nhắc sao lưu tiến độ */
 .bknag{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:light-dark(#fffbeb,#2a2210);border:1px solid light-dark(#f59e0b,#a16207)}
 .bknag>span{font-size:24px}.bknag>div{flex:1 1 260px}.bknag b{display:block;color:var(--ink)}.bknag small{color:var(--mute)}
+
+/* 3.8.2 thanh báo bản mới */
+.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgb(0 0 0/.3);max-width:calc(100vw - 24px)}
+@media(min-width:900px){.updbar{bottom:24px}}
