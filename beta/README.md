@@ -14,6 +14,7 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🦊 Ảnh đại diện: 36 hình, 12 màu, 7 khung (khung đặc biệt mở theo cấp) và 6 màu nền app; lưu riêng cho từng người học.
 - 🏅 Thêm 24 thành tựu (tổng 60). Cấp bậc theo thành tựu: cứ 3 thành tựu lên 1 cấp, 8 bậc từ 🌱 Mầm non đến 👑 Bậc thầy; hiện ở góc trên, trang Tài khoản và trang Thành tựu & cấp bậc.
 - 🌐 Chuyển tiến độ từ Claude sang website (và ngược lại) bằng 1 nút: mở website kèm mã tiến độ, website hỏi xác nhận rồi nạp; đăng nhập trên website là đồng bộ mọi máy.
+- 🧸 Khu Trẻ em thêm nhóm "Bé tự làm": ✍️ Tập viết chữ hoa, chữ thường, số 0–10 (tô theo nét mờ bằng ngón tay, nghe âm phonics và từ ví dụ, chấm 1–3 sao); 🐾 Thú cưng học cùng bé (6 bạn, học 10 XP được 1 món ăn, trứng nở và lớn qua 5 bậc, mở phụ kiện, chạm để nghe tiếng Anh); 🎙 Nói theo & ghi âm (nghe mẫu, ghi giọng bé, nghe lại, so sánh, bố mẹ chấm sao; bản ghi không rời khỏi máy); 📊 Báo cáo tuần cho bố mẹ (7 ngày, lưu thành ảnh). Thêm 5 thành tựu cho bé.
 - 🧪 Kênh BETA riêng tại https://ducnguyen7999.github.io/LingoEngo/beta/: số phiên bản 4.0.0-beta.N theo bản chính thức sắp ra; dữ liệu tách riêng (lần đầu chép tiến độ bản chính để thử, không bao giờ ghi đè bản chính).
 - 📲 Làm lại trang Cài app: dùng đường dẫn website https://ducnguyen7999.github.io/LingoEngo/ (không dùng link Claude). Hướng dẫn mới cho Android (Chrome › Cài đặt ứng dụng), iPhone · iPad (Safari › Thêm vào MH chính), Windows và Mac (Chrome, Edge, Safari › Thêm vào Dock), tự mở đúng máy đang dùng; icon LE có sẵn, không cần tải ảnh hay app tạo lối tắt.
 
