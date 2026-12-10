@@ -1,5 +1,5 @@
 /* 4.0.0: khu "Tài khoản" gom hồ sơ + đăng nhập + sao lưu + người học; ảnh đại diện (biểu tượng, màu, khung, nền app);
-   thêm thành tựu; cấp bậc theo thành tựu cho từng hồ sơ (cứ 3 thành tựu lên 1 cấp); chuyển tiến độ giữa app trong Claude và website. */
+   thêm thành tựu; cấp bậc theo thành tựu cho từng hồ sơ (10 cấp theo số thành tựu); chuyển tiến độ giữa app trong Claude và website. */
 (function () {
 'use strict';
 const A = window.App, { esc, $, $$ } = A;
@@ -39,16 +39,18 @@ MORE.forEach(m => { if (!A.BADGES.some(b => b[0] === m[0])) A.BADGES.push(m); })
 
 /* ---------- cấp bậc theo thành tựu ---------- */
 const PER = 3;
-const TIERS = [[1, '🌱', 'Mầm non'], [3, '🌿', 'Chồi non'], [5, '📗', 'Người học'], [7, '🗣', 'Người nói'], [9, '🧭', 'Nhà thám hiểm'], [11, '🎓', 'Học giả'], [13, '🏅', 'Chuyên gia'], [16, '👑', 'Bậc thầy']];
-const tierOf = lv => TIERS.reduce((t, x) => lv >= x[0] ? x : t, TIERS[0]);
-A.rankOf = (P = A.P()) => { const n = Object.keys(P.badges || {}).length, lv = 1 + Math.floor(n / PER), t = tierOf(lv); return { n, lv, emo: t[1], tier: t[2], into: n % PER, need: PER, max: 1 + Math.floor(A.BADGES.length / PER) }; };
+/* 4.0.0: 10 cấp theo số thành tựu (càng lên cao càng cần nhiều) */
+const TIERS = [[0, '🌱', 'Mầm non'], [2, '🌿', 'Chồi non'], [5, '🍀', 'Lá xanh'], [9, '📗', 'Người học'], [14, '🗣', 'Người nói'], [20, '🧭', 'Nhà thám hiểm'], [27, '🚀', 'Người chinh phục'], [35, '🎓', 'Học giả'], [45, '🏅', 'Chuyên gia'], [58, '👑', 'Bậc thầy']];
+const tierOf = lv => TIERS[Math.max(0, Math.min(TIERS.length, lv) - 1)];
+A.LEVELS = TIERS;
+A.rankOf = (P = A.P()) => { const n = Object.keys(P.badges || {}).length, lv = TIERS.filter(t => n >= t[0]).length, t = TIERS[lv - 1], nx = TIERS[lv]; return { n, lv, emo: t[1], tier: t[2], into: nx ? n - t[0] : 1, need: nx ? nx[0] - t[0] : 1, left: nx ? nx[0] - n : 0, max: TIERS.length, top: !nx }; };
 /* giữ dạng cũ cho các chỗ đang gọi A.rank() */
-A.rank = () => { const R = A.rankOf(); return { k: R.lv - 1, n: R.n, lv: R.lv, r: [(R.lv - 1) * PER, R.emo, 'Cấp ' + R.lv, R.tier], next: [R.lv * PER, '', 'Cấp ' + (R.lv + 1), ''] }; };
+A.rank = () => { const R = A.rankOf(), t = TIERS[R.lv - 1], nx = TIERS[R.lv] || t; return { k: R.lv - 1, n: R.n, lv: R.lv, r: [t[0], R.emo, 'Cấp ' + R.lv, R.tier], next: [nx[0], nx[1], 'Cấp ' + Math.min(R.lv + 1, TIERS.length), nx[2]] }; };
 
 /* ---------- ảnh đại diện ---------- */
 const EMO = ['🦊', '🐼', '🐯', '🐨', '🐸', '🐵', '🐶', '🐱', '🐰', '🦁', '🐻', '🐧', '🦄', '🐙', '🐳', '🦖', '🐝', '🦋', '🌻', '🌈', '⭐', '🚀', '⚽', '🎸', '🎨', '📚', '🍉', '🍩', '🤖', '👾', '🧑‍🎓', '👩‍🏫', '👨‍💻', '👩‍🔬', '🧑‍🚀', '🦸'];
 const COL = ['#2563eb', '#0891b2', '#0d9488', '#16a34a', '#65a30d', '#ca8a04', '#ea580c', '#dc2626', '#db2777', '#9333ea', '#7c3aed', '#475569'];
-const FRAMES = [['none', 'Không khung', 1], ['ring', 'Viền trắng', 1], ['double', 'Viền đôi', 2], ['dots', 'Chấm bi', 3], ['rainbow', 'Cầu vồng', 5], ['gold', 'Vàng', 7], ['star', 'Ngôi sao', 10], ['crown', 'Vương miện', 13]];
+const FRAMES = [['none', 'Không khung', 1], ['ring', 'Viền trắng', 1], ['double', 'Viền đôi', 2], ['dots', 'Chấm bi', 3], ['rainbow', 'Cầu vồng', 4], ['gold', 'Vàng', 6], ['star', 'Ngôi sao', 8], ['crown', 'Vương miện', 10]];
 const BGS = [['', 'Mặc định', '#f4f6fb'], ['mint', 'Bạc hà', '#e7f7f0'], ['sky', 'Bầu trời', '#e6f1fd'], ['peach', 'Đào', '#fdeee6'], ['lav', 'Oải hương', '#efeafd'], ['sand', 'Cát', '#f7f1e3'], ['rose', 'Hồng phấn', '#fcebf1']];
 const av = (pr = A.prof()) => Object.assign({ e: '', c: pr.color || COL[0], f: 'ring', bg: '' }, pr.av || {});
 A.avatar = (pr = A.prof(), size = 40, cls = '') => {
@@ -104,7 +106,7 @@ A.route('taikhoan', async view => {
     <div class="acard-main">
       <input class="acard-name" id="anm" value="${esc(pr.name)}" maxlength="30" aria-label="Tên người học">
       <div class="acard-meta"><span class="rchip">${R.emo} Cấp ${R.lv} · ${esc(R.tier)}</span>${l ? `<a class="chip gray" href="#hoso">${esc((l.emo || '') + ' ' + l.label)}</a>` : '<a class="chip gray" href="#hoso">Đặt trình độ</a>'}${zn ? `<span class="chip gray">${zn}</span>` : ''}</div>
-      <div class="rbar">${A.bar(R.into, R.need)}<small>${R.into}/${R.need} thành tựu nữa lên Cấp ${R.lv + 1} · tổng ${R.n}/${A.BADGES.length}</small></div>
+      <div class="rbar">${A.bar(R.into, R.need)}<small>${R.top ? `Cấp cao nhất · tổng ${R.n}/${A.BADGES.length} thành tựu` : `Còn ${R.left} thành tựu nữa lên Cấp ${R.lv + 1} · tổng ${R.n}/${A.BADGES.length}`}</small></div>
       <div class="row" style="gap:8px;margin-top:10px"><a class="btn sm soft" href="#badges">🏅 Thành tựu</a><a class="btn sm soft" href="#hoso">🎚 Trình độ & lộ trình</a><button class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button></div>
     </div>
   </section>
@@ -176,11 +178,11 @@ A.render = async function () {
 /* trang thành tựu: cấp bậc theo thành tựu */
 A.route('badges', async view => {
   A.checkBadges(); const P = A.P(), R = A.rankOf();
-  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: '🏅 Thành tựu & cấp bậc', sub: `${R.n}/${A.BADGES.length} thành tựu · ${R.emo} Cấp ${R.lv} (${R.tier}) · cứ ${PER} thành tựu lên 1 cấp` });
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: '🏅 Thành tựu & cấp bậc', sub: `${R.n}/${A.BADGES.length} thành tựu · ${R.emo} Cấp ${R.lv} (${R.tier}) · 10 cấp, càng lên cao càng cần nhiều thành tựu` });
   const got = A.BADGES.filter(x => P.badges[x[0]]), not = A.BADGES.filter(x => !P.badges[x[0]]);
   const card = ([id, name, desc]) => `<div class="ach${P.badges[id] ? ' on' : ''}"><span class="ai">${P.badges[id] ? '🏅' : '🔒'}</span><div><b>${esc(name)}</b><small>${esc(desc)}${P.badges[id] ? ' · ' + esc(P.badges[id]) : ''}</small></div></div>`;
-  b.innerHTML = `<div class="rladder">${TIERS.map(t => `<div class="rt${R.lv >= t[0] ? ' ok' : ''}${tierOf(R.lv) === t ? ' cur' : ''}"><b>${t[1]}</b><span>${t[2]}</span><small>từ Cấp ${t[0]}</small></div>`).join('')}</div>
-    <div class="rbar big">${A.bar(R.into, R.need)}<small>Còn ${R.need - R.into} thành tựu nữa lên Cấp ${R.lv + 1}</small></div>
+  b.innerHTML = `<div class="rladder">${TIERS.map(t => `<div class="rt${R.lv > TIERS.indexOf(t) ? ' ok' : ''}${tierOf(R.lv) === t ? ' cur' : ''}"><b>${t[1]}</b><span>${t[2]}</span><small>Cấp ${TIERS.indexOf(t) + 1} · ${t[0]} thành tựu</small></div>`).join('')}</div>
+    <div class="rbar big">${A.bar(R.into, R.need)}<small>${R.top ? 'Bạn đã đạt cấp cao nhất 👑' : `Còn ${R.left} thành tựu nữa lên Cấp ${R.lv + 1} · ${TIERS[R.lv][1]} ${TIERS[R.lv][2]}`}</small></div>
     <h2 class="hubh">Đã đạt <span class="mute">${got.length}</span></h2><div class="achs">${got.map(card).join('') || '<p class="mute">Chưa có thành tựu nào. Học bài đầu tiên để nhận "Bước đầu tiên" nhé!</p>'}</div>
     <h2 class="hubh">Chưa đạt <span class="mute">${not.length}</span></h2><div class="achs">${not.map(card).join('')}</div>`;
 });

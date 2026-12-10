@@ -621,7 +621,7 @@ input[type=text],input[type=email],input[type=password],input[type=search],selec
 .hero::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:var(--grad);opacity:.10;pointer-events:none}
 .hero .deck{display:none}
 .side .sidecr{font-size:12px}
-[data-ch=beta] .brand b::after{content:"BETA";margin-left:6px;font-size:10px;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:6px;background:#f59e0b;color:#fff;vertical-align:3px}
+[data-ch=beta] .brand b::after{content:var(--betan,"BETA");margin-left:6px;font-size:10px;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:6px;background:#f59e0b;color:#fff;vertical-align:3px}
 [data-ch=beta] .brand span{display:inline}
 @media (max-width:720px){[data-ch=beta] .brand span b{font-size:0}[data-ch=beta] .brand span b::after{font-size:10px;margin-left:0}}
 @media (max-width:440px){.stat>span:nth-child(2){display:none}.top{gap:8px}}
