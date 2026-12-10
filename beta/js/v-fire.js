@@ -17,7 +17,9 @@ const paint = () => { document.querySelectorAll('.firebox').forEach(el => { el.i
 async function load() {
   if (F) return F;
   const [app, au, st] = await Promise.all([import(CDN + 'firebase-app.js'), import(CDN + 'firebase-auth.js'), import(CDN + 'firebase-firestore.js')]);
-  const fa = app.initializeApp(CFG);
+  const { appCheckKey, aiModel, ...opt } = CFG; const fa = app.initializeApp(opt);
+  /* 4.0.0-beta.8: App Check bằng reCAPTCHA Enterprise (Google Cloud Fraud Defense; reCAPTCHA v3 cũ đã ngừng) để Firebase AI Logic chỉ nhận yêu cầu từ website Lingo Engo. Key ID công khai, đặt appCheckKey trong fire-config.js; chưa có khoá thì bỏ qua. */
+  if (CFG.appCheckKey) { try { const ac = await import(CDN + 'firebase-app-check.js'); ac.initializeAppCheck(fa, { provider: new ac.ReCaptchaEnterpriseProvider(CFG.appCheckKey), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn('App Check', e); } }
   auth = au.getAuth(fa); fs = st.getFirestore(fa);
   F = { au, st, app: fa }; return F;
 }
@@ -104,7 +106,7 @@ A.fireLogin = () => {
       <label class="lgf"><span>Mật khẩu</span><span class="lgpw"><input type="password" id="flP" autocomplete="current-password" placeholder="Ít nhất 6 ký tự"><button type="button" class="lgeye" aria-label="Hiện mật khẩu">👁</button></span></label>
       <p class="lgmsg" id="flM" role="status"></p>
       <button class="btn lgmain" data-fl="in" id="flGo">Đăng nhập</button>
-      <div class="lglinks"><a href="#" data-fl="fg" id="flFg">Quên mật khẩu?</a><span class="mute" id="flGx">Nút Google lỗi? <a href="#" data-fl="g">Cách khác</a></span></div>
+      <div class="lglinks"><a href="#" data-fl="fg" id="flFg">Quên mật khẩu?</a><span class="mute" id="flGx">Nút Google lỗi? <a href="#" data-fl="g">Cách khác</a></span></div>${CFG.appCheckKey ? '<p class="lgrc">Trang được bảo vệ bởi reCAPTCHA; áp dụng <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Chính sách quyền riêng tư</a> và <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Điều khoản</a> của Google.</p>' : ''}
     </form></div>`,
     (box, close) => {
       const msg = (t, ok) => { const m = box.querySelector('#flM'); m.textContent = t; m.style.color = ok ? 'var(--ok)' : 'var(--bad)'; };
@@ -177,7 +179,7 @@ A.fireDoc = {
 };
 /* 4.0.0-beta.6: AI miễn phí trên website = Google Gemini qua Firebase AI Logic (Gemini Developer API, gói Spark không cần thẻ).
    Cần đăng nhập; mỗi máy tối đa AIDAY lượt/ngày (giới hạn chung của dự án ~500 lượt/ngày). Thử lần lượt các model flash-lite, nhớ model chạy được. */
-const AIM = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'], AIDAY = 40, AIQ = 'lingoengo.aiq', AIMK = 'lingoengo.aim';
+const AIM = [...(CFG.aiModel ? [CFG.aiModel] : []), 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'], AIDAY = 40, AIQ = 'lingoengo.aiq', AIMK = 'lingoengo.aim';
 let AIX = null;
 const aiE = c => { const e = new Error(c); e.code = c; return e; };
 const aiQ = () => { let q = {}; try { q = JSON.parse(localStorage.getItem(AIQ) || '{}'); } catch (e) { } return q.d === A.dayKey() ? q : { d: A.dayKey(), n: 0 }; };

@@ -724,3 +724,8 @@ html.printing body>*:not(#printArea){display:none!important}#printArea{display:n
 .lgmsg{min-height:1.2em;margin:0;font-size:13px;color:var(--bad)}.lgmsg:empty{display:none}
 .lgmain{width:100%;min-height:48px;font-size:16px;border-radius:14px}
 .lglinks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}.lglinks a{font-weight:600}
+
+/* 4.0.0-beta.8: ẩn huy hiệu reCAPTCHA nổi (che thanh dưới điện thoại); dòng ghi nguồn reCAPTCHA nằm trong hộp Đăng nhập */
+.grecaptcha-badge{visibility:hidden!important}
+.lgrc{margin:.7rem 0 0;font-size:.72rem;line-height:1.35;color:var(--mute,#6b7280);text-align:center}
+.lgrc a{color:inherit;text-decoration:underline}
