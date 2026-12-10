@@ -20,6 +20,7 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🎉 Thêm 6 dịp lễ có giao diện riêng: Phục sinh, Ngày Sách 23/4, Ngày của Mẹ, Ngày của Cha, Tựu trường 5/9, Lễ Tạ ơn (tổng 19 dịp).
 - 🔧 Đóng hộp thoại khi chuyển trang hoặc bấm Esc.
 - 🛠 Quản trị viên trên website giống HanyuPro: đăng nhập website bằng Gmail quản trị là mở được trang Quản trị viên (giao diện lễ tết) và lưu cho mọi người dùng website. Trang web không chứa email: quyền nằm trong luật bảo mật Firestore.
+- 🧭 Cuối menu gọn lại: 1 thẻ tài khoản (ảnh đại diện, tên, email đăng nhập hoặc cấp bậc, biểu tượng đồng bộ), 1 hàng Thông tin · Cài app, dòng bản quyền. Email dài không còn tràn ra ngoài.
 - 🤖 AI miễn phí cho mọi người học trên website: chấm IELTS Writing, nhận xét Speaking và Luyện nói với AI, mỗi máy 40 lượt/ngày (cần đăng nhập).
 - 🔐 Làm lại hộp Đăng nhập & đồng bộ: nút Google ở trên, thẻ Đăng nhập / Tạo tài khoản, ô Email và Mật khẩu thẳng hàng có nhãn ở trên, nút hiện mật khẩu, 1 nút chính, Quên mật khẩu gọn ở dưới.
 - 🔧 Sửa lỗi bản beta 3: bước "Trình độ hiện tại" khi đăng ký chỉ còn "Chưa biết".

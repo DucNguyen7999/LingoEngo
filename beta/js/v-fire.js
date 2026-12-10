@@ -166,7 +166,7 @@ A.render = async function () {
     const v = $('#view'), n = (A.current || {}).name;
     if (n === 'caidat' && v && !$('.firebox', v)) { const sl = $('#saoluu', v); const h = `<div class="panel firebox" style="margin-bottom:14px">${boxHtml()}</div>`; if (sl) sl.insertAdjacentHTML('afterend', h); }
     if (n === 'dangky' && v && !A.fire.user && !$('.firedk', v)) { const pb = $('.pb', v) || v; pb.insertAdjacentHTML('afterbegin', `<div class="panel firedk" style="margin-bottom:14px"><b>☁️ Đã học Lingo Engo ở máy khác?</b><p class="mute" style="margin:4px 0 8px">Đăng nhập tài khoản của bạn để lấy lại toàn bộ tiến độ, không cần đăng ký lại.</p><button class="btn" data-fire="in">Đăng nhập (Google hoặc email)</button></div>`); }
-    const side = $('#side'); if (side && !$('[data-fire]', side)) { const cr = $('.sidecr', side); if (cr) cr.insertAdjacentHTML('afterbegin', A.fire.user ? `<a class="flink" href="#taikhoan">☁️ ${esc(A.fire.user.email || 'Đã đăng nhập')}</a>` : '<a class="flink" href="#taikhoan" data-fire="in">☁️ Đăng nhập để đồng bộ</a>'); }
+    /* 4.0.0-beta.9: thẻ tài khoản cuối menu do A.sideAcct (v-tidy.js) vẽ */
     if (n === 'home' && v && !A.fire.user) { const nag = $('.bknag .row', v); if (nag && !$('[data-fire]', nag)) nag.insertAdjacentHTML('afterbegin', '<button class="btn sm" data-fire="in">☁️ Đăng nhập để tự đồng bộ</button>'); }
   } catch (e) { }
   return r;

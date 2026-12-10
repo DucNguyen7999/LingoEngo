@@ -729,3 +729,21 @@ html.printing body>*:not(#printArea){display:none!important}#printArea{display:n
 .grecaptcha-badge{visibility:hidden!important}
 .lgrc{margin:.7rem 0 0;font-size:.72rem;line-height:1.35;color:var(--mute,#6b7280);text-align:center}
 .lgrc a{color:inherit;text-decoration:underline}
+
+/* 4.0.0-beta.9: cuối menu gọn */
+.side .sidecr{margin-top:auto;padding:14px 4px 2px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--mute);border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.side .sidecr a.sacct{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:0;padding:8px 10px;border-radius:14px;background:var(--card);box-shadow:var(--sh);color:var(--ink);text-decoration:none;font-weight:500}
+.side .sidecr a.sacct:hover{background:var(--card);outline:2px solid color-mix(in srgb,var(--z) 35%,transparent)}
+.sacct .stx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+.sacct .stx b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sacct .stx small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sacct .sst{flex:none;display:grid;place-items:center;color:var(--mute)}
+.sacct .sst .ico{width:20px;height:20px}
+.sacct .sst.ok{color:var(--ok,#16a34a)}
+.sacct>:first-child{flex:none}
+.side .slinks{display:flex;justify-content:center;gap:2px;padding:0}
+.side .slinks a{flex:0 1 auto;flex-direction:row;justify-content:center;gap:5px;min-height:32px;padding:5px 9px;font-size:13px;font-weight:600;color:var(--mute);border-radius:10px;white-space:nowrap}
+.side .slinks a:hover{color:var(--zi);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.side .slinks a[aria-current]{box-shadow:none;background:transparent}
+.side .slinks .ico{width:17px;height:17px}
+.side .scopy{margin:0;padding:0 6px;font-size:11px;line-height:1.4;color:var(--mute);text-align:center}

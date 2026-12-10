@@ -25,6 +25,17 @@ const groupOf = name => {
 };
 const tabOf = name => { const g = groupOf(name); return ['kids', 'gen', 'ielts', 'hoc', 'vocab', 'search'].includes(g) ? 'hoc' : ['luyen', 'aitalk', 'review'].includes(g) ? 'luyen' : g === 'progress' ? 'progress' : ['caidat', 'taikhoan', 'parent'].includes(g) ? 'taikhoan' : 'home'; };
 
+/* 4.0.0-beta.9: cuối menu gọn: 1 thẻ tài khoản (ảnh, tên, email hoặc cấp bậc, trạng thái đồng bộ) + 1 hàng Thông tin · Cài app + bản quyền */
+A.sideAcct = () => {
+  let pr = {}; try { pr = A.prof() || {}; } catch (e) { }
+  const f = A.fire || {}, u = f.on && f.user;
+  let sub = '', st = '';
+  if (u) { sub = esc(u.email || 'Đã đăng nhập'); st = `<span class="sst ok" title="Đã đăng nhập, tiến độ tự đồng bộ">${A.ic('cloudok')}</span>`; }
+  else if (f.on) { sub = 'Chưa đăng nhập'; st = `<span class="sst" title="Chưa đăng nhập, tiến độ chỉ lưu trên máy này">${A.ic('cloud')}</span>`; }
+  else { try { const r = A.rankOf(); sub = `${r.emo} Cấp ${r.lv} · ${esc(r.tier)}`; } catch (e) { sub = 'Tài khoản'; } }
+  return `<a class="sacct" href="#taikhoan" title="Tài khoản${u ? ' · ' + esc(u.email || '') : ''}">${A.avatar ? A.avatar(pr, 34) : ''}<span class="stx"><b>${esc(pr.name || 'Tài khoản')}</b><small>${sub}</small></span>${st}</a>`;
+};
+window.addEventListener('le-fire-user', () => document.querySelectorAll('#side .sacct').forEach(el => { el.outerHTML = A.sideAcct(); }));
 A.paintNav = function (name) {
   const z = A.zoneOf(name) || ''; document.body.className = z ? 'zone-' + z : '';
   const g = groupOf(name);
@@ -34,7 +45,7 @@ A.paintNav = function (name) {
     ['sep', 'Luyện tập'], ['luyen', 'Luyện tập & trò chơi', 'game'], ['aitalk', 'Luyện nói với AI', 'chat'],
     ['sep', 'Của tôi'], ['progress', 'Tiến độ & thành tích', 'chart'], ['taikhoan', `Tài khoản${(() => { try { return A.profiles().length > 1 ? ' · ' + esc(A.prof().name) : ''; } catch (e) { return ''; } })()}`, 'kids'],
     ...(A.hasKidProfile && A.hasKidProfile() ? [['parent', 'Phụ huynh', 'kids']] : []), ['caidat', 'Cài đặt', 'gear']];
-  $('#side').innerHTML = S.map(([k, t, i]) => k === 'sep' ? `<div class="sep">${t}</div>` : `<a href="#${k}"${k === g ? ' aria-current="page"' : ''}>${A.ic(i)}${t}</a>`).join('') + `<div class="sidecr"><a class="flink" href="#info">ℹ Thông tin</a><a class="flink" href="#caiapp">📲 Cài app lên máy</a>© 2026 Duc Nguyen<br>All rights reserved</div>`;
+  $('#side').innerHTML = S.map(([k, t, i]) => k === 'sep' ? `<div class="sep">${t}</div>` : `<a href="#${k}"${k === g ? ' aria-current="page"' : ''}>${A.ic(i)}${t}</a>`).join('') + `<div class="sidecr">${A.sideAcct()}<div class="slinks"><a href="#info">${A.ic('info')}Thông tin</a><a href="#caiapp">${A.ic('inst')}Cài app</a></div><p class="scopy">© 2026 Duc Nguyen. All rights reserved.</p></div>`;
   const T = [['home', 'Hôm nay', 'home'], ['hoc', 'Học', 'book'], ['luyen', 'Luyện tập', 'game'], ['progress', 'Tiến độ', 'chart'], ['taikhoan', 'Tôi', 'kids']], t = tabOf(name);
   $('#tabs').innerHTML = T.map(([k, tt, i]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${A.ic(i)}${tt}</a>`).join('');
 };
