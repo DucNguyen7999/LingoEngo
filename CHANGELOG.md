@@ -1,0 +1,180 @@
+# Lingo Engo – Tự học tiếng Anh · Web app 3.8.1
+
+Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
+
+## Có gì mới ở 3.8.1 (10/12/2026, build 261210.3)
+- 🌐 Chạy được trên tên miền riêng (Netlify, Cloudflare Pages, GitHub Pages): trang Cài app hiện đúng đường dẫn của trang, có nút "Cài Lingo Engo thành app" của trình duyệt (Chrome/Edge/Android), iPhone thêm ra màn hình chính hiện icon LE. Hướng dẫn đưa lên web: HUONG_DAN_DUA_LEN_WEB.md.
+
+## Có gì mới ở 3.8.0 (10/12/2026, build 261210.2)
+- 💾 Giữ tiến độ chắc hơn: mỗi lần lưu ghi vào cả bộ nhớ trình duyệt và một bản dự phòng (IndexedDB) trên cùng máy; mở lại app tự lấy bản mới nhất, kể cả khi một trong hai bị xoá. Lưu cả khi đóng tab trên iPhone.
+- Người mở bằng link công khai hoặc chưa đăng nhập Claude (claude.ai không cho lưu lên tài khoản): trang chủ nhắc 3 ngày một lần, có nút Sao chép mã tiến độ / Tải file / Để sau.
+- Mã tiến độ ngắn gọn (LE1…, đã nén) thay cho đoạn dữ liệu dài; dán vào Cài đặt › Sao lưu & chuyển máy › Nạp mã để học tiếp ở máy khác. Tải file sao lưu dùng hộp lưu file của Claude (trước đây nút tải file không chạy trong claude.ai).
+
+## Có gì mới ở 3.7.1 (10/12/2026, build 261210.1)
+- Sửa cài app trên máy tính: nút cài giờ hiện cả trong cửa sổ app trước khi cài, báo rõ kết quả (đang cài / đã huỷ / cần cập nhật app Claude) thay vì im lặng.
+- Trang Cài app cho biết bạn đang mở ở đâu (app Claude trên máy tính, trình duyệt web hay điện thoại) và cần làm gì; hướng dẫn Windows/macOS theo cách mới của Claude (tên trang hoặc chuột phải › Install as app, Details, Share › Install as app; cần Claude desktop 6.28899.0 trở lên).
+
+## Có gì mới ở 3.7.0 (09/12/2026, build 261209.23)
+- 📲 Trang "Cài app" làm theo HanyuPro: đường dẫn Lingo Engo kèm nút Sao chép / Mở tab mới, hướng dẫn riêng cho Windows, macOS, iPhone · iPad và Android (tự mở sẵn đúng máy đang dùng).
+- iPhone có icon LE riêng qua app Phím tắt; Android qua Shortcut Maker. Nút "Tải icon Lingo Engo" (1024 px cho iPhone, 512 px cho Android, nền đầy đủ).
+- Máy tính: cài thành app qua Claude desktop, icon LE trên Dock / thanh tác vụ.
+- 🌙 Sửa chế độ tối (iPhone): thẻ chào, vòng % XP, tên người học, thẻ nhắc admin, nút viền và nhiều khối màu sáng giờ đổi theo nền tối, chữ rõ. Hiệu ứng tuyết chỉ còn bông tuyết (bỏ người tuyết), thưa và mờ hơn trên điện thoại. Thẻ từ trên trang chủ điện thoại không còn chồng lên nhau.
+
+## Có gì mới ở 3.6.1 (09/12/2026, build 261209.22)
+- Đổi tên "Quản trị lễ tết" thành "Quản trị viên".
+- Trang Thông tin gọn như HanyuPro: thẻ logo + phiên bản, các mục bấm để mở (Có gì mới, Nội dung, Lưu & đồng bộ, Quyền riêng tư, Bản quyền). Lối vào là 1 dòng nhỏ cuối mỗi trang thay cho mục trong menu.
+- Trang "Cài app lên máy" gọn lại: nút cài + hướng dẫn từng máy dạng bấm để mở (tự mở sẵn đúng loại máy đang dùng); trong Cài đặt chỉ còn 1 dòng nhỏ.
+
+## Có gì mới ở 3.6.0 (09/12/2026, build 261209.21)
+- Bộ biểu tượng app đầy đủ (16–512 px, maskable 192/512 cho Android, apple-touch 152/167/180 cho iPhone/iPad, ô Windows 144) vẽ lại từ logo LE; ảnh thẻ artifact sáng/tối (icons/thumb.png, thumb-dark.png) như HanyuPro.
+- Cài thành app trên máy tính qua Claude desktop (capability desktop): nút "Cài thành app", app có icon LE riêng trên Dock / thanh tác vụ.
+- Trang "Cài app lên máy" (#caiapp) hướng dẫn iPhone, Android, Windows/macOS, Chrome/Edge; manifest có lối tắt Từ mới / Thử thách / Ôn tập.
+
+## Có gì mới ở 3.5.0 (09/12/2026, build 261209.20)
+- Giao diện lễ tết cho 13 dịp (Tết Nguyên đán, Valentine, 8/3, Ngày Trái Đất, 30/4–1/5, 1/6, Trung thu, 2/9, 20/10, Halloween, 20/11, Giáng sinh, Năm mới): màu chủ đề, huy hiệu trên logo, lời chúc trên trang chủ, hiệu ứng (hoa mai đào, tim, hoa, lá, bóng bay, đèn lồng, dơi bí ngô, tuyết, pháo hoa). Tết âm lịch và Trung thu có lịch 2026–2032.
+- Trang "Quản trị lễ tết" chỉ chủ app (tài khoản Claude sở hữu artifact) mở được: bật/tắt từng dịp, chọn hiệu ứng, lời chúc, mật độ, phạm vi, bật ngay cho mọi người, xem thử. Cấu hình lưu ở db config/fest, áp dụng cho mọi người dùng đăng nhập.
+- Nhắc admin trên trang chủ trước mỗi dịp lễ (mặc định 14 ngày, chỉnh được).
+
+## Có gì mới ở 3.4.0 (09/12/2026, build 261209.19)
+- Trình độ mới "Bé · Mầm & Nhí" (3–6 tuổi, dưới Starters): từ mới mỗi ngày (mặc định 5) lấy từ thẻ hình, số đếm, chữ cái; lộ trình riêng.
+- Mục tiêu band IELTS theo hồ sơ (5.0–8.5): đặt khi đăng ký / Hồ sơ / trang IELTS; hiện số câu cần đúng Listening–Reading, tiêu chí Writing–Speaking, lộ trình; kết quả đề Reading/Listening so với mục tiêu; AI chấm Writing & Speaking theo mục tiêu.
+- +290 từ Cambridge (Starters 69, Movers 104, Flyers 117) tự biên soạn, có emoji và câu ví dụ (data/camx.js).
+- +7 bài đọc (B1×2, B2×2, C1×3) và +7 bài nghe (B1×2, B2×2, C1×3) mới (data/genx.js); trang Đọc hiểu / Nghe hiểu có bộ lọc cấp, mặc định theo trình độ hồ sơ.
+
+## Có gì mới ở 3.3.0 (09/12/2026, build 261209.18)
+- Đăng ký hồ sơ khi mở app lần đầu (và khi tạo người học mới): tên, ai sẽ học (bé / học sinh lớn, người đi làm / IELTS), trình độ hoặc làm bài kiểm tra, khu học muốn dùng.
+- Mỗi hồ sơ chọn 1 khu hoặc nhiều khu (Trẻ em, Phổ thông & Đi làm, IELTS). Menu, trang chủ, bản đồ học và vòng quay chỉ hiện khu đã chọn; mở khu bị ẩn sẽ có nút "Thêm khu này". Đổi trong Hồ sơ → Đổi khu học.
+
+## Có gì mới ở 3.2.3 (09/12/2026, build 261209.17)
+- Thiết kế lại trang Từ vựng theo chủ đề: mỗi nhóm là một khối có tiêu đề, số từ, thanh tiến độ; thẻ chủ đề xếp lưới gọn bên dưới (trước đây bị đẩy ra mép phải).
+
+## Có gì mới ở 3.2.2 (09/12/2026, build 261209.16)
+- Góc phụ huynh chỉ dành cho hồ sơ trẻ em: chỉ liệt kê các bé, mục thống kê dành cho bé; lối vào chỉ hiện khi có ít nhất một hồ sơ trình độ Bé (có thêm lối vào trong khu Trẻ em).
+- Người lớn / học sinh lớn / IELTS: từ hay sai chuyển vào trang Tiến độ.
+
+## Có gì mới ở 3.2.1 (09/12/2026, build 261209.15)
+- Sửa micro trong khung artifact: ưu tiên micro của Claude (Chrome máy tính); khi trình duyệt chặn micro (iPhone, khung nhúng) app tự mở ô nói bằng micro của bàn phím điện thoại / Win+H thay vì báo lỗi.
+
+## Có gì mới ở 3.2.0 (09/12/2026, build 261209.14)
+- Mỗi hồ sơ người học có trình độ riêng (Bé Starters/Movers/Flyers hoặc A1–C1), đặt ở trang "Hồ sơ & trình độ" hoặc tự động sau bài kiểm tra trình độ.
+- "Từ mới hôm nay": số từ mới mỗi ngày chọn theo trình độ (có tuỳ chọn thêm từ chuyên ngành).
+- Từ của ngày, Thử thách hôm nay (bản cho bé có câu hỏi hình), vòng quay, nhiệm vụ ngày và danh sách Nói với AI đều theo trình độ của từng người.
+- Trang chủ có thanh trình độ với lộ trình gợi ý.
+
+## Có gì mới ở 3.1.1 (09/12/2026)
+- Mục giọng đọc ghi rõ "Giọng máy đọc: giọng nam / giọng nữ" (biểu tượng loa thay cho hình người) để không nhầm với giới tính người học.
+
+## Có gì mới ở 3.1.0 (09/12/2026)
+- 🎯 Nhiệm vụ hôm nay: 3 nhiệm vụ mỗi ngày (nhiệm vụ thứ 3 đổi theo thứ trong tuần); xong cả 3 là "ngày hoàn hảo" +20 XP.
+- 📅 Lịch học 5 tuần trên trang chủ, viền vàng cho ngày hoàn hảo.
+- 🧊 Đóng băng chuỗi: cứ 7 ngày liên tiếp được 1 lượt (giữ tối đa 2), tự dùng khi lỡ 1 ngày.
+- 🎊 Sự kiện theo mùa (Giáng sinh & Năm mới, Tết, Valentine, Ngày Trái Đất, Thiếu nhi, Hè, Back to School, Trung thu, Halloween, 20/11): bộ 12 từ, bài đố, nhiệm vụ riêng và huy hiệu giới hạn theo năm.
+- 🏅 18 huy hiệu nhiệm vụ đặc biệt (Cú đêm, Chim sớm, Nhà hùng biện, Mọt sách nhí, Đa năng…) và 8 cấp bậc theo số huy hiệu (Seedling → Master).
+
+## Có gì mới ở 3.0.1 (09/12/2026)
+- Logo mới theo phong cách 2026: bong bóng trò chuyện dạng kính mờ chữ "LE" trên nền chuyển màu xanh ngọc → xanh dương → chàm, điểm sao vàng; bỏ màu hồng. Thay icon, favicon, icon cài đặt và thumbnail.
+
+## Có gì mới ở 3.0.0 (09/12/2026)
+- Đổi tên app thành **Lingo Engo**: logo bong bóng trò chuyện, icon, favicon, thumbnail chia sẻ mới. Tiến độ học giữ nguyên.
+- 🧭 Kiểm tra trình độ (người lớn A1–C1, trẻ em Starters–Flyers) và lộ trình gợi ý 5 bước.
+- 👨‍👩‍👧 Bảng theo dõi cho phụ huynh: phút học 14 ngày, ngày học, XP, phần đã học, từ hay sai + luyện lại.
+- 🤖 Luyện nói với AI: 11 tình huống (quán cà phê, phỏng vấn, công trường, IELTS Part 1, trẻ em…), sửa câu từng lượt, chấm điểm cuối buổi.
+- 📖 4 truyện tranh tương tác và 🎵 6 bài hát/chant tự soạn cho bé, chữ chạy theo lời.
+- ⏰ Nhắc học hằng ngày (thông báo khi mở app, tải lời nhắc vào lịch .ics) và mục tiêu tuần.
+- 🏆 Thi đua: gia đình trên cùng máy và nhóm bạn / lớp học bằng cách gửi mã điểm cho nhau.
+- 🔍 Tra cứu thêm 828 mục: Speaking 2026, Cambridge, Reading/Listening/Writing mới, truyện và bài hát.
+
+## Có gì mới ở 2.3.0 (09/12/2026)
+- Trang chủ: ⚡ Thử thách hôm nay (8 câu, +30 XP mỗi ngày), 📅 Từ của ngày, 🎡 Vòng quay học tập, khối "Đi nhanh tới" mở thẳng mọi hạng mục.
+- 🗺 Bản đồ học: tất cả hạng mục của 3 khu trên một trang. Thanh chuyển khu ở đầu mỗi khu, thẻ hạng mục có biểu tượng lớn.
+- Trẻ em: 🎪 Khu vui chơi của bé với Đếm số, Bong bóng chữ cái, Bé nghe lệnh, Tô màu theo nhiệm vụ (3 tranh), Sổ 16 sticker.
+
+## Có gì mới ở 2.2.1 (09/12/2026)
+- Logo mới: quả trứng "En" (bong bóng lời nói) nằm trong tổ 3 dải màu = 3 khu học. Biểu tượng app, favicon, icon PWA (có bản maskable) và ảnh thumbnail chia sẻ 1200×630 (og:image).
+
+## Có gì mới ở 2.2.0 (09/12/2026)
+- **Giọng đọc tự nhiên Nữ và Nam**: trong claude.ai dùng giọng tự nhiên của Claude (chọn giọng cho Nữ / Nam trong Cài đặt); ở nơi khác tự ưu tiên giọng Natural / Premium / Google của máy, có thể chọn riêng giọng Nữ và Nam. Nút 👩 / 👨 trên thanh trên cùng để đổi nhanh. Hội thoại và bài nghe đọc bằng cả 2 giọng.
+
+## Có gì mới ở 2.1.0 (09/12/2026)
+- **Giữ tiến độ khi lên phiên bản mới**: dữ liệu học không bao giờ bị xoá khi cập nhật; trước mỗi lần lên bản mới app tự cất 1 bản sao (khôi phục được ở Cài đặt).
+- **Lưu theo tài khoản Claude**: khi mở trong claude.ai và đã đăng nhập, tiến độ của từng người được lưu vào vùng riêng của họ (db `data/users/<id>/`), mở máy khác học tiếp được.
+- **Mặc định 1 người học**: mỗi người mở link trên máy mình đã có tiến độ riêng; chỉ bật "Nhiều người dùng chung máy" trong Cài đặt khi cả nhà dùng chung 1 máy.
+
+## Có gì mới ở 2.0.0 (09/12/2026)
+- **Khu IELTS sắp xếp lại theo 2026**: trang "IELTS 2026: thay đổi & chủ đề mới" (thi trên máy từ 2026, One Skill Retake, 7 nhóm chủ đề hay gặp, lộ trình 8 tuần).
+- **Speaking 2026**: 46 chủ đề Part 1, 66 đề Part 2 gom thành 10 nhóm ghép đề (mỗi nhóm 1 bài mẫu viết mới, từ vựng, mẹo đổi chi tiết), câu hỏi Part 3, luyện nói qua micro và AI nhận xét. Danh sách đề lấy từ tài liệu tác giả cung cấp.
+- **Thêm bài luyện nhiều chủ đề**: 2 bộ Reading mới (AI đọc phim y khoa, tuần làm 4 ngày, vi nhựa, nông trại thẳng đứng, ngôn ngữ biến mất, rác vũ trụ), 2 đề Listening mới (40 câu mỗi đề), 4 đề Writing Task 1 và 6 đề Writing Task 2 chủ đề mới có bài mẫu.
+- **Khu Trẻ em**: lộ trình Cambridge Starters → Movers → Flyers (Pre A1 → A2): từ vựng theo cấp, cấu trúc câu, đề luyện Nghe – Đọc Viết – Nói tự soạn.
+
+## Đưa lên mạng cho người học (chọn 1 cách)
+Ứng dụng là các file tĩnh, không cần máy chủ hay cơ sở dữ liệu. Micro và nút "Cài ứng dụng" chỉ chạy khi trang được mở qua **https**.
+
+1. **Netlify Drop**: đây là cách nhanh nhất, không cần lập trình.
+   - Vào app.netlify.com/drop.
+   - Kéo cả thư mục này vào trang.
+   - Netlify cho ngay một link https. Bạn có thể đổi tên miền trong phần cài đặt của Netlify.
+2. **Cloudflare Pages** hoặc **GitHub Pages**:
+   - Tải thư mục này lên một kho (repository) mới.
+   - Bật Pages cho kho đó, chọn thư mục gốc.
+3. **Hosting riêng hoặc tên miền riêng**:
+   - Chép toàn bộ thư mục vào `public_html` (hoặc thư mục con, ví dụ `/tienganh/`).
+   - Bật https (SSL).
+
+Khi cập nhật bản mới, nhớ đổi `V` ở dòng đầu `sw.js` để máy người học tải lại.
+
+## Chạy thử trên máy
+- Bấm đúp vào `index.html` là mở được (micro, cài đặt và chạy offline không hoạt động khi mở kiểu này).
+- Hoặc chạy lệnh `python3 -m http.server 8000` trong thư mục này, rồi mở http://localhost:8000.
+
+## Tính năng
+- **Tiến độ**: lưu trong trình duyệt, giữ nguyên khi lên bản mới; trong claude.ai còn lưu theo tài khoản Claude của từng người. Có thể bật nhiều người học dùng chung một máy.
+- **Sao lưu**: Cài đặt → Chép dữ liệu / Tải file sao lưu → Nhập dữ liệu ở máy khác.
+- **Từ vựng theo chủ đề** (1.1.0): 137 chủ đề xếp vào 12 nhóm (Giao tiếp, Nhà cửa, Ăn uống, Công việc, Xây dựng…), lọc theo cấp A1 → C1 / Chuyên ngành, ô tìm kiếm riêng cho kho từ vựng, nút "Đã thuộc" cho từng từ.
+- **Thẻ ghi nhớ**: ôn theo kiểu lặp lại ngắt quãng. Các thẻ đến hạn từ mọi khu gom vào màn hình "Ôn tập hôm nay".
+- **Điểm và huy hiệu**: XP, mục tiêu mỗi ngày, chuỗi ngày học, cấp độ, 18 huy hiệu.
+- **Bài tập tự chấm**:
+  - Trắc nghiệm, Đúng / Sai, điền từ.
+  - Chấp nhận nhiều đáp án và cả dạng viết tắt (don't / do not).
+- **Đề IELTS Reading và Listening**: có hẹn giờ, tính band sau khi nộp.
+- **Phát âm và luyện nói**:
+  - Bấm 🔊 để nghe bằng giọng đọc của thiết bị.
+  - Bấm 🎙 để nói, máy chấm phần trăm từ khớp với câu mẫu.
+  - Hội thoại có chế độ đóng vai.
+  - Speaking có đếm từ và tốc độ nói.
+- **AI chấm Writing và nhận xét Speaking**:
+  - Trong claude.ai: dùng ngay.
+  - Trên hosting riêng: mỗi người học nhập khoá API Anthropic của mình ở Cài đặt. Khoá chỉ lưu trên máy của họ.
+- **Trò chơi**:
+  - Cho bé: nghe và chọn hình, lật thẻ tìm cặp, xếp chữ.
+  - Từ vựng: đua 60 giây, ghép cặp, nghe nhanh.
+- **Tra cứu**: 7.949 mục, gõ có dấu hay không dấu đều được.
+- **Chạy offline**: sau lần mở đầu tiên, app dùng được khi không có mạng (trừ AI và các liên kết học online).
+
+## Cập nhật nội dung từ sổ Excel
+Nội dung lấy từ bộ nguồn Excel (thư mục `build/` của TuHocTiengAnh_src). Sau khi sửa dữ liệu, chạy:
+
+```
+python3 tools/export_data.py
+```
+
+Lệnh này tạo lại `data/*.js`, gồm cả 8 gói ảnh. Thư mục `app/` phải nằm cạnh `build/` và `data/` của bộ nguồn.
+
+## Cấu trúc thư mục
+| Thư mục / file | Nội dung |
+|---|---|
+| `index.html`, `app.css` | Khung và giao diện |
+| `js/core.js` | Lõi: lưu trữ, người học, XP / huy hiệu, lặp lại ngắt quãng, giọng đọc, micro, AI, điều hướng |
+| `js/ui.js` | Thành phần dùng chung: bài tập tự chấm, thẻ ghi nhớ, chấm phát âm |
+| `js/v-home.js` | Các trang: trang chủ, ôn tập, tra cứu, tiến độ, huy hiệu, cài đặt, thông tin |
+| `js/v-kids.js` | Trang khu Trẻ em |
+| `js/v-gen.js` | Trang khu Phổ thông & Đi làm |
+| `js/v-ielts.js` | Trang khu IELTS |
+| `js/v-ielts2.js` | IELTS 2.0: Speaking 2026, trang xu hướng 2026 |
+| `js/v-cam.js` | Lộ trình Cambridge Starters · Movers · Flyers |
+| `js/games.js` | Trò chơi |
+| `data/` | Nội dung |
+| `data/img1–8.js` | 460 hình minh hoạ tự vẽ, đóng gói sẵn trong 8 tệp |
+| `fonts/` | Phông Be Vietnam Pro (SIL Open Font License) |
+| `sw.js`, `manifest.webmanifest` | Chạy offline và cài như ứng dụng |
+
+© 2026 Duc Nguyen. All rights reserved. Không sao chép, phát hành lại nội dung khi chưa được tác giả đồng ý.

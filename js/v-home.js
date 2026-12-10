@@ -1,0 +1,347 @@
+/* Trang chủ, 3 khu, ôn tập hôm nay, tra cứu, tiến độ, huy hiệu, cài đặt, thông tin, học online. */
+(function () {
+'use strict';
+const A = window.App, D = window.D, { esc, $, $$ } = A;
+const doneOf = pre => Object.keys(A.P().done).filter(k => k.startsWith(pre)).length;
+
+/* ---------- trang chủ ---------- */
+A.route('home', async view => {
+  await A.need('core');
+  const P = A.P(), C = D.core.cnt, pr = A.prof(), lv = A.level(P.xp), goal = A.S().goal, tx = A.todayXP();
+  const due = A.dueIds().length, pct = Math.min(1, tx / goal), R = 40, L = 2 * Math.PI * R;
+  const hr = new Date().getHours(), hi = hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+  const kidsDone = Object.keys(P.known).filter(k => k.startsWith('k:')).length + doneOf('sgk:') + doneOf('cam:');
+  const genDone = doneOf('vq:') + doneOf('gram:') + doneOf('moet:') + doneOf('exam:') + doneOf('read:') + doneOf('cloze:') + doneOf('stress:') + doneOf('lis:') + doneOf('dlg:') + doneOf('pq:');
+  const ieDone = doneOf('ir:') + doneOf('il:') + doneOf('spk:') + doneOf('s26:') + doneOf('cq:') + Object.keys(P.writing).length;
+  const kidsTot = C.kids + C.jr + C.sgk, genTot = C.topics + C.gram + C.moet + C.exam + C.read + C.cloze + C.stress + C.lis + C.dlg + 10, ieTot = C.ir + C.il + C.spk + 20 + C.w1 + C.w2 + (C.sp26 || 0) + (C.p1 || 0);
+  const last = A.store().last;
+  const dDone = !!P.done['daily:' + A.dayKey()];
+  const wkDays = (() => { const d = new Date(), s = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); let n = 0; for (let i = 0; i < 7; i++) { const x = new Date(s); x.setDate(s.getDate() + i); if (P.days[A.dayKey(x)]) n++; } return n; })();
+  view.innerHTML = `
+  <section class="hero">
+    <div>
+      <p class="mute" style="margin:0">${hi},</p>
+      <h1>${esc(pr.name)}</h1>
+      <div class="goal">
+        <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="Mục tiêu hôm nay ${tx}/${goal} XP"><circle cx="50" cy="50" r="${R}" stroke="var(--line)" stroke-width="10" fill="none"/><circle cx="50" cy="50" r="${R}" stroke="var(--sun)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - pct)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle">${Math.round(pct * 100)}%</text></svg>
+        <div><b>${tx}/${goal} XP hôm nay</b><br><span class="mute">Chuỗi ${A.streak()} ngày · cấp ${lv.lv} (${lv.cur}/${lv.need})</span>
+        <div class="row" style="margin-top:10px"><a class="btn" href="#review">${A.ic('review')} Ôn tập${due ? ` (${due})` : ''}</a>${last ? `<a class="btn ghost" href="#${esc(last.h)}">Học tiếp: ${esc(last.t)}</a>` : ''}</div></div>
+      </div>
+    </div>
+    <div class="deck" aria-hidden="true">
+      <div class="fc"><i>Trẻ em</i><b>apple</b><i>quả táo</i></div>
+      <div class="fc"><i>IELTS</i><b>meticulous</b><i>tỉ mỉ, kỹ lưỡng</i></div>
+      <div class="fc"><i>Đi làm</i><b>deadline</b><i>hạn chót · /ˈdɛdˌlaɪn/</i></div>
+    </div>
+  </section>
+  <div class="zones">
+    <a class="zcard kids" href="#kids"><svg class="deco" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6">${'<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>'}</svg><span class="zemo">🧸🎈🔤</span><h2>Trẻ em</h2><p>1–12 tuổi · lộ trình Cambridge Starters → Movers → Flyers, thẻ hình có tiếng, phonics, SGK lớp 1–5</p>${A.bar(kidsDone, kidsTot)}</a>
+    <a class="zcard gen" href="#gen"><svg class="deco" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></svg><span class="zemo">📘💬💼</span><h2>Phổ thông & Đi làm</h2><p>${C.words.toLocaleString('vi')} từ A1–C1 & chuyên ngành, câu hay dùng, ${C.dlg} hội thoại, ngữ pháp, đọc, nghe</p>${A.bar(genDone, genTot)}</a>
+    <a class="zcard ielts" href="#ielts"><svg class="deco" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span class="zemo">🎯🎧✍️</span><h2>IELTS Academic</h2><p>Cập nhật 2026: Speaking 2026 theo nhóm ghép đề, ${C.ir} bộ Reading, ${C.il} đề Listening, Writing chủ đề mới có AI chấm</p>${A.bar(ieDone, ieTot)}</a>
+  </div>
+  <div class="playrow">
+    <a class="pc daily${dDone ? ' done' : ''}" href="#daily"><span class="pe">⚡</span><div><b>Thử thách hôm nay</b><small>${dDone ? 'Đã xong hôm nay ✓ · làm lại để luyện' : '8 câu trộn · +30 XP thưởng'}</small></div></a>
+    <div class="pc wod" id="wod"><span class="pe">📅</span><div><b>Từ của ngày</b><small>Đang tải…</small></div></div>
+    <a class="pc place" href="#placement"><span class="pe">🧭</span><div><b>${P.place ? 'Lộ trình ' + esc(P.place.lv) : 'Kiểm tra trình độ'}</b><small>${P.place ? 'Xem các bước gợi ý cho bạn' : '10 phút · nhận lộ trình học riêng'}</small></div></a>
+    <a class="pc ai" href="#aitalk"><span class="pe">🤖</span><div><b>Luyện nói với AI</b><small>11 tình huống · sửa câu · chấm điểm</small></div></a>
+    <a class="pc wk" href="#goals"><span class="pe">📆</span><div><b>Mục tiêu tuần: ${wkDays}/${A.S().wgoal || 5} ngày</b><small>${A.weekXP()} XP tuần này · <span class="mute">đặt giờ nhắc</span></small></div></a>
+    <button class="pc spin" id="spinBtn"><span class="pe">🎡</span><div><b>Vòng quay học tập</b><small>Không biết học gì? Quay thử!</small></div></button>
+  </div>
+  <div class="sec"><h2>Đi nhanh tới</h2><a class="chip" href="#map">🗺 Xem bản đồ học</a></div>
+  <div class="jump">${A.MAP.slice(0, 3).map(([z, t, items]) => `<div class="jz jz-${z}"><a class="jt" href="#${z}">${esc(t)}</a>${items.map(([h, n]) => `<a href="#${h}">${esc(n)}</a>`).join('')}</div>`).join('')}</div>
+  <div class="sec"><h2>Nhanh tay hôm nay</h2></div>
+  <div class="grid sm">
+    <a class="card" href="#vocab"><span class="tab"></span><h3>${A.ic('review')} Từ vựng theo chủ đề</h3><span class="en">${C.words.toLocaleString('vi')} từ · ${C.topics} chủ đề · có tìm kiếm</span></a>
+    <a class="card" href="#games"><span class="tab"></span><h3>${A.ic('game')} Trò chơi</h3><span class="en">Nghe chọn hình, lật thẻ, đua 60 giây</span></a>
+    <a class="card" href="#search"><span class="tab"></span><h3>${A.ic('search')} Tra cứu</h3><span class="en">${C.search.toLocaleString('vi')} mục: từ, câu, mẫu câu</span></a>
+    <a class="card" href="#progress"><span class="tab"></span><h3>${A.ic('chart')} Tiến độ</h3><span class="en">${A.knownCount(P)} từ / thẻ đã thuộc</span></a>
+    <a class="card" href="#rank"><span class="tab"></span><h3>${A.ic('medal')} Thi đua</h3><span class="en">Gia đình · nhóm bạn · XP tuần</span></a>
+    <a class="card" href="#parent"><span class="tab"></span><h3>${A.ic('kids')} Phụ huynh</h3><span class="en">Thời gian học, từ hay sai</span></a>
+    <a class="card" href="#badges"><span class="tab"></span><h3>${A.ic('medal')} Huy hiệu</h3><span class="en">${Object.keys(P.badges).length}/${A.BADGES.length} đã đạt</span></a>
+  </div>
+  ${A.canStore() ? '' : '<div class="note">Trình duyệt này không cho lưu dữ liệu lâu dài: tiến độ có thể mất khi đóng trang. Vào Cài đặt → Sao lưu để chép dữ liệu ra.</div>'}`;
+  $('#spinBtn', view).onclick = () => A.spinWheel();
+  A.wordOfDay().then(w => { const el = $('#wod', view); if (!w || !el) return;
+    el.innerHTML = `<span class="pe">📅</span><div style="min-width:0"><b>Từ của ngày: <span class="wd">${esc(w.w)}</span></b><small>${esc(w.ipa || '')} · ${esc(w.vn)}</small><small class="ex">${esc(w.ex || '')}</small></div>${A.spk(w.w + '. ' + (w.ex || ''))}`; }).catch(() => {});
+});
+A.remember = (h, t) => { A.store().last = { h, t }; A.save(); };
+
+/* ---------- 3 khu ---------- */
+const hub = (view, z, title, sub, items) => {
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title, sub });
+  const ZS = [['kids', '🧸 Trẻ em'], ['gen', '🎓 Phổ thông & Đi làm'], ['ielts', '🎯 IELTS']];
+  const split = t => { const m = t.match(/^(\S+)\s+(.*)$/); return m && !/[A-Za-zÀ-ỹ0-9]/.test(m[1]) ? [m[1], m[2]] : ['', t]; };
+  b.innerHTML = `<nav class="zswitch" aria-label="Chuyển khu">${ZS.map(([k, t]) => `<a href="#${k}" class="zs-${k}"${k === z ? ' aria-current="page"' : ''}>${t}</a>`).join('')}<a href="#map">🗺 Bản đồ</a></nav>
+  <div class="grid hubgrid">${items.map(([h, t, en, n, tot]) => { const [e, tt] = split(t); return `<a class="card hcard" href="#${h}"><span class="tab"></span><div class="hrow">${e ? `<span class="hic">${e}</span>` : ''}<div><h3>${esc(tt)}</h3><span class="en">${esc(en)}</span></div></div><div class="foot">${tot ? A.bar(n, tot) + `<span>${n}/${tot}</span>` : '<span>Mở ›</span>'}</div></a>`; }).join('')}</div>`;
+  return b;
+};
+A.route('kids', async view => {
+  await A.need('core'); const C = D.core.cnt, P = A.P();
+  const kn = pre => Object.keys(P.known).filter(k => k.startsWith(pre)).length;
+  hub(view, 'kids', 'Trẻ em · 1–12 tuổi', 'Bố mẹ học cùng con: bấm vào thẻ để nghe, chạm ⭐ khi bé đã biết. Mỗi ngày 10–20 phút là đủ. Lộ trình chính theo 3 cấp Cambridge cho trẻ em.', [
+    ['kstory', '📖 Truyện tranh tương tác (mới)', '4 truyện theo cấp Starters → Flyers · chạm chữ để nghe · đố vui', Object.keys(P.done).filter(k => k.startsWith('kst:')).length, 4],
+    ['ksong', '🎵 Bài hát & chant (mới)', '6 bài tự soạn, chữ chạy theo lời', P.cnt.ksong || 0, 0],
+    ['kplay', '🎪 Khu vui chơi của bé', 'Đếm số · bong bóng chữ cái · bé nghe lệnh · tô màu · sổ sticker', P.cnt.kplay || 0, 0],
+    ['cam', '🏆 Lộ trình Cambridge: Starters · Movers · Flyers', 'Pre A1 → A1 → A2 · từ vựng theo cấp, cấu trúc câu, đề luyện Nghe – Đọc Viết – Nói', doneOf('cam:'), 3],
+    ['be', '🍼 Bé 1–6 tuổi', 'Gia đình, con vật, màu sắc… chữ cái A–Z, số đếm, phonics, từ nhìn nhanh, câu ngắn, đồng dao', kn('k:1') + kn('k:2'), C.kids],
+    ['jr', '🎒 Thiếu nhi 7–10 · theo chủ đề', '18 chủ đề có nhãn cấp Starters / Movers / Flyers, mẫu câu, gõ chữ', kn('k:j'), C.jr],
+    ['sgk', '🏫 SGK Tiểu học lớp 1–5', 'Từ, mẫu câu và bài tập từng Unit (bám Global Success)', doneOf('sgk:'), C.sgk],
+    ['kgame', '🎈 Trò chơi cho bé', 'Nghe và chọn hình · lật thẻ tìm cặp · xếp chữ', P.cnt.game || 0, 0],
+    ['dlg-0', '💬 Hội thoại thiếu nhi', 'Nghe và đóng vai đoạn hội thoại ngắn', doneOf('dlg:0.'), 0],
+    ['online-0', '🌐 Bài hát, truyện, phonics online', 'Kênh học miễn phí chọn lọc cho bé', 0, 0],
+    ['parent-k', '👨‍👩‍👧 Góc phụ huynh', 'Bé học bao lâu, học phần nào, hay sai từ nào', 0, 0]]);
+});
+A.route('gen', async view => {
+  await A.need('core'); const C = D.core.cnt;
+  hub(view, 'gen', 'Phổ thông & Đi làm', 'Từ A1 đến C1 và từ chuyên ngành xây dựng – văn phòng. Học bằng thẻ, luyện nghe – nói và làm bài tự chấm.', [
+    ['vocab', '📘 Từ vựng theo chủ đề', `${C.words.toLocaleString('vi')} từ · ${C.topics} chủ đề trong 12 nhóm · lọc A1 → C1, chuyên ngành · tìm kiếm`, doneOf('vq:'), C.topics],
+    ['phr', '⭐ Câu hay dùng', `${C.phr} câu giao tiếp & công việc`, doneOf('pq:'), 10],
+    ['dlg', '💬 Hội thoại', `${C.dlg} hội thoại, nghe giọng nam – nữ, đóng vai`, doneOf('dlg:'), C.dlg],
+    ['gram', '📐 Ngữ pháp', `${C.gram} chủ điểm: công thức, lỗi hay gặp, bài tập`, doneOf('gram:'), C.gram],
+    ['moet', '🏫 Ngữ pháp SGK lớp 3–12', 'Mẫu câu trọng tâm theo chương trình Bộ GD&ĐT', doneOf('moet:'), C.moet],
+    ['exam', '📚 Bài tập theo lớp', 'Ôn tập cả năm lớp 3–12', doneOf('exam:'), C.exam],
+    ['read', '📖 Đọc hiểu', 'Bài đọc A1 → B2 có câu hỏi', doneOf('read:'), C.read],
+    ['cloze', '🔤 Điền từ', 'Đoạn văn điền từ có khung gợi ý', doneOf('cloze:'), C.cloze],
+    ['stress', '🗣 Phát âm – trọng âm', 'Trọng âm, âm cuối -s / -ed, nguyên âm', doneOf('stress:'), C.stress],
+    ['lis', '🎧 Nghe hiểu', 'Bài nghe A1 → B2 đọc bằng giọng nam – nữ', doneOf('lis:'), C.lis],
+    ['games', '🎮 Trò chơi từ vựng', 'Đua 60 giây · ghép cặp từ – nghĩa', 0, 0]]);
+});
+A.route('ielts', async view => {
+  await A.need('core', 'ielts'); const C = D.core.cnt, I = D.ielts;
+  const P = A.P(), wr = p => Object.keys(P.writing).filter(k => k.startsWith(p)).length;
+  const b = hub(view, 'ielts', 'IELTS Academic · cập nhật 2026', 'Bắt đầu với trang xu hướng 2026, sau đó luyện từng kỹ năng: đề Reading – Listening tính band, Writing chủ đề mới có AI chấm, Speaking 2026 theo nhóm ghép đề.', [
+    ['ietrend', '🧭 IELTS 2026: thay đổi & chủ đề mới', 'Thi trên máy từ 2026, One Skill Retake, 7 nhóm chủ đề hay gặp, lộ trình 8 tuần', 0, 0],
+    ['sp26', '🎤 Speaking 2026 (mới)', `${C.p1 || 0} chủ đề Part 1 · ${I.sp26.groups.reduce((n, g) => n + g.cards.length, 0)} đề Part 2 gom thành ${C.sp26 || 10} nhóm · Part 3 · bài mẫu · luyện nói`, doneOf('s26:'), (C.p1 || 0) + (C.sp26 || 0)],
+    ['il', '🎧 IELTS Listening', `${C.il} đề · mỗi đề 4 Part, 40 câu · máy đọc giọng nam – nữ`, doneOf('il:'), C.il],
+    ['ir', '📖 IELTS Reading', `${C.ir} bộ đề · ${C.ir * 3} bài đọc · ${C.ir * 40} câu, có hẹn giờ`, doneOf('ir:'), C.ir],
+    ['w1', '📈 Writing Task 1', `${C.w1} đề: biểu đồ, bảng, quy trình, bản đồ · bài mẫu · AI chấm`, wr('w1'), C.w1],
+    ['w2', '📝 Writing Task 2', `${C.w2} đề, có chủ đề 2026 (AI, làm việc từ xa, tin giả…) · dàn ý · bài mẫu · AI chấm`, wr('w2'), C.w2],
+    ['spk', '🗂 Speaking · từ vựng theo chủ đề', `${C.spk} chủ đề: từ vựng, câu hỏi và trả lời mẫu`, doneOf('spk:'), C.spk],
+    ['colo', '🧩 Collocation – Idiom', `${C.colo} cụm theo 20 chủ đề`, doneOf('cq:'), 20]]);
+  const bands = ['0.0', '0.5', '1.0', '1.5', '2.0', '2.5', '3.0', '3.5', '4.0', '4.5', '5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0', '8.5', '9.0'];
+  const sel = id => `<select id="${id}">${bands.map(x => `<option${x === '6.0' ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
+  b.insertAdjacentHTML('beforeend', `
+  <div class="sec"><h2>Máy tính band</h2></div>
+  <div class="panel"><div class="row">
+    <label>Listening (số câu đúng) <input type="number" id="bL" min="0" max="40" value="27" style="width:90px"></label>
+    <label>Reading (số câu đúng) <input type="number" id="bR" min="0" max="40" value="27" style="width:90px"></label>
+    <label>Writing ${sel('bW')}</label><label>Speaking ${sel('bS')}</label></div>
+    <div class="row" style="margin-top:12px;gap:20px;align-items:baseline"><span>L <b id="oL"></b> · R <b id="oR"></b></span><span style="font-size:34px;font-weight:800;color:var(--zi)">Overall <span id="oO"></span></span></div>
+    <p class="mute">Overall = trung bình 4 kỹ năng, làm tròn đến 0,5 gần nhất (đuôi 0,25 → lên 0,5; đuôi 0,75 → lên band kế tiếp).</p></div>
+  <div class="sec"><h2>Quy đổi số câu đúng → band</h2></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Band</th><th>Listening</th><th>Reading (Academic)</th><th>Mô tả</th></tr></thead><tbody>${I.conv.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sec"><h2>Cấu trúc bài thi</h2></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Kỹ năng</th><th>Thời gian</th><th>Số phần</th><th>Dạng câu hỏi</th></tr></thead><tbody>${I.fmt.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sec"><h2>Lộ trình theo band mục tiêu</h2></div>
+  <div class="grid">${I.road.map(r => `<div class="card"><span class="tab"></span><h3>${esc(r[0])}</h3><div><b>Listening:</b> ${esc(r[1])}</div><div><b>Reading:</b> ${esc(r[2])}</div><div><b>Writing:</b> ${esc(r[3])}</div><div><b>Speaking:</b> ${esc(r[4])}</div><div class="foot"><span>${esc(r[5])}</span></div></div>`).join('')}</div>
+  <div class="sec"><h2>Kế hoạch 1 tuần mẫu</h2></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Kỹ năng</th><th>Việc cần làm</th><th>Thời gian</th></tr></thead><tbody>${I.week.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="num">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sec"><h2>Tiêu chí chấm Writing & Speaking</h2></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Tiêu chí</th><th>Band 5</th><th>Band 6</th><th>Band 7</th><th>Band 8</th></tr></thead><tbody>${I.crit.map(r => `<tr>${r.map((c, i) => `<td>${i ? '' : '<b>'}${esc(c)}${i ? '' : '</b>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="sec"><h2>Nâng câu band 5 → band 7</h2></div><p class="mute">Thử tự viết lại câu band 5, rồi bấm để xem câu gợi ý.</p>
+  <div class="words">${I.upg.map(r => `<div class="wrow" style="grid-template-columns:minmax(0,1fr)"><div><span class="chip">${esc(r[0])}</span></div><div>Band 5: <b>${esc(r[1])}</b></div><details><summary>Xem câu band 7</summary><p>${esc(r[2])} ${A.spk(r[2])}</p></details></div>`).join('')}</div>`);
+  const calc = () => {
+    const bl = band(D.ielts.band_lis, +$('#bL').value), br = band(D.ielts.band_read, +$('#bR').value);
+    $('#oL').textContent = bl.toFixed(1); $('#oR').textContent = br.toFixed(1);
+    const avg = (bl + br + +$('#bW').value + +$('#bS').value) / 4; $('#oO').textContent = (Math.floor(avg * 2 + 0.5) / 2).toFixed(1);
+  };
+  $$('#bL,#bR,#bW,#bS', b).forEach(x => x.oninput = calc); calc();
+});
+/* band từ số câu đúng: bảng ([ngưỡng], [band]) */
+function band(tbl, n) { const [th, bd] = tbl; let r = 0; th.forEach((t, i) => { if (n >= t) r = parseFloat(bd[i]); }); return r || 0; }
+A.band = band;
+
+/* ---------- ôn tập hôm nay: gom mọi thẻ đến hạn ---------- */
+A.cardOf = function (id) {
+  const [kind, rest] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)]; const p = rest.split('.').map(Number);
+  try {
+    if (kind === 'v') { const w = D.vocab.levels[p[0]].t[p[1]].w[p[2]]; return { id, w: w[0], ipa: w[1], vn: w[3], ex: w[6], exvn: w[7] }; }
+    if (kind === 'p') { const x = D.gen.phrases[p[0]].items[p[1]]; return { id, w: x[0], vn: x[1], ex: x[2] ? 'Khi dùng: ' + x[2] : '', say: x[0] }; }
+    if (kind === 'c' && rest[0] === 'g') { const q = rest.slice(1).split('.').map(Number); const v = D.ielts.sp26.groups[q[0]].vocab[q[1]]; return { id, w: v[0], vn: v[1] }; }
+    if (kind === 'k' && rest[0] === 'c') return A.camCard && A.camCard(id);
+    if (kind === 'c' && rest[0] === 's') { const q = rest.slice(1).split('.').map(Number); const v = D.ielts.spk[q[0]].rows.filter(r => r[0] === 'V')[q[1]]; return { id, w: v[1], vn: v[2], ex: v[3] }; }
+    if (kind === 'c') { const x = D.ielts.colo[p[0]].items[p[1]]; return { id, w: x.ph, vn: x.vn, ex: x.ex, exvn: x.def }; }
+    if (kind === 'k') return A.kidCard && A.kidCard(id);
+  } catch (e) { return null; }
+  return null;
+};
+A.route('review', async view => {
+  const ids = A.dueIds(); const kinds = new Set(ids.map(i => i.split(':')[0]));
+  const need = ['core']; if (kinds.has('v')) need.push('vocab'); if (kinds.has('p')) need.push('gen'); if (kinds.has('c')) need.push('ielts'); if (kinds.has('k')) need.push('kids', 'img1', 'img2', 'img3', 'img4', 'img5', 'img6', 'img7', 'img8');
+  await A.need(...need);
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: 'Ôn tập hôm nay', sub: 'Thẻ đến hạn từ mọi khu (từ vựng, câu, collocation, thẻ hình). Chấm đúng mức nhớ để thẻ quay lại đúng lúc sắp quên.' });
+  const cards = ids.map(A.cardOf).filter(Boolean);
+  if (!cards.length) {
+    b.innerHTML = `<div class="empty"><h2>Hôm nay không có thẻ đến hạn 🎉</h2><p>Học thêm thẻ mới ở các khu, hoặc chơi một trò chơi để ôn.</p><div class="row" style="justify-content:center"><a class="btn" href="#vocab">Học từ vựng</a><a class="btn ghost" href="#games">Trò chơi</a></div></div>`; return;
+  }
+  A.cards(b, cards, { newLimit: 0, back: 'home', allowAll: false });
+});
+
+/* ---------- tra cứu ---------- */
+const SHEET_ROUTE = { '🧸 Bé 1-6 tuổi': 'be', '🎒 Thiếu nhi 7-10': 'jr', '🏫 SGK Tiểu học 1-5': 'sgk', '📘 Từ vựng': 'vocab', '⭐ Câu hay dùng': 'phr', '💬 Hội thoại': 'dlg', '📐 Ngữ pháp': 'gram', '🏫 Ngữ pháp SGK': 'moet', '🎤 IELTS Speaking': 'spk', '🧩 Collocation - Idiom': 'colo', '📝 Writing Task 2': 'w2', '📈 Writing Task 1': 'w1', '🎧 Nghe hiểu': 'lis', '📖 IELTS Reading': 'ir', '🎧 IELTS Listening': 'il', '🎤 Speaking 2026': 'sp26', '🏆 Cambridge': 'cam', '📖 Truyện cho bé': 'kstory', '🎵 Bài hát cho bé': 'ksong', '📖 Đọc hiểu': 'read', '🔤 Điền từ': 'cloze', '📚 Bài tập theo lớp': 'exam', '🌐 Học online': 'online', '🗣 Phát âm - Trọng âm': 'stress' };
+A.route('search', async view => {
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: 'Tra cứu', sub: 'Gõ tiếng Anh hoặc tiếng Việt (có dấu hay không dấu đều được).' });
+  b.innerHTML = `<form class="row" id="sf"><input type="search" id="sq" placeholder="ví dụ: deadline, hạn chót, han chot, collocation…" style="flex:1;font-size:18px" value="${esc(A._q || '')}" autofocus><button class="btn">${A.ic('search')} Tìm</button></form><div id="sr" style="margin-top:14px"><div class="boot">Đang tải dữ liệu tra cứu…</div></div>`;
+  await A.need('search');
+  if (!A._idx) A._idx = D.search.map(e => [A.norm(e[0]), A.norm(e[3] + ' ' + (e[4] || ''))]);
+  const run = () => {
+    const q = A.norm($('#sq').value); A._q = $('#sq').value; const out = $('#sr');
+    if (q.length < 1) { out.innerHTML = `<p class="mute">${D.search.length.toLocaleString('vi')} mục: từ vựng, câu hay dùng, mẫu câu, collocation, từ vựng SGK…</p>`; return; }
+    const sc = []; const re = new RegExp('(^|\\s)' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    A._idx.forEach(([en, vn], i) => { let s = 0; if (en === q) s = 100; else if (en.startsWith(q)) s = 80; else if (re.test(en)) s = 60; else if (en.includes(q)) s = 40; else if (re.test(vn)) s = 30; else if (vn.includes(q)) s = 15; if (s) sc.push([s - en.length / 100, i]); });
+    sc.sort((a, b) => b[0] - a[0]);
+    out.innerHTML = sc.length ? `<p class="mute">${sc.length} kết quả${sc.length > 60 ? ' · hiện 60 kết quả đầu' : ''}</p><div class="words">${sc.slice(0, 60).map(([, i]) => {
+      const e = D.search[i], r = SHEET_ROUTE[e[8]];
+      return `<div class="wrow">${A.spk(e[0])}<div><span class="w">${esc(e[0])}</span><span class="pos">${esc(e[2])} ${esc(e[1])}</span><div class="vn">${esc(e[3])}</div>${e[4] ? `<div class="ex">${esc(e[4])}</div>` : ''}${e[5] ? `<div class="ex"><b>${esc(e[5])}</b>${e[6] ? ' — ' + esc(e[6]) : ''}</div>` : ''}</div><div style="text-align:right"><span class="chip gray">${esc(e[7] || '')}</span>${r ? `<br><a href="#${r}" class="mute">Mở mục ›</a>` : ''}</div></div>`;
+    }).join('')}</div>` : '<div class="empty">Không tìm thấy. Thử gõ ngắn hơn hoặc gõ không dấu.</div>';
+  };
+  let t; $('#sq').oninput = () => { clearTimeout(t); t = setTimeout(run, 120); };
+  $('#sf').onsubmit = e => { e.preventDefault(); run(); }; run(); $('#sq').focus();
+});
+
+/* ---------- tiến độ ---------- */
+A.route('progress', async view => {
+  await A.need('core'); const P = A.P(), C = D.core.cnt, lv = A.level(P.xp);
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: 'Tiến độ của ' + A.prof().name });
+  const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push([A.dayKey(d), d]); }
+  const mx = Math.max(A.S().goal, ...days.map(([k]) => P.days[k] || 0));
+  const srs = Object.values(P.srs), mature = srs.filter(s => s[1] >= 21).length;
+  const row = (t, n, tot) => `<tr><td>${esc(t)}</td><td style="width:45%">${A.bar(n, tot)}</td><td class="num">${n}/${tot}</td></tr>`;
+  const kn = pre => Object.keys(P.known).filter(k => k.startsWith(pre)).length;
+  b.innerHTML = `<div class="kpis">
+    <div class="kpi"><b>${P.xp.toLocaleString('vi')}</b><span>Tổng XP · cấp ${lv.lv}</span></div>
+    <div class="kpi"><b>${A.streak()}</b><span>Ngày liên tiếp · kỷ lục ${P.streak.best}</span></div>
+    <div class="kpi"><b>${A.knownCount(P)}</b><span>Từ / thẻ đã thuộc</span></div>
+    <div class="kpi"><b>${mature}</b><span>Thẻ nhớ lâu (≥ 21 ngày)</span></div>
+    <div class="kpi"><b>${A.dueIds().length}</b><span>Thẻ đến hạn hôm nay</span></div>
+    <div class="kpi"><b>${Object.keys(P.done).length}</b><span>Bài đã làm</span></div></div>
+  <div class="sec"><h2>XP 14 ngày qua</h2></div>
+  <div class="days">${days.map(([k]) => { const v = P.days[k] || 0; return `<div class="${v ? '' : 'zero'}" style="height:${Math.max(3, 100 * v / mx)}%" title="${k}: ${v} XP"></div>`; }).join('')}</div>
+  <div class="dlab">${days.map(([, d]) => `<span>${d.getDate()}/${d.getMonth() + 1}</span>`).join('')}</div>
+  <div class="sec"><h2>Theo từng phần</h2></div>
+  <div class="scroll"><table><tbody>
+    ${row('🍼 Bé 1–6: thẻ bé đã biết', kn('k:1') + kn('k:2'), C.kids)}${row('🎒 Thiếu nhi: từ đã thuộc', kn('k:j'), C.jr)}${row('🏫 SGK Tiểu học: Unit đã làm', doneOf('sgk:'), C.sgk)}
+    ${row('📘 Từ vựng: chủ đề đã luyện', doneOf('vq:'), C.topics)}${row('📘 Từ vựng: từ đã học / đã thuộc', new Set(Object.keys(P.srs).filter(k => k.startsWith('v:') && P.srs[k][3] >= 1).concat(Object.keys(P.known).filter(k => k.startsWith('v:')))).size, C.words)}
+    ${row('⭐ Câu hay dùng: thẻ đã học', Object.keys(P.srs).filter(k => k.startsWith('p:')).length, C.phr)}${row('💬 Hội thoại', doneOf('dlg:'), C.dlg)}
+    ${row('📐 Ngữ pháp', doneOf('gram:'), C.gram)}${row('🏫 Ngữ pháp SGK', doneOf('moet:'), C.moet)}${row('📚 Bài tập theo lớp', doneOf('exam:'), C.exam)}
+    ${row('📖 Đọc hiểu', doneOf('read:'), C.read)}${row('🔤 Điền từ', doneOf('cloze:'), C.cloze)}${row('🗣 Phát âm – trọng âm', doneOf('stress:'), C.stress)}${row('🎧 Nghe hiểu', doneOf('lis:'), C.lis)}
+    ${row('🎧 IELTS Listening', doneOf('il:'), C.il)}${row('📖 IELTS Reading', doneOf('ir:'), C.ir)}${row('✍ Writing đã viết', Object.keys(P.writing).length, C.w1 + C.w2)}${row('🎤 Speaking: chủ đề đã luyện', doneOf('spk:'), C.spk)}${row('🧩 Collocation: thẻ đã học', Object.keys(P.srs).filter(k => k.startsWith('c:')).length, C.colo)}
+  </tbody></table></div>
+  ${Object.values(P.done).some(d => d.band) ? `<div class="sec"><h2>Band IELTS đã đạt</h2></div><div class="row">${Object.entries(P.done).filter(([, d]) => d.band).map(([k, d]) => `<span class="chip">${k.startsWith('ir') ? 'Reading' : 'Listening'} bộ ${+k.split(':')[1] + 1}: ${d.band.toFixed(1)}</span>`).join('')}</div>` : ''}`;
+});
+
+/* ---------- huy hiệu ---------- */
+A.route('badges', async view => {
+  const P = A.P(); const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: 'Huy hiệu', sub: `${Object.keys(P.badges).length}/${A.BADGES.length} huy hiệu đã đạt` });
+  const col = ['#2563eb', '#db2777', '#be123c', '#0d9488', '#7c3aed', '#ea580c'];
+  b.innerHTML = `<div class="badges">${A.BADGES.map(([id, name, desc], i) => `<div class="badge${P.badges[id] ? '' : ' off'}"><svg viewBox="0 0 64 64"><path d="M20 4h24l-6 18H26z" fill="${col[(i + 2) % 6]}"/><circle cx="32" cy="38" r="20" fill="${col[i % 6]}"/><circle cx="32" cy="38" r="14" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/><path d="M32 28l3 6.5 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1z" fill="#facc15"/></svg><b>${esc(name)}</b><span>${esc(desc)}</span>${P.badges[id] ? `<br><span>Đạt ${esc(P.badges[id])}</span>` : ''}</div>`).join('')}</div>`;
+});
+
+/* ---------- cài đặt ---------- */
+A.route('caidat', async view => {
+  const S = A.S(), pr = A.prof();
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: 'Cài đặt' });
+  const vs = A.voiceList();
+  b.innerHTML = `
+  <div class="sec"><h2>Người học</h2></div>
+  <div class="panel"><div class="row"><input type="text" id="pn" value="${esc(pr.name)}" maxlength="30" style="flex:1" aria-label="Tên của bạn"><button class="btn" id="pnSave">Đổi tên</button>${S.multi ? '<button class="btn ghost" id="pSwitch">Chuyển / thêm người học</button><button class="btn ghost" id="pDel">Xoá người học này</button>' : ''}</div>
+    <label class="row" style="margin-top:12px;gap:8px"><input type="checkbox" id="multi"${S.multi ? ' checked' : ''}> Nhiều người dùng chung máy này (mỗi người một tiến độ riêng)</label>
+    <p class="mute">Mỗi người mở link trên máy của mình đã có tiến độ riêng, nên thường không cần bật mục này. Chỉ bật khi cả nhà dùng chung một máy.</p></div>
+  <div class="sec"><h2>Tiến độ của bạn được lưu ở đâu?</h2></div>
+  <div class="panel" id="cloudBox"></div>
+  <div class="sec"><h2>Giọng máy đọc</h2></div>
+  <div class="panel">
+    <div class="row"><span>Nguồn giọng:</span><div class="seg" id="eng"><button data-v="natural" aria-pressed="${S.engine !== 'device'}">✨ Tự nhiên (khuyên dùng)</button><button data-v="device" aria-pressed="${S.engine === 'device'}">Giọng có sẵn của máy</button></div></div>
+    <div class="row" style="margin-top:12px"><span>Giọng máy đọc mặc định:</span><div class="seg" id="gen"><button data-v="F" aria-pressed="${S.gender === 'F'}">🔊 Giọng nữ</button><button data-v="M" aria-pressed="${S.gender === 'M'}">🔊 Giọng nam</button></div>
+      <div class="seg" id="acc"><button data-v="US" aria-pressed="${S.accent === 'US'}">Anh – Mỹ</button><button data-v="GB" aria-pressed="${S.accent === 'GB'}">Anh – Anh</button></div></div>
+    <p class="mute" style="margin:6px 0 0">Đây là giọng của máy khi đọc từ và câu, không liên quan đến giới tính của người học. Bạn chọn giọng nào nghe dễ hơn. Hội thoại và bài nghe luôn dùng cả 2 giọng theo nhân vật trong bài.</p>
+    <div id="vPick" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:12px"><label for="rt">Tốc độ đọc</label><input type="range" id="rt" min="0.6" max="1.3" step="0.05" value="${S.rate}" style="flex:1;max-width:280px"><b id="rtv">${S.rate}×</b></div></div>
+  <div class="sec"><h2>Mục tiêu</h2></div>
+  <div class="panel"><div class="row"><label>XP mỗi ngày <select id="goal">${[30, 50, 80, 120, 200].map(x => `<option${x === S.goal ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label>Thẻ mới mỗi lượt <select id="npd">${[5, 10, 15, 20, 30].map(x => `<option${x === S.newPerDay ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div></div>
+  <div class="sec"><h2>AI chấm Writing & nhận xét Speaking</h2></div>
+  <div class="panel" id="aiBox"></div>
+  <div class="sec" id="saoluu"><h2>Sao lưu & chuyển máy</h2></div>
+  <div class="panel"><p><b>Mã tiến độ</b> là một đoạn chữ chứa toàn bộ tiến độ của bạn. Cất mã này (dán vào Ghi chú, Zalo, email gửi cho chính mình…) để không bao giờ mất tiến độ, hoặc dán ở máy khác để học tiếp.</p>
+    <div class="row"><button class="btn" id="exp">📋 Sao chép mã tiến độ</button><button class="btn ghost" id="expF">⬇ Tải file sao lưu</button><button class="btn ghost" id="imp">Nạp mã / dữ liệu</button></div>
+    <textarea id="dataTx" rows="4" placeholder="Dán mã tiến độ (bắt đầu bằng LE1) hoặc dữ liệu sao lưu vào đây rồi bấm Nạp mã" style="margin-top:10px"></textarea>
+    <p class="mute">Hoặc chọn file sao lưu: <input type="file" id="impF" accept=".json,application/json"></p></div>
+  <div class="sec"><h2>Làm lại từ đầu</h2></div>
+  <div class="panel"><button class="btn ghost" id="reset" style="color:var(--bad)">Xoá toàn bộ tiến độ của ${esc(pr.name)}</button></div>`;
+  const seg = (id, key) => $('#' + id).onclick = e => { const x = e.target.closest('button'); if (!x) return; S[key] = x.dataset.v; A.save(); $$('#' + id + ' button').forEach(y => y.setAttribute('aria-pressed', y === x)); };
+  seg('acc', 'accent'); seg('gen', 'gender'); seg('eng', 'engine');
+  $('#rt').oninput = e => { S.rate = +e.target.value; $('#rtv').textContent = S.rate + '×'; A.save(); };
+  const SAMPLE = { F: 'Hi, I am the female voice. Let’s learn something new today.', M: 'Hello, I am the male voice. Ready for your English practice?' };
+  const vPick = async () => {
+    const el = $('#vPick'); if (!el) return; await A.getTtsCap(); const cap = A.ttsCap(), dev = A.voiceList();
+    const nat = dev.filter(A.isNaturalVoice).length;
+    const devSel = g => `<select data-dv="${g}"><option value="">Tự chọn giọng ${g === 'F' ? 'nữ' : 'nam'} tốt nhất</option>${dev.map(v => `<option value="${esc(v.name)}"${(g === 'F' ? S.dF : S.dM) === v.name ? ' selected' : ''}>${A.isNaturalVoice(v) ? '⭐ ' : ''}${esc(v.name.replace(/^Microsoft /, ''))} · ${esc(v.lang)}</option>`).join('')}</select>`;
+    const capSel = g => `<select data-cv="${g}">${A.CLAUDE_VOICES.map(([k, n]) => `<option value="${k}"${(g === 'F' ? S.vF : S.vM) === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+    const row = (g, sel) => `<div class="row" style="margin:6px 0"><b style="min-width:96px">${g === 'F' ? '🔊 Giọng nữ' : '🔊 Giọng nam'}</b>${sel}<button class="btn sm soft" data-try="${g}">${A.ic('speaker')} Nghe thử</button></div>`;
+    if (S.engine !== 'device' && cap) el.innerHTML = `<p>✅ Đang dùng <b>giọng tự nhiên của Claude</b> (mở trong claude.ai). Chọn giọng cho Nữ và Nam, bấm Nghe thử để so:</p>${row('F', capSel('F'))}${row('M', capSel('M'))}`;
+    else el.innerHTML = `<p>${S.engine !== 'device' ? 'Giọng tự nhiên của Claude chỉ có khi mở trong claude.ai, nên app dùng giọng tốt nhất của máy. ' : ''}Máy này có ${dev.length} giọng tiếng Anh, trong đó <b>${nat} giọng tự nhiên</b> (⭐).</p>${row('F', devSel('F'))}${row('M', devSel('M'))}
+      <details><summary>Cách có thêm giọng tự nhiên miễn phí</summary><ul>
+      <li><b>Windows / máy tính:</b> mở app bằng trình duyệt <b>Microsoft Edge</b>: có sẵn giọng Natural như Aria, Jenny (nữ), Guy, Andrew (nam), Sonia, Ryan (Anh – Anh).</li>
+      <li><b>Chrome:</b> có Google US English (nữ) và Google UK English Male (nam), cần có mạng.</li>
+      <li><b>iPhone / iPad / Mac:</b> Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Anh → tải giọng <b>Nâng cao / Cao cấp</b> (vd. Ava, Zoe nữ; Evan, Nathan nam), rồi mở lại app.</li>
+      <li><b>Android:</b> Cài đặt → Hỗ trợ tiếp cận → Chuyển văn bản thành giọng nói → Công cụ Google → tải giọng tiếng Anh chất lượng cao.</li></ul></details>`;
+    el.onchange = e => { const t = e.target; if (t.dataset.dv) S[t.dataset.dv === 'F' ? 'dF' : 'dM'] = t.value; if (t.dataset.cv) S[t.dataset.cv === 'F' ? 'vF' : 'vM'] = t.value; A.save(); };
+    el.onclick = e => { const b = e.target.closest('[data-try]'); if (b) A.say(SAMPLE[b.dataset.try], { gender: b.dataset.try }); };
+  };
+  vPick(); $('#eng').addEventListener('click', () => setTimeout(vPick, 0));
+  if (window.speechSynthesis) window.speechSynthesis.addEventListener && window.speechSynthesis.addEventListener('voiceschanged', () => { if (S.engine === 'device' || !A.ttsCap()) vPick(); });
+  $('#goal').onchange = e => { S.goal = +e.target.value; A.save(); A.paintTop(); };
+  $('#npd').onchange = e => { S.newPerDay = +e.target.value; A.save(); };
+  $('#pnSave').onclick = () => { A.renameProfile(pr.id, $('#pn').value); A.paintTop(); A.toast('Đã đổi tên'); };
+  $('#multi').onchange = e => { if (!e.target.checked && A.profiles().length > 1) { e.target.checked = true; return A.toast('Đang có nhiều người học: hãy xoá bớt còn 1 người trước khi tắt'); } S.multi = e.target.checked; A.save(true); A.render(); };
+  const cb = () => { const c = A.cloud, bk = A.backupInfo(); const el = $('#cloudBox'); if (!el) return;
+    el.innerHTML = `<p><b>${c.state === 'ok' ? '✅' : c.state === 'sync' ? '🔄' : '💾'} ${esc(c.msg)}</b>${c.at ? ` · ${new Date(c.at).toLocaleTimeString('vi')}` : ''}</p>
+      <ul><li>Tiến độ (từ đã thuộc, bài đã làm, XP, chuỗi ngày, bài viết) luôn lưu trong trình duyệt của máy bạn và <b>được giữ nguyên khi ứng dụng lên phiên bản mới</b>.</li>
+      <li>Khi mở trong claude.ai và đã đăng nhập, tiến độ còn được lưu vào <b>vùng riêng trong tài khoản Claude của bạn</b>: mở trên máy khác vẫn học tiếp được. Người khác, kể cả tác giả, không xem được vùng này.</li>
+      <li><b>Mở bằng link công khai</b> (tài khoản Claude không thuộc nhóm của tác giả) hoặc chưa đăng nhập: claude.ai không cho lưu lên tài khoản, tiến độ chỉ nằm trên máy đang dùng. Một số trình duyệt (Safari, chế độ ẩn danh, app Claude trên điện thoại) có thể tự xoá dữ liệu này. Hãy <b>sao chép mã tiến độ</b> ở bên dưới định kỳ.</li>
+      <li>Trên máy: ${A.storeInfo().ls ? '✅ bộ nhớ trình duyệt' : '⚠️ trình duyệt đang chặn bộ nhớ'} · ${A.storeInfo().idb ? '✅ bản sao dự phòng' : '⏳ bản sao dự phòng'}.</li></ul>
+      ${bk ? `<p class="mute">Có bản sao tự động trước khi lên phiên bản mới (từ bản ${esc(bk.from)}, ${esc(new Date(bk.at).toLocaleString('vi'))}). <button class="btn sm ghost" id="rbk">Khôi phục bản này</button></p>` : ''}`;
+    const r = $('#rbk', el); if (r) r.onclick = async () => { if (await A.confirmBox('Thay tiến độ hiện tại bằng bản sao trước khi lên phiên bản mới?', 'Khôi phục')) { A.restoreBackup(); A.paintTop(); A.render(); A.toast('Đã khôi phục'); } };
+  };
+  cb(); const ct = setInterval(() => { if (!document.getElementById('cloudBox')) return clearInterval(ct); cb(); }, 3000);
+  if ($('#pSwitch')) $('#pSwitch').onclick = () => A.profileBox();
+  if ($('#pDel')) $('#pDel').onclick = async () => { if (A.profiles().length < 2) return A.toast('Cần ít nhất 1 người học'); if (await A.confirmBox(`Xoá người học “${pr.name}” và toàn bộ tiến độ?`, 'Xoá')) { A.deleteProfile(pr.id); A.paintTop(); A.render(); } };
+  $('#exp').onclick = () => A.copyCode($('#dataTx'));
+  $('#expF').onclick = () => A.saveFile();
+  const doImp = async t => { try { if (!(await A.confirmBox('Thay toàn bộ dữ liệu trên máy này bằng bản sao lưu?', 'Nhập'))) return; await A.importData(t); A.markBackup && A.markBackup(); A.paintTop(); A.toast('Đã nạp tiến độ'); A.render(); } catch (e) { A.toast('Mã hoặc dữ liệu không hợp lệ, hãy dán đủ cả đoạn'); } };
+  $('#imp').onclick = () => doImp($('#dataTx').value);
+  $('#impF').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(doImp); };
+  $('#reset').onclick = async () => { if (await A.confirmBox(`Xoá toàn bộ tiến độ của ${pr.name}? Không hoàn tác được.`, 'Xoá hết')) { Object.assign(A.P(), { xp: 0, days: {}, streak: { last: '', count: 0, best: 0 }, srs: {}, known: {}, done: {}, ans: {}, badges: {}, writing: {}, cnt: {} }); A.save(true); A.paintTop(); A.toast('Đã xoá tiến độ'); } };
+  const ai = $('#aiBox'); await A.prepAI();
+  if (A.aiKind() === 'claude') ai.innerHTML = '<p>✅ Đang mở trong claude.ai: AI chấm bài dùng ngay, không cần khoá API.</p>';
+  else ai.innerHTML = `<p>Khi web app chạy trên hosting riêng, AI chấm bài cần <b>khoá API Anthropic</b> của bạn (tạo tại console.anthropic.com). Khoá chỉ lưu trên máy này và gửi thẳng tới Anthropic; không nên dùng trên máy công cộng.</p>
+    <div class="row"><input type="text" id="ak" placeholder="sk-ant-…" value="${esc(S.apiKey)}" style="flex:1;font-family:monospace" autocomplete="off"><input type="text" id="am" value="${esc(S.model)}" style="width:200px" aria-label="Mô hình"><button class="btn" id="akSave">Lưu khoá</button></div>`;
+  const ks = $('#akSave'); if (ks) ks.onclick = () => { S.apiKey = $('#ak').value.trim(); S.model = $('#am').value.trim() || 'claude-sonnet-5-5'; A.save(); A.toast(S.apiKey ? 'Đã lưu khoá API' : 'Đã xoá khoá API'); };
+});
+
+/* ---------- học online ---------- */
+A.route('online', async (view, args) => {
+  await A.need('core'); const ON = D.core.online;
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: 'Học online', sub: 'Kênh và trang học miễn phí đã chọn lọc. Liên kết mở ở cửa sổ mới.' });
+  const only = args[0] != null ? [ON[+args[0]]] : ON;
+  b.innerHTML = only.map(g => `<div class="sec"><h2>${esc(g.f[1])}</h2></div><p class="mute">${esc(g.f[2] || '')}</p><div class="grid">${(g.links || []).map(l => `<a class="card" href="${/^https:\/\//.test(l[3]) ? esc(l[3]) : '#online'}" target="_blank" rel="noopener"><span class="tab"></span><span class="chip gray">${esc(l[0])} · ${esc(l[1])}</span><h3>${esc(l[2])}</h3><span class="en">${esc(l[4])}</span></a>`).join('')}</div>`).join('');
+});
+
+/* ---------- thông tin (3.6.1: gọn như HanyuPro, các mục bấm để mở) ---------- */
+const CHANGES = [["3.8.1", "10/12/2026", "261210.3", ["🌐 Chạy được trên tên miền riêng (Netlify, Cloudflare Pages, GitHub Pages): trang Cài app hiện đúng đường dẫn của trang, có nút \"Cài Lingo Engo thành app\" của trình duyệt (Chrome/Edge/Android), iPhone thêm ra màn hình chính hiện icon LE. Hướng dẫn đưa lên web: HUONG_DAN_DUA_LEN_WEB.md."]], ["3.8.0", "10/12/2026", "261210.2", ["💾 Giữ tiến độ chắc hơn: mỗi lần lưu ghi vào cả bộ nhớ trình duyệt và một bản dự phòng (IndexedDB) trên cùng máy; mở lại app tự lấy bản mới nhất, kể cả khi một trong hai bị xoá. Lưu cả khi đóng tab trên iPhone.", "Người mở bằng link công khai hoặc chưa đăng nhập Claude (claude.ai không cho lưu lên tài khoản): trang chủ nhắc 3 ngày một lần, có nút Sao chép mã tiến độ / Tải file / Để sau.", "Mã tiến độ ngắn gọn (LE1…, đã nén) thay cho đoạn dữ liệu dài; dán vào Cài đặt › Sao lưu & chuyển máy › Nạp mã để học tiếp ở máy khác. Tải file sao lưu dùng hộp lưu file của Claude (trước đây nút tải file không chạy trong claude.ai)."]], ["3.7.1", "10/12/2026", "261210.1", ["Sửa cài app trên máy tính: nút cài giờ hiện cả trong cửa sổ app trước khi cài, báo rõ kết quả (đang cài / đã huỷ / cần cập nhật app Claude) thay vì im lặng.", "Trang Cài app cho biết bạn đang mở ở đâu (app Claude trên máy tính, trình duyệt web hay điện thoại) và cần làm gì; hướng dẫn Windows/macOS theo cách mới của Claude (tên trang hoặc chuột phải › Install as app, Details, Share › Install as app; cần Claude desktop 6.28899.0 trở lên)."]], ["3.7.0", "09/12/2026", "261209.23", ["📲 Trang \"Cài app\" làm theo HanyuPro: đường dẫn Lingo Engo kèm nút Sao chép / Mở tab mới, hướng dẫn riêng cho Windows, macOS, iPhone · iPad và Android (tự mở sẵn đúng máy đang dùng).", "iPhone có icon LE riêng qua app Phím tắt; Android qua Shortcut Maker. Nút \"Tải icon Lingo Engo\" (1024 px cho iPhone, 512 px cho Android, nền đầy đủ).", "Máy tính: cài thành app qua Claude desktop, icon LE trên Dock / thanh tác vụ.", "🌙 Sửa chế độ tối (iPhone): thẻ chào, vòng % XP, tên người học, thẻ nhắc admin, nút viền và nhiều khối màu sáng giờ đổi theo nền tối, chữ rõ. Hiệu ứng tuyết chỉ còn bông tuyết (bỏ người tuyết), thưa và mờ hơn trên điện thoại. Thẻ từ trên trang chủ điện thoại không còn chồng lên nhau."]], ["3.6.1", "09/12/2026", "261209.22", ["Đổi tên \"Quản trị lễ tết\" thành \"Quản trị viên\".", "Trang Thông tin gọn như HanyuPro: thẻ logo + phiên bản, các mục bấm để mở (Có gì mới, Nội dung, Lưu & đồng bộ, Quyền riêng tư, Bản quyền). Lối vào là 1 dòng nhỏ cuối mỗi trang thay cho mục trong menu.", "Trang \"Cài app lên máy\" gọn lại: nút cài + hướng dẫn từng máy dạng bấm để mở (tự mở sẵn đúng loại máy đang dùng); trong Cài đặt chỉ còn 1 dòng nhỏ."]], ["3.6.0", "09/12/2026", "261209.21", ["Bộ biểu tượng app đầy đủ (16–512 px, maskable 192/512 cho Android, apple-touch 152/167/180 cho iPhone/iPad, ô Windows 144) vẽ lại từ logo LE; ảnh thẻ artifact sáng/tối (icons/thumb.png, thumb-dark.png) như HanyuPro.", "Cài thành app trên máy tính qua Claude desktop (capability desktop): nút \"Cài thành app\", app có icon LE riêng trên Dock / thanh tác vụ.", "Trang \"Cài app lên máy\" (#caiapp) hướng dẫn iPhone, Android, Windows/macOS, Chrome/Edge; manifest có lối tắt Từ mới / Thử thách / Ôn tập."]], ["3.5.0", "09/12/2026", "261209.20", ["Giao diện lễ tết cho 13 dịp (Tết Nguyên đán, Valentine, 8/3, Ngày Trái Đất, 30/4–1/5, 1/6, Trung thu, 2/9, 20/10, Halloween, 20/11, Giáng sinh, Năm mới): màu chủ đề, huy hiệu trên logo, lời chúc trên trang chủ, hiệu ứng (hoa mai đào, tim, hoa, lá, bóng bay, đèn lồng, dơi bí ngô, tuyết, pháo hoa). Tết âm lịch và Trung thu có lịch 2026–2032.", "Trang \"Quản trị lễ tết\" chỉ chủ app (tài khoản Claude sở hữu artifact) mở được: bật/tắt từng dịp, chọn hiệu ứng, lời chúc, mật độ, phạm vi, bật ngay cho mọi người, xem thử. Cấu hình lưu ở db config/fest, áp dụng cho mọi người dùng đăng nhập.", "Nhắc admin trên trang chủ trước mỗi dịp lễ (mặc định 14 ngày, chỉnh được)."]], ["3.4.0", "09/12/2026", "261209.19", ["Trình độ mới \"Bé · Mầm & Nhí\" (3–6 tuổi, dưới Starters): từ mới mỗi ngày (mặc định 5) lấy từ thẻ hình, số đếm, chữ cái; lộ trình riêng.", "Mục tiêu band IELTS theo hồ sơ (5.0–8.5): đặt khi đăng ký / Hồ sơ / trang IELTS; hiện số câu cần đúng Listening–Reading, tiêu chí Writing–Speaking, lộ trình; kết quả đề Reading/Listening so với mục tiêu; AI chấm Writing & Speaking theo mục tiêu.", "+290 từ Cambridge (Starters 69, Movers 104, Flyers 117) tự biên soạn, có emoji và câu ví dụ (data/camx.js).", "+7 bài đọc (B1×2, B2×2, C1×3) và +7 bài nghe (B1×2, B2×2, C1×3) mới (data/genx.js); trang Đọc hiểu / Nghe hiểu có bộ lọc cấp, mặc định theo trình độ hồ sơ."]], ["3.3.0", "09/12/2026", "261209.18", ["Đăng ký hồ sơ khi mở app lần đầu (và khi tạo người học mới): tên, ai sẽ học (bé / học sinh lớn, người đi làm / IELTS), trình độ hoặc làm bài kiểm tra, khu học muốn dùng.", "Mỗi hồ sơ chọn 1 khu hoặc nhiều khu (Trẻ em, Phổ thông & Đi làm, IELTS). Menu, trang chủ, bản đồ học và vòng quay chỉ hiện khu đã chọn; mở khu bị ẩn sẽ có nút \"Thêm khu này\". Đổi trong Hồ sơ → Đổi khu học."]], ["3.2.3", "09/12/2026", "261209.17", ["Thiết kế lại trang Từ vựng theo chủ đề: mỗi nhóm là một khối có tiêu đề, số từ, thanh tiến độ; thẻ chủ đề xếp lưới gọn bên dưới (trước đây bị đẩy ra mép phải)."]], ["3.2.2", "09/12/2026", "261209.16", ["Góc phụ huynh chỉ dành cho hồ sơ trẻ em: chỉ liệt kê các bé, mục thống kê dành cho bé; lối vào chỉ hiện khi có ít nhất một hồ sơ trình độ Bé (có thêm lối vào trong khu Trẻ em).", "Người lớn / học sinh lớn / IELTS: từ hay sai chuyển vào trang Tiến độ."]], ["3.2.1", "09/12/2026", "261209.15", ["Sửa micro trong khung artifact: ưu tiên micro của Claude (Chrome máy tính); khi trình duyệt chặn micro (iPhone, khung nhúng) app tự mở ô nói bằng micro của bàn phím điện thoại / Win+H thay vì báo lỗi."]], ["3.2.0", "09/12/2026", "261209.14", ["Mỗi hồ sơ người học có trình độ riêng (Bé Starters/Movers/Flyers hoặc A1–C1), đặt ở trang \"Hồ sơ & trình độ\" hoặc tự động sau bài kiểm tra trình độ.", "\"Từ mới hôm nay\": số từ mới mỗi ngày chọn theo trình độ (có tuỳ chọn thêm từ chuyên ngành).", "Từ của ngày, Thử thách hôm nay (bản cho bé có câu hỏi hình), vòng quay, nhiệm vụ ngày và danh sách Nói với AI đều theo trình độ của từng người.", "Trang chủ có thanh trình độ với lộ trình gợi ý."]], ["3.1.1", "09/12/2026", "", ["Mục giọng đọc ghi rõ \"Giọng máy đọc: giọng nam / giọng nữ\" (biểu tượng loa thay cho hình người) để không nhầm với giới tính người học."]], ["3.1.0", "09/12/2026", "", ["🎯 Nhiệm vụ hôm nay: 3 nhiệm vụ mỗi ngày (nhiệm vụ thứ 3 đổi theo thứ trong tuần); xong cả 3 là \"ngày hoàn hảo\" +20 XP.", "📅 Lịch học 5 tuần trên trang chủ, viền vàng cho ngày hoàn hảo.", "🧊 Đóng băng chuỗi: cứ 7 ngày liên tiếp được 1 lượt (giữ tối đa 2), tự dùng khi lỡ 1 ngày.", "🎊 Sự kiện theo mùa (Giáng sinh & Năm mới, Tết, Valentine, Ngày Trái Đất, Thiếu nhi, Hè, Back to School, Trung thu, Halloween, 20/11): bộ 12 từ, bài đố, nhiệm vụ riêng và huy hiệu giới hạn theo năm.", "🏅 18 huy hiệu nhiệm vụ đặc biệt (Cú đêm, Chim sớm, Nhà hùng biện, Mọt sách nhí, Đa năng…) và 8 cấp bậc theo số huy hiệu (Seedling → Master)."]], ["3.0.1", "09/12/2026", "", ["Logo mới theo phong cách 2026: bong bóng trò chuyện dạng kính mờ chữ \"LE\" trên nền chuyển màu xanh ngọc → xanh dương → chàm, điểm sao vàng; bỏ màu hồng. Thay icon, favicon, icon cài đặt và thumbnail."]], ["3.0.0", "09/12/2026", "", ["Đổi tên app thành Lingo Engo: logo bong bóng trò chuyện, icon, favicon, thumbnail chia sẻ mới. Tiến độ học giữ nguyên.", "🧭 Kiểm tra trình độ (người lớn A1–C1, trẻ em Starters–Flyers) và lộ trình gợi ý 5 bước.", "👨‍👩‍👧 Bảng theo dõi cho phụ huynh: phút học 14 ngày, ngày học, XP, phần đã học, từ hay sai + luyện lại.", "🤖 Luyện nói với AI: 11 tình huống (quán cà phê, phỏng vấn, công trường, IELTS Part 1, trẻ em…), sửa câu từng lượt, chấm điểm cuối buổi.", "📖 4 truyện tranh tương tác và 🎵 6 bài hát/chant tự soạn cho bé, chữ chạy theo lời.", "⏰ Nhắc học hằng ngày (thông báo khi mở app, tải lời nhắc vào lịch .ics) và mục tiêu tuần.", "🏆 Thi đua: gia đình trên cùng máy và nhóm bạn / lớp học bằng cách gửi mã điểm cho nhau.", "🔍 Tra cứu thêm 828 mục: Speaking 2026, Cambridge, Reading/Listening/Writing mới, truyện và bài hát."]]];
+A.route('info', async view => {
+  await A.need('core');
+  const c = D.core.cnt;
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: 'Thông tin' });
+  const ib = (t, body, open) => `<details class="ib"${open ? ' open' : ''}><summary>${t}</summary><div>${body}</div></details>`;
+  b.innerHTML = `<div class="icard"><img src="icons/icon-192.png" alt="Logo Lingo Engo" width="64" height="64"><div><b>Lingo Engo · Tự học tiếng Anh</b><div class="small">Phiên bản ${esc(A.ver)} (bản dựng ${esc(A.build)})</div><div class="small mute">Nội dung từ sổ Excel V${esc(D.core.version)} · © 2026 Duc Nguyen. All rights reserved.</div></div></div>
+    ${ib('Có gì mới', CHANGES.slice(0, 3).map(([v, d, bd, L], k) => `<p class="small" style="margin:${k ? 10 : 0}px 0 2px"><b>${esc(v)}</b> · ${esc(d)}${bd ? ' · bản dựng ' + esc(bd) : ''}</p><ul class="small">${L.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join(''), true)}
+    ${ib('Nội dung', `<p>${c.words.toLocaleString('vi')} từ vựng · ${c.phr} câu hay dùng · ${c.dlg} hội thoại · ${c.gram} chủ điểm ngữ pháp · ${c.kids + c.jr} thẻ trẻ em · ${c.sgk} Unit SGK · ${c.ir} bộ IELTS Reading (${c.ir * 40} câu), ${c.il} đề Listening (${c.il * 40} câu), ${c.w1 + c.w2} đề Writing, Speaking 2026 (${c.p1} chủ đề Part 1, 10 nhóm Part 2) · ${c.colo} collocation – idiom · lộ trình Cambridge Starters – Movers – Flyers.</p><p>Bài tập SGK, IELTS và Cambridge được biên soạn mới theo chương trình và dạng đề, không sao chép sách giáo khoa hay đề thi có bản quyền. Danh sách đề Speaking 2026 lấy từ tài liệu tác giả cung cấp; bài mẫu viết mới. Hình minh hoạ tự vẽ.</p>`)}
+    ${ib('Lưu & khôi phục tiến độ', `<p>Tiến độ lưu trong trình duyệt của máy bạn và giữ nguyên khi app lên phiên bản mới (trước mỗi lần cập nhật app tự cất 1 bản sao). Khi mở trong claude.ai và đã đăng nhập, tiến độ còn được lưu vào vùng riêng trong tài khoản Claude để học tiếp trên máy khác.</p><p>Muốn chuyển tay sang máy khác: <a href="#caidat">Cài đặt</a> → Chép dữ liệu / Tải file sao lưu → Nhập dữ liệu ở máy kia.</p>`)}
+    ${ib('Cài app lên máy', `<p>Thêm Lingo Engo ra màn hình chính điện thoại hoặc cài thành app riêng trên máy tính. Sau lần mở đầu tiên, app dùng được cả khi không có mạng (trừ AI chấm bài và liên kết học online).</p><p><a href="#caiapp">📲 Xem cách cài cho máy của bạn</a></p>`)}
+    ${ib('Quyền riêng tư', `<p>Không cần tạo tài khoản riêng. Tiến độ của bạn chỉ bạn xem được, kể cả tác giả cũng không xem được. Micro chỉ bật khi bạn bấm nút nói. AI chấm bài chỉ gửi bài viết khi bạn bấm Chấm.</p>`)}
+    ${ib('Bản quyền', `<p>© 2026 <b>Duc Nguyen</b>. All rights reserved.</p><p>Tên gọi Lingo Engo, nội dung bài học, bài tập, hình minh hoạ và mã nguồn của ứng dụng thuộc quyền của tác giả. Người học được dùng miễn phí cho việc học cá nhân. Không sao chép, chỉnh sửa, bán lại hoặc phát hành lại toàn bộ hay một phần khi chưa được tác giả đồng ý bằng văn bản.</p><p class="mute">Phông chữ Be Vietnam Pro dùng theo giấy phép SIL Open Font License.</p>`)}`;
+});
+
+})();

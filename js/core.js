@@ -1,0 +1,472 @@
+/* Lingo Engo – Tự học tiếng Anh — lõi: dữ liệu, lưu trữ, người học, XP / chuỗi ngày / huy hiệu, lặp lại ngắt quãng, giọng đọc, micro, AI, điều hướng.
+   © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
+(function () {
+'use strict';
+const App = window.App = { routes: {}, ver: '3.8.1', build: '261210.3' };
+const D = window.D = window.D || {};
+
+/* ---------- tiện ích ---------- */
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (a, n) => shuffle(a).slice(0, n);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const pad = n => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayNum = (d = new Date()) => Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2020, 0, 1)) / 864e5);
+Object.assign(App, { $, $$, esc, shuffle, pick, clamp, dayKey, dayNum });
+
+/* bỏ dấu tiếng Việt, chuẩn hoá để chấm */
+const stripVN = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+const norm = s => stripVN(String(s || '').toLowerCase()).replace(/[’‘`´]/g, "'").replace(/[.,!?;:"“”()\[\]…–—-]/g, ' ').replace(/\s+/g, ' ').trim();
+const normEN = s => String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?;:"“”()\[\]…]/g, ' ').replace(/\s+/g, ' ').trim();
+/* đáp án điền từ: nhiều đáp án cách nhau bằng "/" ; chấp nhận viết tắt i'm = i am … */
+const CONTR = [["i'm", 'i am'], ["you're", 'you are'], ["he's", 'he is'], ["she's", 'she is'], ["it's", 'it is'], ["we're", 'we are'], ["they're", 'they are'],
+  ["don't", 'do not'], ["doesn't", 'does not'], ["didn't", 'did not'], ["isn't", 'is not'], ["aren't", 'are not'], ["wasn't", 'was not'], ["weren't", 'were not'],
+  ["can't", 'cannot'], ["won't", 'will not'], ["haven't", 'have not'], ["hasn't", 'has not'], ["what's", 'what is'], ["that's", 'that is'], ["there's", 'there is'], ["let's", 'let us'], ["i'll", 'i will'], ["i've", 'i have'], ["i'd", 'i would']];
+const expand = s => { s = ' ' + normEN(s) + ' '; CONTR.forEach(([a, b]) => { s = s.split(' ' + a + ' ').join(' ' + b + ' '); }); return s.trim(); };
+function checkGap(input, ans) {
+  const v = expand(input); if (!v) return false;
+  return String(ans).split('/').some(a => { a = a.trim(); return a && (expand(a) === v || stripVN(expand(a)) === stripVN(v)); });
+}
+/* nghĩa tiếng Việt: khớp một ý (bỏ dấu cũng được) */
+function checkMeaning(input, vn) {
+  const v = norm(input); if (v.length < 2) return false;
+  const parts = String(vn).split(/[;,/]| hoặc /).map(x => norm(x.replace(/\(.*?\)/g, ''))).filter(Boolean);
+  return parts.some(p => p === v || (p.includes(v) && v.length >= Math.max(2, p.length * 0.6)) || (v.includes(p) && p.length >= 3));
+}
+/* so khớp câu nói với câu mẫu: tỉ lệ từ khớp (LCS) */
+function sayScore(said, target) {
+  const a = normEN(target).split(' ').filter(Boolean), b = normEN(said).split(' ').filter(Boolean);
+  if (!a.length) return { pct: 0, marks: [] };
+  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const hit = new Array(n).fill(false); let i = 0, j = 0;
+  while (i < n && j < m) { if (a[i] === b[j]) { hit[i] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  const pct = Math.round(100 * L[0][0] / Math.max(n, m * 0.85));
+  return { pct: clamp(pct, 0, 100), marks: a.map((w, k) => [w, hit[k]]) };
+}
+Object.assign(App, { stripVN, norm, normEN, checkGap, checkMeaning, sayScore });
+
+/* ---------- tải dữ liệu (file .js, chạy được cả khi mở bằng file://) ---------- */
+const loading = {};
+App.need = function (...names) {
+  return Promise.all(names.map(n => {
+    if (D[n]) return D[n];
+    if (!loading[n]) loading[n] = new Promise((ok, fail) => {
+      const s = document.createElement('script'); s.src = `data/${n}.js?v=${App.build}`;
+      s.onload = () => D[n] ? ok(D[n]) : fail(new Error(n)); s.onerror = () => { delete loading[n]; fail(new Error('Không tải được dữ liệu ' + n)); };
+      document.head.appendChild(s);
+    });
+    return loading[n];
+  }));
+};
+
+const IMGK = ['img1', 'img2', 'img3', 'img4', 'img5', 'img6', 'img7', 'img8'];
+App.needKids = () => App.need('kids', 'camx', ...IMGK).then(r => { const K = D.kids, X = D.camx; if (K && X && !K._cx) { K._cx = 1; ['S', 'M', 'F'].forEach((k, i) => K.cam[i] && X[k] && K.cam[i].words.push(...X[k])); } return r; });
+App.src = f => { for (const k of IMGK) if (D[k] && D[k][f]) return D[k][f]; return 'img/' + f; };
+
+/* ---------- lưu trữ (localStorage, có dự phòng trong bộ nhớ) ---------- */
+const KEY = 'thta.v1';
+let mem = null, canStore = true;
+function readStore() {
+  try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { canStore = false; return null; }
+}
+/* 3.8.0: bản sao thứ hai trong IndexedDB (cùng máy). localStorage hỏng / đầy / bị xoá riêng thì vẫn còn bản này. */
+const IDB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((ok, no) => { try { const r = indexedDB.open('lingoengo', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }));
+  const tx = (mode, fn) => open().then(db => new Promise((ok, no) => { const t = db.transaction('kv', mode), st = t.objectStore('kv'), q = fn(st); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }));
+  return { get: k => tx('readonly', st => st.get(k)).catch(() => null), put: (k, v) => tx('readwrite', st => st.put(v, k)).catch(() => null) };
+})();
+let idbOK = false;
+function newProfile(name, color) { return { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, color, created: dayKey() }; }
+function blankData() { return { xp: 0, days: {}, streak: { last: '', count: 0, best: 0 }, srs: {}, known: {}, done: {}, ans: {}, badges: {}, writing: {}, cnt: {} }; }
+const COLORS = ['#2563eb', '#db2777', '#be123c', '#0d9488', '#7c3aed', '#ea580c', '#0891b2', '#4d7c0f'];
+function initStore() {
+  mem = readStore();
+  if (!mem || !mem.profiles || !mem.profiles.length) {
+    const p = newProfile('Người học 1', COLORS[0]);
+    mem = { v: 1, profiles: [p], cur: p.id, set: {}, p: { [p.id]: blankData() } };
+  }
+  mem.set = Object.assign({ accent: 'US', gender: 'F', rate: 0.95, goal: 50, newPerDay: 15, zone: 'all', apiKey: '', model: 'claude-sonnet-5-5', engine: 'natural', vF: 'airy', vM: 'rounded', dF: '', dM: '' }, mem.set || {});
+  if (mem.set.engine !== 'device') mem.set.engine = 'natural';
+  mem.profiles.forEach(p => { mem.p[p.id] = Object.assign(blankData(), mem.p[p.id] || {}); });
+  if (!mem.p[mem.cur]) mem.cur = mem.profiles[0].id;
+  if (mem.set.multi == null) mem.set.multi = mem.profiles.length > 1;
+  /* lên phiên bản mới: KHÔNG xoá gì; cất 1 bản sao của dữ liệu cũ phòng khi cần khôi phục */
+  if (mem.appVer && mem.appVer !== App.ver) {
+    try { localStorage.setItem(KEY + '.backup', JSON.stringify({ from: mem.appVer, at: new Date().toISOString(), data: mem })); } catch (e) { }
+    App.upgradedFrom = mem.appVer;
+  }
+  if (mem.appVer !== App.ver) { mem.appVer = App.ver; mem.schema = 2; App.save(true, true); }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+}
+let saveT = 0;
+/* có tiến độ thật chưa (máy mới, chưa học gì thì không được ghi đè bản trên mây) */
+function hasProgress(m) { return !!m && m.profiles.some(p => { const d = m.p[p.id] || {}; return d.xp > 0 || Object.keys(d.done || {}).length || Object.keys(d.known || {}).length || Object.keys(d.srs || {}).length || Object.keys(d.writing || {}).length; }); }
+App.save = function (now, quiet) {
+  clearTimeout(saveT);
+  const go = () => { if (!quiet && hasProgress(mem)) mem.savedAt = Date.now(); const js = JSON.stringify(mem); try { localStorage.setItem(KEY, js); canStore = true; } catch (e) { canStore = false; } IDB.put(KEY, js).then(r => { idbOK = r !== null; }); App.cloudPush && App.cloudPush(); };
+  if (now) go(); else saveT = setTimeout(go, 250);
+};
+App.idbCheck = async () => {
+  try {
+    const js = await IDB.get(KEY); if (!js) { if (hasProgress(mem)) IDB.put(KEY, JSON.stringify(mem)); return; }
+    idbOK = true; const d = JSON.parse(js); if (!d || !d.profiles || !d.p) return;
+    if (hasProgress(d) && (!hasProgress(mem) || (d.savedAt || 0) > (mem.savedAt || 0))) {
+      try { if (hasProgress(mem)) localStorage.setItem(KEY + '.before-idb', JSON.stringify(mem)); } catch (e) { }
+      mem = d; initStoreFix(); mem.appVer = App.ver; try { localStorage.setItem(KEY, JSON.stringify(mem)); canStore = true; } catch (e) { }
+      App.paintTop && App.paintTop(); App._noScroll = true; App.render && App.render(); App.toast('Đã khôi phục tiến độ đã lưu trên máy này');
+    }
+  } catch (e) { }
+};
+App.storeInfo = () => ({ ls: canStore, idb: idbOK });
+App.backupInfo = () => { try { const b = JSON.parse(localStorage.getItem(KEY + '.backup') || 'null'); return b && { from: b.from, at: b.at }; } catch (e) { return null; } };
+App.restoreBackup = () => { const b = JSON.parse(localStorage.getItem(KEY + '.backup')); mem = b.data; initStoreFix(); mem.appVer = App.ver; App.save(true); };
+
+/* ---------- đồng bộ đám mây theo tài khoản Claude (khi mở trong claude.ai) ----------
+   Mỗi người đăng nhập có vùng riêng data/users/<id>/ (chủ trang cũng không đọc được).
+   Quy tắc: bản nào lưu sau (savedAt lớn hơn) thì thắng; chỉ đẩy lên sau khi đã đọc xong bản trên mây. */
+const CHUNK = 120000;
+App.cloud = { state: 'off', at: 0, msg: 'Chỉ lưu trên trình duyệt này' };
+let cdb = null, cid = null, cReady = false, cT = 0, cBusy = false, cAgain = false;
+const cCol = () => cdb.collection('data/users/' + cid);
+async function cloudStart() {
+  await App.idbCheck();
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!db || !user) { App.cloud = { state: 'off', at: 0, msg: 'Chỉ lưu trên máy này (link công khai hoặc chưa đăng nhập Claude)' }; return; }
+    const id = await user.id(); if (!id) { App.cloud = { state: 'off', at: 0, msg: 'Chỉ lưu trên máy này (link công khai hoặc chưa đăng nhập Claude)' }; return; }
+    cdb = db; cid = id; App.cloud = { state: 'sync', at: 0, msg: 'Đang đồng bộ với tài khoản Claude…' };
+    const meta = await cCol().doc('meta').get();
+    if (meta.metadata && meta.metadata.fromCache) throw new Error('offline');
+    if (meta.exists) {
+      const m = meta.data(); 
+      if ((m.savedAt || 0) > (mem.savedAt || 0) || !hasProgress(mem)) {
+        let txt = ''; for (let i = 0; i < m.n; i++) { const c = await cCol().doc('prog' + i).get(); txt += c.exists ? c.data().t : ''; }
+        const d = JSON.parse(txt);
+        if (d && d.profiles && d.p) { mem = d; initStoreFix(); mem.appVer = App.ver; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { } IDB.put(KEY, JSON.stringify(mem)); App.paintTop(); App._noScroll = true; App.render(); App.toast('Đã lấy tiến độ đã lưu trong tài khoản của bạn'); }
+      }
+    }
+    cReady = true; if (hasProgress(mem)) await cloudWrite(); else App.cloud = { state: 'ok', at: 0, msg: 'Đã kết nối tài khoản Claude: tiến độ sẽ được lưu khi bạn bắt đầu học' };
+  } catch (e) { App.cloud = { state: 'err', at: 0, msg: 'Chưa đồng bộ được, tiến độ vẫn lưu trên trình duyệt này' }; }
+}
+async function cloudWrite() {
+  if (!cReady || !hasProgress(mem)) return; if (cBusy) { cAgain = true; return; } cBusy = true;
+  try {
+    const txt = JSON.stringify(mem), n = Math.ceil(txt.length / CHUNK) || 1;
+    for (let i = 0; i < n; i++) await cCol().doc('prog' + i).set({ t: txt.slice(i * CHUNK, (i + 1) * CHUNK) });
+    await cCol().doc('meta').set({ n, savedAt: mem.savedAt || Date.now(), ver: App.ver });
+    App.cloud = { state: 'ok', at: Date.now(), msg: 'Đã lưu vào tài khoản Claude của bạn' };
+  } catch (e) { App.cloud = { state: 'err', at: 0, msg: 'Chưa lưu lên tài khoản được, tiến độ vẫn lưu trên trình duyệt này' }; }
+  cBusy = false; if (cAgain) { cAgain = false; cloudWrite(); }
+}
+App.cloudPush = () => { if (!cReady) return; clearTimeout(cT); cT = setTimeout(cloudWrite, 4000); };
+App.store = () => mem;
+App.canStore = () => canStore;
+App.S = () => mem.set;
+App.P = () => mem.p[mem.cur];
+App.prof = () => mem.profiles.find(p => p.id === mem.cur);
+App.profiles = () => mem.profiles;
+App.addProfile = function (name) {
+  const p = newProfile(name || ('Người học ' + (mem.profiles.length + 1)), COLORS[mem.profiles.length % COLORS.length]);
+  mem.profiles.push(p); mem.p[p.id] = blankData(); mem.cur = p.id; App.save(true); return p;
+};
+App.switchProfile = id => { if (mem.p[id]) { mem.cur = id; App.save(true); } };
+App.renameProfile = (id, name) => { const p = mem.profiles.find(x => x.id === id); if (p && name.trim()) { p.name = name.trim().slice(0, 30); App.save(); } };
+App.deleteProfile = function (id) {
+  if (mem.profiles.length < 2) return false;
+  mem.profiles = mem.profiles.filter(p => p.id !== id); delete mem.p[id];
+  if (mem.cur === id) mem.cur = mem.profiles[0].id; App.save(true); return true;
+};
+App.exportData = () => JSON.stringify({ app: 'tu-hoc-tieng-anh', ver: App.ver, at: new Date().toISOString(), data: mem });
+/* mã tiến độ: LE1z.<base64 gzip> (hoặc LE1.<base64> nếu máy không nén được) — dán ở máy khác để học tiếp */
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const pipe = async (u8, T) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new T('gzip'))).arrayBuffer());
+App.makeCode = async () => {
+  const raw = new TextEncoder().encode(App.exportData());
+  try { if (window.CompressionStream) return 'LE1z.' + b64(await pipe(raw, CompressionStream)); } catch (e) { }
+  return 'LE1.' + b64(raw);
+};
+App.decodeCode = async txt => {
+  const t = String(txt || '').trim().replace(/\s+/g, '');
+  if (t.startsWith('LE1z.')) return new TextDecoder().decode(await pipe(unb64(t.slice(5)), DecompressionStream));
+  if (t.startsWith('LE1.')) return new TextDecoder().decode(unb64(t.slice(4)));
+  return String(txt || '').trim();
+};
+App.importData = async function (txt) {
+  const o = JSON.parse(await App.decodeCode(txt)); const d = o && o.data ? o.data : o;
+  if (!d || !d.profiles || !d.p) throw new Error('Không đúng định dạng');
+  try { localStorage.setItem(KEY + '.before-import', JSON.stringify(mem)); } catch (e) { }
+  mem = d; initStoreFix(); mem.appVer = App.ver; App.save(true);
+  if (!hasProgress(mem)) return; mem.savedAt = Date.now(); App.save(true);
+};
+App.hasProgress = () => hasProgress(mem);
+function initStoreFix() { const t = mem; mem = t; mem.set = Object.assign({}, mem.set || {}); mem.profiles.forEach(p => { mem.p[p.id] = Object.assign(blankData(), mem.p[p.id] || {}); }); if (!mem.p[mem.cur]) mem.cur = mem.profiles[0].id; }
+
+/* ---------- XP, chuỗi ngày, cấp độ ---------- */
+App.level = xp => { let lv = 1, need = 200, x = xp; while (x >= need) { x -= need; lv++; need = Math.round(need * 1.15 / 10) * 10; } return { lv, cur: x, need }; };
+App.todayXP = () => App.P().days[dayKey()] || 0;
+App.addXP = function (n, why) {
+  if (!n) return;
+  const P = App.P(), k = dayKey(); const before = App.level(P.xp).lv;
+  P.xp += n; P.days[k] = (P.days[k] || 0) + n;
+  const s = P.streak;
+  if (s.last !== k) {
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    s.count = s.last === dayKey(y) ? s.count + 1 : 1; s.last = k; s.best = Math.max(s.best, s.count);
+  }
+  const after = App.level(P.xp).lv;
+  App.save(); App.checkBadges();
+  if (after > before) App.toast(`🎉 Lên cấp ${after}!`);
+  App.paintTop && App.paintTop();
+};
+App.streak = () => { const s = App.P().streak; const y = new Date(); y.setDate(y.getDate() - 1); return (s.last === dayKey() || s.last === dayKey(y)) ? s.count : 0; };
+App.count = (k, n = 1) => { const c = App.P().cnt; c[k] = (c[k] || 0) + n; App.save(); App.checkBadges(); };
+
+/* ---------- huy hiệu ---------- */
+App.BADGES = [
+  ['first', 'Bước đầu tiên', 'Hoàn thành bài học đầu tiên', P => Object.keys(P.done).length >= 1],
+  ['s3', 'Ba ngày liền', 'Học 3 ngày liên tiếp', P => P.streak.best >= 3],
+  ['s7', 'Một tuần bền bỉ', 'Học 7 ngày liên tiếp', P => P.streak.best >= 7],
+  ['s30', 'Tháng chăm chỉ', 'Học 30 ngày liên tiếp', P => P.streak.best >= 30],
+  ['w50', '50 từ', 'Thuộc 50 từ / thẻ', P => App.knownCount(P) >= 50],
+  ['w300', '300 từ', 'Thuộc 300 từ / thẻ', P => App.knownCount(P) >= 300],
+  ['w1000', '1.000 từ', 'Thuộc 1.000 từ / thẻ', P => App.knownCount(P) >= 1000],
+  ['perfect', 'Điểm tuyệt đối', 'Làm đúng 100% một bài từ 5 câu', P => Object.values(P.done).some(d => d.total >= 5 && d.best === d.total)],
+  ['l10', '10 bài', 'Hoàn thành 10 bài tập / bài học', P => Object.keys(P.done).length >= 10],
+  ['l50', '50 bài', 'Hoàn thành 50 bài tập / bài học', P => Object.keys(P.done).length >= 50],
+  ['kid', 'Ngôi sao nhỏ', 'Bé biết 30 thẻ hình', P => Object.keys(P.known).filter(k => k.startsWith('k:')).length >= 30],
+  ['talk', 'Mạnh dạn nói', 'Luyện nói 20 lần', P => (P.cnt.speak || 0) >= 20],
+  ['dlg', 'Đóng vai giỏi', 'Nghe hoặc đóng vai 10 hội thoại', P => Object.keys(P.done).filter(k => k.startsWith('dlg')).length >= 10],
+  ['read', 'Đọc như thi thật', 'Làm xong 1 bộ IELTS Reading', P => Object.keys(P.done).some(k => k.startsWith('ir'))],
+  ['band65', 'Band 6.5+', 'Đạt band 6.5 trở lên ở Reading hoặc Listening', P => Object.values(P.done).some(d => d.band >= 6.5)],
+  ['writer', 'Cây bút IELTS', 'Nộp 3 bài Writing', P => Object.keys(P.writing).filter(k => (P.writing[k].text || '').split(/\s+/).length >= 100).length >= 3],
+  ['xp1000', '1.000 XP', 'Tích luỹ 1.000 điểm kinh nghiệm', P => P.xp >= 1000],
+  ['game', 'Nhà vô địch trò chơi', 'Chơi 10 lượt trò chơi', P => (P.cnt.game || 0) >= 10]
+];
+App.knownCount = P => { let n = 0; for (const k in P.srs) if (P.srs[k][3] >= 1) n++; for (const k in P.known) if (!P.srs[k]) n++; return n; };
+App.checkBadges = function () {
+  const P = App.P();
+  App.BADGES.forEach(([id, name, , test]) => {
+    if (!P.badges[id]) { let ok = false; try { ok = test(P); } catch (e) { } if (ok) { P.badges[id] = dayKey(); App.save(); App.toast('🏅 Huy hiệu mới: ' + name); } }
+  });
+};
+
+/* ---------- lặp lại ngắt quãng (SM-2 rút gọn) ---------- */
+/* srs[id] = [ngày đến hạn, khoảng cách (ngày), độ dễ ×100, số lần nhớ, số lần quên] */
+App.srsGet = id => App.P().srs[id];
+App.srsRate = function (id, g) { // g: 1 quên · 2 khó · 3 được · 4 dễ
+  const P = App.P(), t = dayNum();
+  let [due, iv, ef, reps, lap] = P.srs[id] || [t, 0, 250, 0, 0];
+  if (g === 1) { reps = 0; lap++; iv = 0; ef = Math.max(130, ef - 20); }
+  else {
+    ef = clamp(ef + (g === 2 ? -15 : g === 4 ? 15 : 0), 130, 300);
+    iv = reps === 0 ? (g === 4 ? 3 : 1) : reps === 1 ? (g === 2 ? 3 : 6) : Math.round(iv * ef / 100 * (g === 2 ? 0.8 : g === 4 ? 1.3 : 1));
+    reps++;
+  }
+  P.srs[id] = [t + iv, iv, ef, reps, lap]; App.save();
+  return iv;
+};
+App.isDue = id => { const s = App.P().srs[id]; return s && s[0] <= dayNum(); };
+App.dueIds = () => { const t = dayNum(), P = App.P(); return Object.keys(P.srs).filter(k => P.srs[k][0] <= t); };
+App.newToday = () => { const P = App.P(); const k = 'new:' + dayKey(); return P.cnt[k] || 0; };
+
+/* ---------- giọng đọc ---------- */
+const SY = window.speechSynthesis;
+let voices = [], ttsCap = null, ttsTried = false, speaking = null;
+function loadVoices() { try { voices = (SY && SY.getVoices() || []).filter(v => /^en[-_]/i.test(v.lang)); } catch (e) { voices = []; } }
+if (SY) { loadVoices(); try { SY.onvoiceschanged = loadVoices; } catch (e) { } }
+const FEM = /female|woman|zira|aria|jenny|samantha|karen|moira|tessa|serena|kate|susan|hazel|libby|sonia|emma|ava|allison|victoria|fiona|salli|joanna|kimberly|ivy|michelle|natasha|clara|google us english|google uk english female|sara|nora|amy/i;
+const MAL = /male|man\b|david|mark|guy|daniel|alex|fred|tom|oliver|arthur|ryan|george|james|thomas|brian|matthew|justin|joey|christopher|eric|roger|steffan|google uk english male|aaron|gordon|rishi/i;
+function chooseVoice(gender) {
+  if (!voices.length) loadVoices();
+  const acc = App.S().accent === 'GB' ? /en[-_]GB/i : /en[-_]US/i;
+  const pool = voices.filter(v => acc.test(v.lang)); const all = pool.length ? pool : voices;
+  const isF = v => FEM.test(v.name) && !/\bmale\b/i.test(v.name.replace(/female/i, ''));
+  const isM = v => MAL.test(v.name) && !/female/i.test(v.name);
+  const want = gender === 'M' ? App.S().dM : App.S().dF;
+  if (want) { const w = voices.find(v => v.name === want); if (w) return w; }
+  let c = all.filter(gender === 'M' ? isM : isF); if (!c.length) c = all;
+  return c.slice().sort((a, b) => rank(a) - rank(b))[0] || null;
+}
+/* giọng tự nhiên của máy xếp trước: Microsoft … Online (Natural) trên Edge, Siri / Premium / Enhanced trên Apple, Google trên Chrome */
+const rank = v => /natural|neural|online|premium|enhanced|siri/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2;
+App.isNaturalVoice = v => rank(v) === 0;
+App.voiceList = () => { loadVoices(); return voices.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)); };
+App.CLAUDE_VOICES = [['airy', 'Airy'], ['glassy', 'Glassy'], ['rounded', 'Rounded'], ['buttery', 'Buttery']];
+App.ttsCap = () => ttsCap;
+App.getTtsCap = () => getTtsCap();
+/* nguồn giọng đang dùng: 'claude' (giọng tự nhiên của Claude) hoặc 'device' */
+App.voiceEngine = () => (App.S().engine !== 'device' && ttsCap) ? 'claude' : 'device';
+App.hasTTS = () => !!(SY && (voices.length || 'speak' in SY)) || !!ttsCap;
+async function getTtsCap() {
+  if (ttsTried) return ttsCap; ttsTried = true;
+  try { if (window.claude && window.claude.use) ttsCap = await window.claude.use('tts'); } catch (e) { ttsCap = null; }
+  return ttsCap;
+}
+App.stop = function () { try { SY && SY.cancel(); } catch (e) { } try { ttsCap && ttsCap.stop(); } catch (e) { } speaking = null; document.querySelectorAll('.spk.on').forEach(b => b.classList.remove('on')); };
+/* đọc 1 câu: trả về Promise khi đọc xong */
+App.say = function (text, opt = {}) {
+  text = String(text || '').replace(/\s*\/\s*/g, ', ').trim(); if (!text) return Promise.resolve();
+  const sy = () => new Promise(ok => {
+    if (!SY) { App.toast('Thiết bị này chưa có giọng đọc tiếng Anh'); return ok(); }
+    try {
+      const u = new SpeechSynthesisUtterance(text); const v = chooseVoice(opt.gender || App.S().gender);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = App.S().accent === 'GB' ? 'en-GB' : 'en-US';
+      u.rate = clamp((opt.rate || 1) * App.S().rate, 0.5, 1.6);
+      const tid = setTimeout(ok, 1500 + text.length * 140);
+      u.onend = u.onerror = () => { clearTimeout(tid); ok(); };
+      if (!opt.queue) SY.cancel(); SY.speak(u); speaking = u;
+    } catch (e) { ok(); }
+  });
+  if (App.S().engine === 'device' || (ttsTried && !ttsCap && SY)) return sy();
+  return getTtsCap().then(t => {
+    if (!t) return sy();
+    const voice = (opt.gender || App.S().gender) === 'M' ? (App.S().vM || 'rounded') : (App.S().vF || 'airy');
+    return t.speak(text, { voice, language: 'en', rate: clamp((opt.rate || 1) * App.S().rate, 0.7, 1.5) }).catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) return sy(); });
+  });
+};
+/* đọc nhiều câu nối tiếp (hội thoại, bài nghe) */
+App.sayLines = async function (lines, onLine, token) {
+  App.stop(); const me = token || {}; App._sayTok = me;
+  for (let i = 0; i < lines.length; i++) {
+    if (App._sayTok !== me) return false;
+    onLine && onLine(i);
+    await App.say(lines[i].text, { gender: lines[i].g, queue: true });
+    await new Promise(r => setTimeout(r, 250));
+  }
+  onLine && onLine(-1); return true;
+};
+App.stopLines = () => { App._sayTok = null; App.stop(); };
+
+/* ---------- micro: nhận giọng nói ---------- */
+let dict = null, dictTried = false;
+/* 3.2.1: trong khung artifact, trình duyệt thường chặn micro của Web Speech (lỗi not-allowed), nhất là iPhone.
+   Thứ tự: 1) micro của Claude (dictation, Chrome máy tính / app Claude desktop) 2) Web Speech khi mở trang riêng
+   3) ô nhập dùng micro của BÀN PHÍM điện thoại (iPhone/Android) hoặc gõ. Không bao giờ báo "không có micro". */
+App._srBlocked = false;
+const SRc = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+App.micKind = function () {
+  if (dict) return 'claude';
+  if (SRc() && !App._srBlocked) return 'web';
+  return 'kb';
+};
+App.prepMic = async function () {
+  if (dictTried) return; dictTried = true;
+  try { if (window.claude && window.claude.use) dict = await window.claude.use('dictation'); } catch (e) { dict = null; }
+};
+const isTouch = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+/* ô nói bằng micro bàn phím */
+function kbListen(onPartial, why) {
+  return new Promise(ok => {
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    const tip = isTouch()
+      ? (ios ? 'Chạm vào ô bên dưới, rồi bấm nút <b>🎤 micro trên bàn phím iPhone</b> (góc dưới bên phải) và nói tiếng Anh. Nói xong bấm <b>Xong</b>.' : 'Chạm vào ô bên dưới, rồi bấm nút <b>🎤 trên bàn phím</b> (Gboard) và nói tiếng Anh. Nói xong bấm <b>Xong</b>.')
+      : 'Bấm vào ô bên dưới rồi dùng nhập bằng giọng nói của máy (Windows: phím <b>Win + H</b>; Mac: bấm <b>Fn</b> hai lần), hoặc gõ câu bạn nói. Xong bấm <b>Xong</b>.';
+    let done = false; const fin = v => { if (done) return; done = true; ok((v || '').trim()); };
+    const close = App.modal(`<h2>🎙 Nói câu trả lời</h2>${why ? `<p class="mute" style="font-size:13px">${why}</p>` : ''}<p>${tip}</p>
+      <textarea id="kbSay" rows="3" lang="en" autocapitalize="sentences" spellcheck="false" style="width:100%;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line,#e5e7eb)" placeholder="Nói hoặc gõ ở đây…"></textarea>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Huỷ</button><button class="btn" id="kbOk">Xong</button></div>`, box => {
+      const t = box.querySelector('#kbSay'); setTimeout(() => t.focus(), 50);
+      t.oninput = () => onPartial && onPartial(t.value.trim());
+      box.querySelector('#kbOk').onclick = () => { const v = t.value; close(); fin(v); };
+    });
+    const m = document.getElementById('modal'); const watch = new MutationObserver(() => { if (m.hidden) { watch.disconnect(); fin(''); } }); watch.observe(m, { attributes: true, attributeFilter: ['hidden'] });
+  });
+}
+App.kbListen = kbListen;
+const WHY = 'Micro trực tiếp đang bị trình duyệt chặn trong khung này, nên dùng micro của bàn phím thay thế.';
+/* nghe 1 lượt: gọi từ sự kiện bấm. onPartial(text) cập nhật trực tiếp. Trả Promise<text> */
+App.listen = function (onPartial, maxMs = 12000) {
+  const SR = SRc();
+  if (dict) return new Promise((ok, fail) => {
+    let text = '', part = '', settled = false; const offs = [];
+    const end = v => { if (settled) return; settled = true; offs.forEach(f => typeof f === 'function' && f()); ok(v); };
+    try {
+      offs.push(dict.onPartial(({ text: t }) => { part = t; onPartial && onPartial((text + ' ' + part).trim()); }));
+      offs.push(dict.onFinal(({ text: t }) => { text = (text + ' ' + t).trim(); part = ''; onPartial && onPartial(text); }));
+      offs.push(dict.onState(({ state }) => { if (state === 'idle') end((text + ' ' + part).trim()); }));
+      dict.start().catch(e => { offs.forEach(f => typeof f === 'function' && f()); settled = true; const r = String(e && (e.code || e.message || e)); if (/not_granted/.test(r)) dict = null; kbListen(onPartial, WHY).then(ok); });
+      setTimeout(() => { dict && dict.stop().catch(() => { }); }, maxMs);
+    } catch (e) { settled = true; kbListen(onPartial, WHY).then(ok); }
+  });
+  if (SR && !App._srBlocked) return new Promise(ok => {
+    let r, gotAny = false; try { r = new SR(); } catch (e) { App._srBlocked = true; kbListen(onPartial, WHY).then(ok); return; }
+    r.lang = App.S().accent === 'GB' ? 'en-GB' : 'en-US'; r.interimResults = true; r.continuous = maxMs > 15000; r.maxAlternatives = 1;
+    let fin = '', last = '', fell = false;
+    const fall = () => { if (fell) return; fell = true; App._srBlocked = true; kbListen(onPartial, WHY).then(ok); };
+    r.onresult = e => { gotAny = true; let t = ''; fin = ''; for (let i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else t += e.results[i][0].transcript; } last = (fin + t).trim(); onPartial && onPartial(last); };
+    r.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; if (!gotAny) fall(); };
+    r.onend = () => { if (!fell) ok((fin || last).trim()); };
+    App._rec = r; try { r.start(); } catch (e) { fall(); }
+    setTimeout(() => { try { r.stop(); } catch (e) { } }, maxMs);
+  });
+  return kbListen(onPartial, SR ? WHY : '');
+};
+App.stopListen = () => { try { App._rec && App._rec.stop(); } catch (e) { } try { dict && dict.stop(); } catch (e) { } };
+
+/* ---------- AI (chấm Writing / nhận xét Speaking) ---------- */
+let sampleCap = null, sampleTried = false;
+App.prepAI = async function () {
+  if (sampleTried) return sampleCap; sampleTried = true;
+  try { if (window.claude && window.claude.use) sampleCap = await window.claude.use('sample'); } catch (e) { sampleCap = null; }
+  return sampleCap;
+};
+App.aiKind = () => sampleCap ? 'claude' : (App.S().apiKey ? 'key' : null);
+App.ask = async function (prompt, onText) {
+  if (sampleCap) {
+    const r = await sampleCap(prompt, { modelTier: 'default', onText: onText ? ({ text }) => onText(text) : undefined });
+    return r.text;
+  }
+  const key = App.S().apiKey; if (!key) throw new Error('nokey');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: App.S().model || 'claude-sonnet-5-5', max_tokens: 2500, messages: [{ role: 'user', content: prompt }] })
+  });
+  if (!res.ok) { const t = await res.text(); throw new Error('API ' + res.status + ': ' + t.slice(0, 160)); }
+  const j = await res.json(); const t = (j.content || []).map(c => c.text || '').join('');
+  onText && onText(t); return t;
+};
+
+/* ---------- điều hướng (#ten hoặc #ten-thamso) ---------- */
+App.go = h => { if (location.hash === '#' + h) App.render(); else location.hash = h; };
+App.route = function (name, fn) { App.routes[name] = fn; };
+App.render = async function () {
+  App.stopLines(); App.stopListen && App.stopListen();
+  const h = (location.hash || '#home').slice(1) || 'home';
+  const parts = h.split('-'); let name = parts[0], args = parts.slice(1);
+  if (!App.routes[name]) { name = 'home'; args = []; }
+  const view = $('#view');
+  App.current = { name, args, h };
+  App.paintNav(name);
+  try {
+    view.innerHTML = '<div class="boot">Đang tải…</div>';
+    await App.routes[name](view, args);
+  } catch (e) {
+    console.error(e);
+    view.innerHTML = `<div class="empty"><h2>Không mở được trang này</h2><p>${esc(e.message || e)}</p><a class="btn" href="#home">Về trang chủ</a></div>`;
+  }
+  if (!view.querySelector('.crfoot')) view.insertAdjacentHTML('beforeend', `<footer class="crfoot">© 2026 Duc Nguyen · Lingo Engo ${App.ver} · All rights reserved. Không sao chép, phát hành lại nội dung khi chưa được phép.</footer>`);
+  if (!App._noScroll) window.scrollTo(0, 0); App._noScroll = false;
+  if (App._rendered) view.focus({ preventScroll: true }); App._rendered = true;
+};
+
+App.boot = function () {
+  initStore();
+  window.addEventListener('hashchange', App.render);
+  App.paintTop(); App.render();
+  setTimeout(() => { getTtsCap(); App.prepMic(); App.prepAI(); cloudStart(); }, 300);
+  if (App.upgradedFrom) setTimeout(() => App.toast(`Đã lên bản ${App.ver} · tiến độ học của bạn vẫn giữ nguyên`), 900);
+  let framed = true; try { framed = window.top !== window.self; } catch (e) { }
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !framed && !/claude|anthropic/.test(location.hostname)) {
+    navigator.serviceWorker.register('sw.js').catch(() => { });
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { App.save(true); if (cReady) { clearTimeout(cT); cloudWrite(); } } });
+  addEventListener('pagehide', () => App.save(true));
+};
+})();
