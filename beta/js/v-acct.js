@@ -51,13 +51,91 @@ A.rank = () => { const R = A.rankOf(), t = TIERS[R.lv - 1], nx = TIERS[R.lv] || 
 const EMO = ['🦊', '🐼', '🐯', '🐨', '🐸', '🐵', '🐶', '🐱', '🐰', '🦁', '🐻', '🐧', '🦄', '🐙', '🐳', '🦖', '🐝', '🦋', '🌻', '🌈', '⭐', '🚀', '⚽', '🎸', '🎨', '📚', '🍉', '🍩', '🤖', '👾', '🧑‍🎓', '👩‍🏫', '👨‍💻', '👩‍🔬', '🧑‍🚀', '🦸'];
 const COL = ['#2563eb', '#0891b2', '#0d9488', '#16a34a', '#65a30d', '#ca8a04', '#ea580c', '#dc2626', '#db2777', '#9333ea', '#7c3aed', '#475569'];
 const FRAMES = [['none', 'Không khung', 1], ['ring', 'Viền trắng', 1], ['double', 'Viền đôi', 2], ['dots', 'Chấm bi', 3], ['rainbow', 'Cầu vồng', 4], ['gold', 'Vàng', 6], ['star', 'Ngôi sao', 8], ['crown', 'Vương miện', 10]];
-const BGS = [['', 'Mặc định', '#f4f6fb'], ['mint', 'Bạc hà', '#e7f7f0'], ['sky', 'Bầu trời', '#e6f1fd'], ['peach', 'Đào', '#fdeee6'], ['lav', 'Oải hương', '#efeafd'], ['sand', 'Cát', '#f7f1e3'], ['rose', 'Hồng phấn', '#fcebf1']];
-const av = (pr = A.prof()) => Object.assign({ e: '', c: pr.color || COL[0], f: 'ring', bg: '' }, pr.av || {});
+/* 4.0.0-beta.10: màu nền app (đổi --canvas thật, có bản tối riêng) — 20 lựa chọn: màu dịu, chuyển màu và hoạ tiết.
+   [key, tên, nền sáng, nền tối, lớp ảnh (chuyển màu / hoạ tiết, dùng light-dark() cho từng màu)] */
+const LD = (l, d) => `light-dark(${l},${d})`;
+const BGS = [['', 'Mặc định', '#f5f7fc', '#0c0e13'],
+  ['mint', 'Bạc hà', '#eefaf4', '#0b1411'], ['sky', 'Bầu trời', '#eef5fe', '#0b1019'], ['peach', 'Đào', '#fff4ee', '#150f0c'], ['lav', 'Oải hương', '#f4f1fe', '#100d18'],
+  ['sand', 'Cát', '#faf6ec', '#13110b'], ['rose', 'Hồng phấn', '#fff1f5', '#150c10'], ['lime', 'Chanh', '#f5fbe9', '#0f130a'], ['teal', 'Biển', '#ebf8f8', '#081414'],
+  ['fog', 'Sương', '#eef1f5', '#0e1116'], ['cream', 'Kem', '#fdfbf3', '#14120c'], ['coral', 'San hô', '#fff1ee', '#160d0c'], ['violet', 'Tím mộng', '#f6f0ff', '#110c19'], ['sage', 'Rêu', '#f1f5ef', '#0e120e'],
+  ['dawn', 'Bình minh', '#fff7ef', '#120d0b', `linear-gradient(160deg,${LD('#fff1e2', '#1c1009')},${LD('#fdeef6', '#170b13')} 45%,${LD('#eef2ff', '#0c0f1d')})`],
+  ['dusk', 'Hoàng hôn', '#f8f0ff', '#100b17', `linear-gradient(170deg,${LD('#f3e8ff', '#140c22')},${LD('#ffe4e6', '#1a0b10')} 55%,${LD('#fff7ed', '#170f08')})`],
+  ['aurora', 'Cực quang', '#effcf6', '#08110f', `linear-gradient(150deg,${LD('#e7fbf3', '#06140f')},${LD('#e3f2fd', '#08101c')} 40%,${LD('#f1ecff', '#100b1c')} 75%,${LD('#fdeef6', '#170b13')})`],
+  ['ocean', 'Đại dương', '#ecf6fd', '#07101a', `linear-gradient(180deg,${LD('#e6f6ff', '#071321')},${LD('#e9f0ff', '#0a0f22')} 60%,${LD('#eafbf7', '#06141a')})`],
+  ['grid', 'Giấy kẻ ô', '#f8fafc', '#0d1015', `linear-gradient(${LD('#e5eaf2', '#1a1f28')} 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,${LD('#e5eaf2', '#1a1f28')} 1px,transparent 1px) 0 0/26px 26px`],
+  ['dots', 'Chấm bi', '#f7f8fc', '#0d0f14', `radial-gradient(${LD('#d9def0', '#232838')} 1.4px,transparent 1.6px) 0 0/20px 20px`]];
+/* màu bìa thẻ chào trang chủ: auto = mặc định (theo dịp lễ khi có) */
+const COVERS = [['auto', 'Tự động', null],
+  ['sunrise', 'Bình minh', ['#fff1e6', '#3b1d12'], ['#ffe4ec', '#3a1527'], ['#fef9c3', '#2f2a0e']],
+  ['ocean', 'Đại dương', ['#e0f2fe', '#0c2a3f'], ['#e0e7ff', '#1e1b4b'], ['#ecfeff', '#083344']],
+  ['forest', 'Rừng xanh', ['#ecfdf5', '#052e16'], ['#f0fdf4', '#14281d'], ['#fefce8', '#1a2e05']],
+  ['lavender', 'Oải hương', ['#f5f3ff', '#2e1065'], ['#fae8ff', '#3b0a3f'], ['#ede9fe', '#1e1b4b']],
+  ['peach', 'Đào', ['#fff7ed', '#431407'], ['#ffe4e6', '#3f0d1a'], ['#fff1f2', '#3a0d14']],
+  ['mint', 'Bạc hà', ['#ecfeff', '#083344'], ['#f0fdfa', '#042f2e'], ['#ecfccb', '#1a2e05']],
+  ['sky', 'Trời xanh', ['#eff6ff', '#172554'], ['#f0f9ff', '#0c4a6e'], ['#fdf4ff', '#3b0764']],
+  ['candy', 'Kẹo ngọt', ['#fdf2f8', '#500724'], ['#eef2ff', '#1e1b4b'], ['#ecfeff', '#083344']],
+  ['sand', 'Cát vàng', ['#fefce8', '#2c2306'], ['#fef3c7', '#3a2a07'], ['#ffedd5', '#3b1a06']],
+  ['aurora', 'Cực quang', ['#ecfdf5', '#022c22'], ['#e0f2fe', '#0c4a6e'], ['#f5f3ff', '#2e1065'], ['#fdf2f8', '#500724']],
+  ['sunset', 'Hoàng hôn', ['#fff7ed', '#431407'], ['#fee2e2', '#450a0a'], ['#ede9fe', '#2e1065']],
+  ['rosegold', 'Vàng hồng', ['#fff1f2', '#4c0519'], ['#ffe4e6', '#3f0d1a'], ['#fef3c7', '#3a2a07']],
+  ['night', 'Đêm sao', ['#e2e8f0', '#0f172a'], ['#e0e7ff', '#1e1b4b'], ['#f1f5f9', '#111827']],
+  ['mono', 'Tối giản', ['#f8fafc', '#111827'], ['#f1f5f9', '#1f2937']],
+  ['dots', 'Chấm bi', ['#eff6ff', '#172554'], ['#fdf2f8', '#3b0a3f'], '@dots'],
+  ['stripes', 'Sọc chéo', ['#fff7ed', '#431407'], ['#fefce8', '#2c2306'], '@stripes']];
+const coverCss = c => {
+  if (!c || !c[2]) return '';
+  const stops = c.slice(2).filter(x => Array.isArray(x)), pat = c.slice(2).find(x => typeof x === 'string');
+  const g = `linear-gradient(135deg,${stops.map((x, i) => `${LD(x[0], x[1])} ${Math.round(i / Math.max(1, stops.length - 1) * 100)}%`).join(',')})`;
+  const layer = pat === '@dots' ? `radial-gradient(${LD('rgba(37,99,235,.13)', 'rgba(255,255,255,.07)')} 1.5px,transparent 1.7px) 0 0/18px 18px,` : pat === '@stripes' ? `repeating-linear-gradient(135deg,${LD('rgba(234,88,12,.07)', 'rgba(255,255,255,.04)')} 0 10px,transparent 10px 22px),` : '';
+  return layer + g;
+};
+/* khung thành tựu: [key, tên, id thành tựu, viền, hình trang trí] */
+const FR_ACH = [['a-flame', 'Ngọn lửa', 's30', 'conic-gradient(#fde047,#f97316,#dc2626,#f97316,#fde047)', '🔥'],
+  ['a-words', 'Kho từ vựng', 'w500', 'conic-gradient(#a7f3d0,#10b981,#065f46,#10b981,#a7f3d0)', '📚'],
+  ['a-mic', 'Micro vàng', 'talk50', 'conic-gradient(#fef3c7,#f59e0b,#b45309,#f59e0b,#fef3c7)', '🎤'],
+  ['a-ai', 'Bạn của AI', 'ai5', 'conic-gradient(#c7d2fe,#6366f1,#22d3ee,#6366f1,#c7d2fe)', '🤖'],
+  ['a-ipa', 'Tai nghe tinh', 'phon44', 'conic-gradient(#fbcfe8,#ec4899,#8b5cf6,#ec4899,#fbcfe8)', '🗣️'],
+  ['a-perfect', 'Kim cương', 'pf7', 'conic-gradient(#e0f2fe,#38bdf8,#ffffff,#818cf8,#e0f2fe)', '💎'],
+  ['a-kid', 'Bé giỏi', 'k100', 'conic-gradient(#fecaca,#fde68a,#bbf7d0,#bfdbfe,#e9d5ff,#fecaca)', '🧸'],
+  ['a-band', 'Band 6.5+', 'band65', 'conic-gradient(#fee2e2,#ef4444,#7f1d1d,#ef4444,#fee2e2)', '🎯']];
+/* khung bản giới hạn: chỉ nhận được khi học ≥ 20 XP trong một ngày đang diễn ra dịp lễ (theo lịch thật) */
+const FR_LIM = [['l-tet', 'Tết', 'tet', 'conic-gradient(#fde68a,#dc2626,#f59e0b,#dc2626,#fde68a)', '🧧'],
+  ['l-love', 'Valentine', 'love', 'conic-gradient(#fecdd3,#e11d48,#fb7185,#e11d48,#fecdd3)', '💕'],
+  ['l-earth', 'Trái Đất', 'earth', 'conic-gradient(#bbf7d0,#16a34a,#0ea5e9,#16a34a,#bbf7d0)', '🌱'],
+  ['l-kids', 'Thiếu nhi', 'kids', 'conic-gradient(#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa,#f87171)', '🎈'],
+  ['l-moon', 'Trung thu', 'moon', 'conic-gradient(#fef3c7,#f59e0b,#7c3aed,#f59e0b,#fef3c7)', '🏮'],
+  ['l-national', 'Quốc khánh', 'national', 'conic-gradient(#fde047,#dc2626,#fde047,#dc2626,#fde047)', '⭐'],
+  ['l-halloween', 'Halloween', 'halloween', 'conic-gradient(#fdba74,#ea580c,#4c1d95,#ea580c,#fdba74)', '🎃'],
+  ['l-teacher', 'Nhà giáo', 'teacher', 'conic-gradient(#bfdbfe,#2563eb,#f59e0b,#2563eb,#bfdbfe)', '💐'],
+  ['l-xmas', 'Giáng sinh', 'xmas', 'conic-gradient(#bbf7d0,#15803d,#dc2626,#ffffff,#dc2626,#15803d,#bbf7d0)', '🎄'],
+  ['l-newyear', 'Năm mới', 'newyear', 'conic-gradient(#e0e7ff,#4f46e5,#f59e0b,#4f46e5,#e0e7ff)', '🎆']];
+const FRX = Object.fromEntries([...FR_ACH, ...FR_LIM].map(x => [x[0], x]));
+const LIMXP = 20;
+const frOwned = (k, P = A.P()) => { if (k.startsWith('a-')) { const x = FRX[k]; return !!(x && (P.badges || {})[x[2]]); } if (k.startsWith('l-')) return !!(P.frm || {})[k]; return true; };
+const grantLim = () => {
+  try {
+    if (!A.festLive || (A.festLframes && !A.festLframes()) || A.todayXP() < LIMXP) return;
+    const P = A.P(); P.frm = P.frm || {}; let got = null;
+    A.festLive().forEach(o => { const x = FR_LIM.find(f => f[2] === o.k); if (x && !P.frm[x[0]]) { P.frm[x[0]] = String(o.y); got = x; } });
+    if (got) { A.save(); setTimeout(() => { A.toast(`🎁 Bạn nhận khung ảnh bản giới hạn "${got[1]}"! Vào Tài khoản › Ảnh đại diện để dùng.`); try { A.confetti && A.confetti(document.body); } catch (e) { } }, 600); }
+  } catch (e) { }
+};
+A.FRAMES_X = { FR_ACH, FR_LIM, COVERS, BGS };
+const av = (pr = A.prof()) => Object.assign({ e: '', c: pr.color || COL[0], f: 'ring', bg: '', cv: 'auto' }, pr.av || {});
 A.avatar = (pr = A.prof(), size = 40, cls = '') => {
-  const a = av(pr), t = a.e || esc((pr.name.trim()[0] || '?').toUpperCase());
+  const a = av(pr), t = a.e || esc((pr.name.trim()[0] || '?').toUpperCase()), x = FRX[a.f];
+  if (x) return `<span class="avt fx ${x[0].startsWith('l-') ? 'lim ' : ''}${cls}" style="--av:${a.c};--s:${size}px;--fr:${x[3]}" aria-hidden="true"><i>${t}</i><b class="avd">${x[4]}</b></span>`;
   return `<span class="avt f-${a.f} ${cls}" style="--av:${a.c};--s:${size}px" aria-hidden="true"><i>${t}</i></span>`;
 };
-const applyBg = () => { let a; try { a = av(); } catch (e) { return; } const h = document.documentElement; BGS.forEach(([k]) => k && h.classList.remove('bg-' + k)); if (a.bg) h.classList.add('bg-' + a.bg); };
+const applyBg = () => {
+  let a; try { a = av(); } catch (e) { return; } const h = document.documentElement;
+  BGS.forEach(([k]) => k && h.classList.remove('bg-' + k));
+  const g = BGS.find(x => x[0] === a.bg);
+  if (g && g[0]) { h.classList.add('bg-' + g[0]); h.style.setProperty('--canvas', LD(g[2], g[3])); if (g[4]) { h.style.setProperty('--canvasimg', g[4]); h.dataset.bgimg = '1'; } else { h.style.removeProperty('--canvasimg'); delete h.dataset.bgimg; } }
+  else { h.style.removeProperty('--canvas'); h.style.removeProperty('--canvasimg'); delete h.dataset.bgimg; }
+  const c = COVERS.find(x => x[0] === a.cv);
+  if (c && c[2]) { h.dataset.cover = c[0]; h.style.setProperty('--cover', coverCss(c)); } else { delete h.dataset.cover; h.style.removeProperty('--cover'); }
+};
 const setAv = patch => { const pr = A.prof(); pr.av = Object.assign(av(pr), patch); const P = A.P(); P.flags = P.flags || {}; P.flags.avatar = 1; A.save(); applyBg(); A.paintTop(); A.checkBadges(); };
 
 /* thanh trên: ảnh đại diện + cấp bậc thay cho "Cấp" theo XP */
@@ -67,7 +145,7 @@ A.paintTop = function () {
   try {
     const w = $('#who'), pr = A.prof(); if (w) { w.innerHTML = A.avatar(pr, 40); w.style.background = 'transparent'; w.title = pr.name + ' · Tài khoản'; w.setAttribute('aria-label', 'Tài khoản của ' + pr.name); }
     const R = A.rankOf(), ch = $('#topStat .lvl'); if (ch) { ch.textContent = `${R.emo} Cấp ${R.lv}`; ch.title = `${R.tier} · ${R.n} thành tựu`; }
-    applyBg();
+    applyBg(); grantLim();
     const P = A.P(); if (A.fire && A.fire.user && !(P.flags || {}).cloud) { P.flags = P.flags || {}; P.flags.cloud = 1; A.save(); A.checkBadges(); }
   } catch (e) { }
 };
@@ -110,11 +188,16 @@ A.route('taikhoan', async view => {
       <div class="row" style="gap:8px;margin-top:10px"><a class="btn sm soft" href="#badges">🏅 Thành tựu</a><a class="btn sm soft" href="#hoso">🎚 Trình độ & lộ trình</a><button class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button></div>
     </div>
   </section>
-  <details class="ib" id="avBox"><summary>🎨 Ảnh đại diện & màu nền</summary>
+  <details class="ib" id="avBox"><summary>🎨 Ảnh đại diện & khung</summary>
     <p class="small mute">Biểu tượng</p><div class="avgrid">${['', ...EMO].map(e => `<button class="avopt${a.e === e ? ' on' : ''}" data-e="${e}">${e || esc((pr.name.trim()[0] || '?').toUpperCase())}</button>`).join('')}</div>
     <p class="small mute">Màu ảnh</p><div class="swatches">${COL.map(c => `<button class="sw${a.c === c ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('')}</div>
-    <p class="small mute">Khung (mở khoá theo cấp bậc)</p><div class="frames">${FRAMES.map(([k, n, lv]) => `<button class="fr${a.f === k ? ' on' : ''}${R.lv < lv ? ' lock' : ''}" data-f="${k}" data-lv="${lv}">${A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 44)}<small>${R.lv < lv ? '🔒 Cấp ' + lv : esc(n)}</small></button>`).join('')}</div>
-    <p class="small mute">Màu nền app</p><div class="bgs">${BGS.map(([k, n, c]) => `<button class="bgo${a.bg === k ? ' on' : ''}" data-bg="${k}"><i style="background:${c}"></i><small>${n}</small></button>`).join('')}</div>
+    <p class="small mute">Khung theo cấp bậc</p><div class="frames">${FRAMES.map(([k, n, lv]) => `<button class="fr${a.f === k ? ' on' : ''}${R.lv < lv ? ' lock' : ''}" data-f="${k}" data-lv="${lv}">${A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 44)}<small>${R.lv < lv ? '🔒 Cấp ' + lv : esc(n)}</small></button>`).join('')}</div>
+    <p class="small mute">🏅 Khung thành tựu <span class="frn">mở khi đạt thành tựu</span></p><div class="frames">${FR_ACH.map(([k, n, bid]) => { const own = frOwned(k), bd = (A.BADGES || []).find(x => x[0] === bid); return `<button class="fr${a.f === k ? ' on' : ''}${own ? '' : ' lock'}" data-f="${k}" data-why="${esc(bd ? `Đạt thành tựu "${bd[1]}": ${bd[2] || ''}` : '')}" title="${esc(bd ? bd[1] + ' · ' + (bd[2] || '') : n)}">${A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 44)}<small>${own ? esc(n) : '🔒 ' + esc(bd ? bd[1] : n)}</small></button>`; }).join('')}</div>
+    <p class="small mute">✨ Khung bản giới hạn <span class="frn">chỉ nhận được trong dịp lễ: học ${LIMXP} XP trong ngày lễ là có</span></p><div class="frames">${FR_LIM.map(([k, n, fk]) => { const own = (A.P().frm || {})[k], live = A.festLive ? A.festLive().find(o => o.k === fk) : null, nx = !own && !live && A.festUpcoming ? A.festUpcoming().find(o => o.f[0] === fk) : null; const st = own ? `${esc(n)} ${own}` : live ? `🎁 ${A.todayXP()}/${LIMXP} XP` : nx ? `🔒 ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}` : '🔒'; return `<button class="fr lim${a.f === k ? ' on' : ''}${own ? '' : ' lock'}" data-f="${k}" data-why="${esc(own ? '' : live ? `Đang diễn ra ${live.name}! Học thêm ${Math.max(0, LIMXP - A.todayXP())} XP hôm nay để nhận khung này.` : `Khung bản giới hạn dịp ${n}: chỉ nhận được khi học ${LIMXP} XP trong dịp${nx ? ` (lần tới từ ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}/${nx.start.slice(0, 4)})` : ''}.`)}">${A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 44)}<small>${st}</small></button>`; }).join('')}</div>
+  </details>
+  <details class="ib" id="cvBox"><summary>🖼 Màu bìa thẻ chào & màu nền app</summary>
+    <p class="small mute">Màu bìa thẻ chào ở trang chủ <span class="frn">Tự động = theo dịp lễ khi có</span></p><div class="covers">${COVERS.map(c => `<button class="cvo${a.cv === c[0] ? ' on' : ''}" data-cv="${c[0]}"><i style="background:${c[2] ? coverCss(c) : 'linear-gradient(135deg,var(--card),color-mix(in srgb,#2563eb 14%,var(--card)))'}">${c[2] ? '' : '✨'}</i><small>${esc(c[1])}</small></button>`).join('')}</div>
+    <p class="small mute">Màu nền app <span class="frn">${BGS.length} lựa chọn, tự đổi theo chế độ sáng / tối</span></p><div class="bgs">${BGS.map(g => `<button class="bgo${a.bg === g[0] ? ' on' : ''}" data-bg="${g[0]}"><i style="background:${g[4] ? g[4] + ',' : ''}${LD(g[2], g[3])}"></i><small>${esc(g[1])}</small></button>`).join('')}</div>
   </details>
   <h2 class="hubh">☁️ Đăng nhập & đồng bộ</h2><div class="panel">${cloudHtml}</div>
   <h2 class="hubh">💾 Sao lưu & chuyển máy</h2>
@@ -127,15 +210,18 @@ A.route('taikhoan', async view => {
   $('#anm', b).onchange = e => { const n = e.target.value.trim(); if (n) { A.renameProfile(pr.id, n); A.paintTop(); A.toast('Đã đổi tên'); } };
   $('#avOpen', b).onclick = () => { const d = $('#avBox', b); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('#pSw', b).onclick = () => A.profileBox();
-  $('#avBox', b).onclick = e => {
+  const avClick = e => {
     const x = e.target.closest('button'); if (!x) return;
     if (x.dataset.e !== undefined && x.classList.contains('avopt')) setAv({ e: x.dataset.e });
     else if (x.dataset.c) setAv({ c: x.dataset.c });
-    else if (x.dataset.f) { if (x.classList.contains('lock')) return A.toast(`Khung này mở khoá ở Cấp ${x.dataset.lv}. Thu thập thêm thành tựu nhé!`); setAv({ f: x.dataset.f }); }
+    else if (x.dataset.f) { if (x.classList.contains('lock')) return A.toast(x.dataset.why || `Khung này mở khoá ở Cấp ${x.dataset.lv}. Thu thập thêm thành tựu nhé!`); setAv({ f: x.dataset.f }); }
     else if (x.dataset.bg !== undefined) setAv({ bg: x.dataset.bg });
+    else if (x.dataset.cv) setAv({ cv: x.dataset.cv });
     else return;
-    A._noScroll = true; const y = scrollY; A.render().then(() => { const d = $('#avBox'); if (d) d.open = true; scrollTo(0, y); });
+    const op = { av: $('#avBox').open, cv: $('#cvBox').open };
+    A._noScroll = true; const y = scrollY; A.render().then(() => { const d = $('#avBox'), c = $('#cvBox'); if (d) d.open = op.av; if (c) c.open = op.cv; scrollTo(0, y); });
   };
+  $('#avBox', b).onclick = avClick; $('#cvBox', b).onclick = avClick;
   const tw = $('#toWeb', b); if (tw) tw.onclick = sendWeb;
   $('#exp', b).onclick = () => A.copyCode($('#dataTx', b));
   $('#expF', b).onclick = () => A.saveFile();

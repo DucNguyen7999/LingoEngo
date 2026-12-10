@@ -22,6 +22,15 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🛠 Quản trị viên trên website giống HanyuPro: đăng nhập website bằng Gmail quản trị là mở được trang Quản trị viên (giao diện lễ tết) và lưu cho mọi người dùng website. Trang web không chứa email: quyền nằm trong luật bảo mật Firestore.
 - 🧭 Cuối menu gọn lại: 1 thẻ tài khoản (ảnh đại diện, tên, email đăng nhập hoặc cấp bậc, biểu tượng đồng bộ), 1 hàng Thông tin · Cài app, dòng bản quyền. Email dài không còn tràn ra ngoài.
 - 🔎 Sửa Tra cứu: bấm "📍 Mở đúng mục" ở mỗi kết quả là mở thẳng chủ đề / bài có từ hoặc câu đó (ví dụ apple → Từ vựng › Trái cây & rau củ, Bé 1–3 › Đồ ăn, SGK lớp 1 › Unit 3), tự cuộn tới và tô sáng. Trước đây chỉ mở trang danh sách của mục.
+- 🎨 Giao diện lễ tết đẹp hơn (học HanyuPro): mỗi dịp có font chữ riêng (nhũ vàng, thư pháp, chữ tròn vui, chữ Giáng sinh, chữ Halloween), lời chào tiếng Anh lớn có hiệu ứng (lấp lánh, vệt sáng, toả sáng, nhịp tim, chữ nhảy sóng), băng chào có dây đèn, pháo hoa, trăng. Mọi chữ và nút đều đủ tương phản (sửa nút "Học từ vựng dịp này" khó đọc). Có nút ✕ ẩn lời chào.
+- 📚 Từ vựng theo dịp lễ: 19 dịp × 24 từ đúng chủ đề (456 từ), mỗi từ có hình, nghĩa và câu ví dụ có giọng đọc. Thẻ lật, đố nhanh 10 câu (+XP), đánh dấu từ đã thuộc. Băng chào lễ hiện 6 từ đổi theo ngày. Vào ở Học › Từ vựng theo dịp lễ.
+- 🎯 Nhiệm vụ hôm nay nổi bật hơn: đầu thẻ màu có vòng tiến độ và hộp quà, mỗi nhiệm vụ một màu, thanh tiến độ có sọc chạy, nút "Làm", nhiệm vụ vừa xong nảy lên kèm lời chúc, đếm giờ còn lại trong ngày. Trang chủ có dải nhiệm vụ màu ngay dưới "Hôm nay của bạn".
+- 📅 Lịch học theo tháng thay cho "5 tuần gần nhất": xem tháng trước / sau, bấm một ngày để xem ngày đó học gì (XP, phút, từ mới, thẻ ôn, bài học, luyện nói…), tổng kết tháng, ngày lễ có biểu tượng.
+- 🛠 Quản trị viên: 3 chế độ Tự động / Thủ công / Tắt chuyển qua lại thoải mái, hiện rõ đang áp dụng gì và sau khi lưu sẽ hiện gì; thêm cài đặt (băng chào, font theo dịp, hiệu ứng chữ, khung giới hạn, mức hiệu ứng rơi, phạm vi, nhắc trước); có nút Lưu và Huỷ. Biểu tượng Quản trị viên mới (khiên), khác Cài đặt.
+- 🖼 Tuỳ chỉnh màu bìa thẻ chào (17 kiểu) và màu nền app (20 kiểu: màu dịu, chuyển màu, giấy kẻ ô, chấm bi), tự đổi theo chế độ sáng / tối.
+- 🏅 Khung ảnh đại diện mới: 8 khung thành tựu (mở khi đạt thành tựu) và 10 khung bản giới hạn theo dịp lễ (học đủ 20 XP trong dịp là nhận, có ghi năm).
+- 🧭 Bỏ mục "Tài khoản" trong menu (trùng với thẻ tên ở cuối menu); thẻ tên sáng lên khi đang ở trang Tài khoản.
+- ‹ Nút "Quay về" nhỏ ở đầu mỗi trang con. Trên iPhone / iPad đã cài app, vuốt từ mép trái sang phải để quay về.
 - 🤖 AI miễn phí cho mọi người học trên website: chấm IELTS Writing, nhận xét Speaking và Luyện nói với AI, mỗi máy 40 lượt/ngày (cần đăng nhập).
 - 🔐 Làm lại hộp Đăng nhập & đồng bộ: nút Google ở trên, thẻ Đăng nhập / Tạo tài khoản, ô Email và Mật khẩu thẳng hàng có nhãn ở trên, nút hiện mật khẩu, 1 nút chính, Quên mật khẩu gọn ở dưới.
 - 🔧 Sửa lỗi bản beta 3: bước "Trình độ hiện tại" khi đăng ký chỉ còn "Chưa biết".

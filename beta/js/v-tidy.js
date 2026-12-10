@@ -15,25 +15,26 @@ const kidLv = () => { try { const l = A.myLevel && A.myLevel(); return !!(l && l
 /* nhóm của từng trang (để tô sáng menu) */
 const LUYEN = ['luyen', 'daily', 'games', 'placement', 'missdrill', 'newwords'];
 const ME = ['progress', 'badges', 'rank', 'goals', 'event'];
-const HOC = ['hoc', 'map', 'online'];
+const HOC = ['hoc', 'map', 'online', 'lehoi', 'phatam'];
 const groupOf = name => {
   const z = A.zoneOf(name); if (z) return z;
   if (LUYEN.includes(name)) return 'luyen'; if (ME.includes(name)) return 'progress'; if (HOC.includes(name)) return 'hoc';
-  if (['info', 'caiapp', 'quantri'].includes(name)) return 'caidat';
+  if (['info', 'caiapp'].includes(name)) return 'caidat';
   if (name === 'hoso') return 'taikhoan';
   return name;
 };
-const tabOf = name => { const g = groupOf(name); return ['kids', 'gen', 'ielts', 'hoc', 'vocab', 'search'].includes(g) ? 'hoc' : ['luyen', 'aitalk', 'review'].includes(g) ? 'luyen' : g === 'progress' ? 'progress' : ['caidat', 'taikhoan', 'parent'].includes(g) ? 'taikhoan' : 'home'; };
+const tabOf = name => { const g = groupOf(name); return ['kids', 'gen', 'ielts', 'hoc', 'vocab', 'search'].includes(g) ? 'hoc' : ['luyen', 'aitalk', 'review'].includes(g) ? 'luyen' : g === 'progress' ? 'progress' : ['caidat', 'taikhoan', 'parent', 'quantri'].includes(g) ? 'taikhoan' : 'home'; };
 
 /* 4.0.0-beta.9: cuối menu gọn: 1 thẻ tài khoản (ảnh, tên, email hoặc cấp bậc, trạng thái đồng bộ) + 1 hàng Thông tin · Cài app + bản quyền */
-A.sideAcct = () => {
+/* 4.0.0-beta.10: bỏ mục menu "Tài khoản" (trùng thẻ này); thẻ sáng lên khi đang ở trang Tài khoản */
+A.sideAcct = (g = groupOf((A.current || {}).name || 'home')) => {
   let pr = {}; try { pr = A.prof() || {}; } catch (e) { }
   const f = A.fire || {}, u = f.on && f.user;
   let sub = '', st = '';
   if (u) { sub = esc(u.email || 'Đã đăng nhập'); st = `<span class="sst ok" title="Đã đăng nhập, tiến độ tự đồng bộ">${A.ic('cloudok')}</span>`; }
   else if (f.on) { sub = 'Chưa đăng nhập'; st = `<span class="sst" title="Chưa đăng nhập, tiến độ chỉ lưu trên máy này">${A.ic('cloud')}</span>`; }
   else { try { const r = A.rankOf(); sub = `${r.emo} Cấp ${r.lv} · ${esc(r.tier)}`; } catch (e) { sub = 'Tài khoản'; } }
-  return `<a class="sacct" href="#taikhoan" title="Tài khoản${u ? ' · ' + esc(u.email || '') : ''}">${A.avatar ? A.avatar(pr, 34) : ''}<span class="stx"><b>${esc(pr.name || 'Tài khoản')}</b><small>${sub}</small></span>${st}</a>`;
+  return `<a class="sacct" href="#taikhoan"${g === 'taikhoan' ? ' aria-current="page"' : ''} title="Tài khoản${u ? ' · ' + esc(u.email || '') : ''}">${A.avatar ? A.avatar(pr, 34) : ''}<span class="stx"><b>${esc(pr.name || 'Tài khoản')}</b><small>${sub}</small></span>${st}</a>`;
 };
 window.addEventListener('le-fire-user', () => document.querySelectorAll('#side .sacct').forEach(el => { el.outerHTML = A.sideAcct(); }));
 A.paintNav = function (name) {
@@ -43,9 +44,8 @@ A.paintNav = function (name) {
     ...['kids', 'gen', 'ielts'].filter(zon).map(k => [k, ZN[k][1], ZN[k][2]]),
     ...(zon('gen') ? [['vocab', 'Từ vựng theo chủ đề', 'book']] : []), ['search', 'Tra cứu', 'search'], ['hoc', 'Tất cả mục học', 'map'],
     ['sep', 'Luyện tập'], ['luyen', 'Luyện tập & trò chơi', 'game'], ['aitalk', 'Luyện nói với AI', 'chat'],
-    ['sep', 'Của tôi'], ['progress', 'Tiến độ & thành tích', 'chart'], ['taikhoan', `Tài khoản${(() => { try { return A.profiles().length > 1 ? ' · ' + esc(A.prof().name) : ''; } catch (e) { return ''; } })()}`, 'kids'],
-    ...(A.hasKidProfile && A.hasKidProfile() ? [['parent', 'Phụ huynh', 'kids']] : []), ['caidat', 'Cài đặt', 'gear']];
-  $('#side').innerHTML = S.map(([k, t, i]) => k === 'sep' ? `<div class="sep">${t}</div>` : `<a href="#${k}"${k === g ? ' aria-current="page"' : ''}>${A.ic(i)}${t}</a>`).join('') + `<div class="sidecr">${A.sideAcct()}<div class="slinks"><a href="#info">${A.ic('info')}Thông tin</a><a href="#caiapp">${A.ic('inst')}Cài app</a></div><p class="scopy">© 2026 Duc Nguyen. All rights reserved.</p></div>`;
+    ['sep', 'Của tôi'], ['progress', 'Tiến độ & thành tích', 'chart'], ...(A.hasKidProfile && A.hasKidProfile() ? [['parent', 'Phụ huynh', 'kids']] : []), ['caidat', 'Cài đặt', 'gear']];
+  $('#side').innerHTML = S.map(([k, t, i]) => k === 'sep' ? `<div class="sep">${t}</div>` : `<a href="#${k}"${k === g ? ' aria-current="page"' : ''}>${A.ic(i)}${t}</a>`).join('') + `<div class="sidecr">${A.sideAcct(g)}<div class="slinks"><a href="#info">${A.ic('info')}Thông tin</a><a href="#caiapp">${A.ic('inst')}Cài app</a></div><p class="scopy">© 2026 Duc Nguyen. All rights reserved.</p></div>`;
   const T = [['home', 'Hôm nay', 'home'], ['hoc', 'Học', 'book'], ['luyen', 'Luyện tập', 'game'], ['progress', 'Tiến độ', 'chart'], ['taikhoan', 'Tôi', 'kids']], t = tabOf(name);
   $('#tabs').innerHTML = T.map(([k, tt, i]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${A.ic(i)}${tt}</a>`).join('');
 };
@@ -62,6 +62,7 @@ A.route('hoc', async view => {
     ${zon('gen') ? tile('vocab', '📘', 'Từ vựng theo chủ đề', `${C.words.toLocaleString('vi')} từ · ${C.topics} chủ đề · lọc A1 → C1`) : ''}
     ${tile('search', '🔎', 'Tra cứu', `${C.search.toLocaleString('vi')} mục: từ, câu, mẫu câu`)}
     ${tile('phatam', '🗣', 'Bảng phát âm', '44 âm IPA · từ ví dụ · mẹo cho người Việt · luyện cặp âm')}
+    ${tile('lehoi', '🎉', 'Từ vựng theo dịp lễ', '19 dịp: Tết, Trung thu, Giáng sinh, Halloween… · 456 từ có câu ví dụ')}
     ${tile('online', '🌐', 'Học online', 'Kênh, trang học miễn phí chọn lọc')}
     ${tile('map', '🗺', 'Bản đồ học', 'Mọi hạng mục trên một trang')}</div>
   ${other.length ? `<p class="mute small" style="margin-top:16px">Khu khác: ${other.map(z => `<a href="#${z}">${ZN[z][0]} ${ZN[z][1]}</a>`).join(' · ')} · <a href="#dangky">đổi khu học</a></p>` : ''}`;
@@ -102,10 +103,11 @@ A.route('home', async view => {
   const next = steps.find(s => !s[4]);
   const btn = $('.goal .row .btn', hero);
   if (btn) { btn.setAttribute('href', '#' + (next ? next[0] : 'luyen')); btn.innerHTML = next ? `${next[1]} ${next[0] === 'newwords' ? 'Học từ mới' : next[0] === 'review' ? `Ôn tập (${due})` : 'Làm thử thách'}` : '🎮 Luyện thêm'; }
-  let qn = 0; try { qn = (A.questCard().match(/class="qrow ok"/g) || []).length; } catch (e) { }
+
   const fest = A.festNow && A.festNow();
-  const today = `<section class="today"><div class="qh"><b>Hôm nay của bạn</b><a class="mute small" href="#progress">🎯 Nhiệm vụ ${qn}/3 · xem ›</a></div>
+  const today = `<section class="today"><div class="qh"><b>Hôm nay của bạn</b></div>
     <div class="tsteps">${steps.map(([h, e, t, s, ok], i) => `<a class="tstep${ok ? ' ok' : ''}${next && next[0] === h ? ' nx' : ''}" href="#${h}"><span class="tn">${ok ? '✓' : i + 1}</span><span class="te">${e}</span><div><b>${t}</b><small>${esc(s)}</small></div></a>`).join('')}</div></section>
+    ${A.questStrip ? A.questStrip() : ''}
     ${fest ? '' : (A.eventBanner ? A.eventBanner() : '')}<i class="hq2" style="display:none"></i><i class="lvbar" style="display:none"></i>`;
   hero.insertAdjacentHTML('afterend', today);
   /* bỏ các khối trùng: đi nhanh tới, nhanh tay hôm nay; hàng ô nhỏ chỉ giữ Từ của ngày + AI + Trò chơi */
@@ -134,10 +136,42 @@ function statsTable() {
   return `<div class="scroll"><table class="stack stat"><tbody>${R.map(([g, L]) => `<tr class="sg"><th colspan="2">${g}</th></tr>${L.map(([t, n]) => `<tr><td>${esc(t)}</td><td class="num">${esc(String(n))}</td></tr>`).join('')}`).join('')}</tbody></table></div>`;
 }
 A.statsTable = statsTable;
+/* 4.0.0-beta.10: nút quay về nhỏ ở đầu mỗi trang con + vuốt từ mép trái sang phải để quay về (app đã cài trên iPhone / iPad).
+   Có trang trước trong app thì lùi lại đúng trang đó (như nút Back), không có thì về mục cha theo dòng đường dẫn. */
+const ROOTS = ['home', 'hoc', 'luyen', 'progress', 'taikhoan', 'caidat', 'dangky'];
+const hist = [];
+A.goBack = () => {
+  if (hist.length > 1) { history.back(); return; }
+  const cr = $$('#view nav.crumb a[href^="#"]'); A.go(cr.length ? cr[cr.length - 1].getAttribute('href').slice(1) : 'home');
+};
+const oPage = A.page;
+A.page = function (view) {
+  const b = oPage.apply(this, arguments);
+  try {
+    const n = (A.current || {}).name;
+    if (n && !ROOTS.includes(n)) {
+      let nav = $('nav.crumb', view); if (!nav) { view.insertAdjacentHTML('afterbegin', '<nav class="crumb"></nav>'); nav = $('nav.crumb', view); }
+      nav.insertAdjacentHTML('afterbegin', `<button type="button" class="bkb" aria-label="Quay về trang trước" title="Quay về (hoặc vuốt từ mép trái)">${A.ic('back')}<span>Quay về</span></button>`);
+    }
+  } catch (e) { }
+  return b;
+};
+document.addEventListener('click', e => { if (e.target.closest('.bkb')) { e.preventDefault(); A.goBack(); } });
+/* vuốt từ mép trái: chỉ bật khi mở như app đã cài trên iPhone / iPad (Safari thường đã có sẵn cử chỉ này) */
+if (window.navigator.standalone === true || A._swipeTest) {
+  let on = false, sx = 0, sy = 0, ind = null;
+  const show = dx => { if (!ind) { ind = document.createElement('div'); ind.className = 'swbk'; ind.innerHTML = A.ic('back'); document.body.appendChild(ind); } const p = Math.min(1, dx / 90); ind.style.transform = `translate(${Math.min(dx, 90) - 52}px,-50%)`; ind.style.opacity = p; ind.classList.toggle('go', dx >= 80); };
+  const hide = () => { if (ind) { ind.remove(); ind = null; } };
+  addEventListener('touchstart', e => { const t = e.touches[0]; if (e.touches.length !== 1 || t.clientX > 26) return; const n = (A.current || {}).name; if (ROOTS.includes(n) && hist.length < 2) return; on = true; sx = t.clientX; sy = t.clientY; }, { passive: true });
+  addEventListener('touchmove', e => { if (!on) return; const t = e.touches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy); if (dy > 50 && dy > dx) { on = false; hide(); return; } if (dx > 6) { show(dx); if (ind) ind.style.top = t.clientY + 'px'; } }, { passive: true });
+  const end = e => { if (!on) return; on = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy); hide(); if (dx >= 80 && dy < 70) A.goBack(); };
+  addEventListener('touchend', end, { passive: true }); addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
+}
 const oRender = A.render;
 A.render = async function () {
   const r = await oRender.apply(this, arguments);
   try {
+    { const h = (A.current || {}).h; if (h) { if (A._rep && hist.length) hist[hist.length - 1] = h; else if (hist.length > 1 && hist[hist.length - 2] === h) hist.pop(); else if (hist[hist.length - 1] !== h) hist.push(h); A._rep = false; if (hist.length > 60) hist.shift(); } }
     const cur = A.current || {}, n = cur.name, v = $('#view');
     if (MET.some(m => m[0] === n) && !(n === 'event' && (cur.args || []).length) && v && !$('.metnav', v)) {
       const hd = $('.hd', v); if (hd) hd.insertAdjacentHTML('afterend', `<nav class="zswitch metnav" aria-label="Tiến độ & thành tích">${MET.map(([k, t]) => `<a href="#${k}"${k === n ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`);
@@ -145,7 +179,7 @@ A.render = async function () {
     }
     if (n === 'progress' && v && !$('.prq', v) && A.questCard) {
       const k = $('.kpis', v); const P = A.P();
-      if (k) k.insertAdjacentHTML('afterend', `<div class="hq2 prq">${A.questCard()}<section class="quests"><div class="qh"><b>📅 5 tuần gần nhất</b><span class="mute">🔥 ${A.streak()} ngày liên tiếp · dài nhất ${P.streak.best || 0} · 🧊 ${(P.freeze || {}).held || 0} lượt đóng băng</span></div>${A.heatmap(35)}<p class="mute" style="margin:8px 0 0;font-size:12px">Ô viền vàng: ngày hoàn hảo · ô xanh nhạt: dùng đóng băng</p></section></div>`);
+      if (k) k.insertAdjacentHTML('afterend', `<div class="hq2 prq">${A.questCard()}<section class="quests calbox"><div class="qh"><b>📅 Lịch học</b><span class="mute">🔥 ${A.streak()} ngày liên tiếp · dài nhất ${P.streak.best || 0} · 🧊 ${(P.freeze || {}).held || 0} lượt đóng băng</span></div>${A.calendar ? A.calendar() : A.heatmap(35)}</section></div>`);
     }
     if (n === 'progress' && v && !$('.ibpart', v)) {
       const h = $$('.sec h2', v).find(x => /Theo từng phần/.test(x.textContent)), sec = h && h.closest('.sec'), nx = sec && sec.nextElementSibling;
