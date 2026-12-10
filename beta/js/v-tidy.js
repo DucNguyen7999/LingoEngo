@@ -1,0 +1,151 @@
+/* 4.0.0: sắp xếp lại app cho gọn.
+   - Menu 4 nhóm: Hôm nay · Học · Luyện tập · Của tôi (ẩn khu không học, Phụ huynh chỉ khi có hồ sơ trẻ em).
+   - Thanh dưới điện thoại: Hôm nay · Học · Luyện tập · Tiến độ · Cài đặt.
+   - Trang chủ chỉ còn: lời chào + mục tiêu, "Hôm nay của bạn" (3 bước), khu học, 3 ô luyện thêm.
+   - Trang mới #hoc (Học) và #luyen (Luyện tập) gom các mục rời. Tiến độ có thanh chuyển: Tổng quan · Huy hiệu · Thi đua · Mục tiêu · Sự kiện.
+   Không đổi dữ liệu học (thta.v1) và không đụng đồng bộ. */
+(function () {
+'use strict';
+const A = window.App, D = window.D, { esc, $, $$ } = A;
+const ZN = { kids: ['🧸', 'Trẻ em', 'kids', 'Bé 1–12 tuổi · Cambridge Starters → Flyers · SGK lớp 1–5'], gen: ['🎓', 'Phổ thông & Đi làm', 'book', '4.400 từ A1–C1 · giao tiếp · ngữ pháp · đọc nghe'], ielts: ['🎯', 'IELTS Academic', 'target', '4 kỹ năng · đề 2026 · máy tính band'] };
+const zones = () => (A.myZones ? A.myZones() : ['kids', 'gen', 'ielts']);
+const zon = z => zones().includes(z);
+const kidLv = () => { try { const l = A.myLevel && A.myLevel(); return !!(l && l.kid); } catch (e) { return false; } };
+
+/* nhóm của từng trang (để tô sáng menu) */
+const LUYEN = ['luyen', 'daily', 'games', 'placement', 'missdrill', 'newwords'];
+const ME = ['progress', 'badges', 'rank', 'goals', 'event'];
+const HOC = ['hoc', 'map', 'online'];
+const groupOf = name => {
+  const z = A.zoneOf(name); if (z) return z;
+  if (LUYEN.includes(name)) return 'luyen'; if (ME.includes(name)) return 'progress'; if (HOC.includes(name)) return 'hoc';
+  if (['info', 'caiapp', 'quantri'].includes(name)) return 'caidat';
+  if (name === 'hoso') return 'taikhoan';
+  return name;
+};
+const tabOf = name => { const g = groupOf(name); return ['kids', 'gen', 'ielts', 'hoc', 'vocab', 'search'].includes(g) ? 'hoc' : ['luyen', 'aitalk', 'review'].includes(g) ? 'luyen' : g === 'progress' ? 'progress' : ['caidat', 'taikhoan', 'parent'].includes(g) ? 'taikhoan' : 'home'; };
+
+A.paintNav = function (name) {
+  const z = A.zoneOf(name) || ''; document.body.className = z ? 'zone-' + z : '';
+  const g = groupOf(name);
+  const S = [['home', 'Hôm nay', 'home'], ['review', 'Ôn tập', 'review'], ['sep', 'Học'],
+    ...['kids', 'gen', 'ielts'].filter(zon).map(k => [k, ZN[k][1], ZN[k][2]]),
+    ...(zon('gen') ? [['vocab', 'Từ vựng theo chủ đề', 'book']] : []), ['search', 'Tra cứu', 'search'], ['hoc', 'Tất cả mục học', 'map'],
+    ['sep', 'Luyện tập'], ['luyen', 'Luyện tập & trò chơi', 'game'], ['aitalk', 'Luyện nói với AI', 'chat'],
+    ['sep', 'Của tôi'], ['progress', 'Tiến độ & thành tích', 'chart'], ['taikhoan', `Tài khoản${(() => { try { return A.profiles().length > 1 ? ' · ' + esc(A.prof().name) : ''; } catch (e) { return ''; } })()}`, 'kids'],
+    ...(A.hasKidProfile && A.hasKidProfile() ? [['parent', 'Phụ huynh', 'kids']] : []), ['caidat', 'Cài đặt', 'gear']];
+  $('#side').innerHTML = S.map(([k, t, i]) => k === 'sep' ? `<div class="sep">${t}</div>` : `<a href="#${k}"${k === g ? ' aria-current="page"' : ''}>${A.ic(i)}${t}</a>`).join('') + `<div class="sidecr"><a class="flink" href="#info">ℹ Thông tin</a><a class="flink" href="#caiapp">📲 Cài app lên máy</a>© 2026 Duc Nguyen<br>All rights reserved</div>`;
+  const T = [['home', 'Hôm nay', 'home'], ['hoc', 'Học', 'book'], ['luyen', 'Luyện tập', 'game'], ['progress', 'Tiến độ', 'chart'], ['taikhoan', 'Tôi', 'kids']], t = tabOf(name);
+  $('#tabs').innerHTML = T.map(([k, tt, i]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${A.ic(i)}${tt}</a>`).join('');
+};
+
+const tile = (h, e, t, en, extra = '') => `<a class="card hcard" href="#${h}"><span class="tab"></span><div class="hrow"><span class="hic">${e}</span><div><h3>${esc(t)}</h3><span class="en">${esc(en)}</span></div></div>${extra}</a>`;
+
+/* ---------- Học: mọi khu + công cụ ---------- */
+A.route('hoc', async view => {
+  await A.need('core'); const C = D.core.cnt;
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: '📚 Học', sub: 'Chọn khu học của bạn, hoặc dùng các công cụ chung.' });
+  const mine = ['kids', 'gen', 'ielts'].filter(zon), other = ['kids', 'gen', 'ielts'].filter(z => !zon(z));
+  b.innerHTML = `<h2 class="hubh">Khu học của bạn</h2><div class="grid hubgrid">${mine.map(z => tile(z, ZN[z][0], ZN[z][1], ZN[z][3])).join('')}</div>
+  <h2 class="hubh">Công cụ chung</h2><div class="grid hubgrid">
+    ${zon('gen') ? tile('vocab', '📘', 'Từ vựng theo chủ đề', `${C.words.toLocaleString('vi')} từ · ${C.topics} chủ đề · lọc A1 → C1`) : ''}
+    ${tile('search', '🔎', 'Tra cứu', `${C.search.toLocaleString('vi')} mục: từ, câu, mẫu câu`)}
+    ${tile('online', '🌐', 'Học online', 'Kênh, trang học miễn phí chọn lọc')}
+    ${tile('map', '🗺', 'Bản đồ học', 'Mọi hạng mục trên một trang')}</div>
+  ${other.length ? `<p class="mute small" style="margin-top:16px">Khu khác: ${other.map(z => `<a href="#${z}">${ZN[z][0]} ${ZN[z][1]}</a>`).join(' · ')} · <a href="#dangky">đổi khu học</a></p>` : ''}`;
+});
+
+/* ---------- Luyện tập ---------- */
+A.route('luyen', async view => {
+  const P = A.P(), due = A.dueIds().length, dDone = !!P.done['daily:' + A.dayKey()], kid = kidLv();
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: '🎮 Luyện tập', sub: 'Luyện mỗi ngày, chơi trò chơi, nói với AI và kiểm tra trình độ.' });
+  b.innerHTML = `<h2 class="hubh">Mỗi ngày</h2><div class="grid hubgrid">
+    ${tile('newwords', '📘', 'Từ mới hôm nay', 'Từ chọn theo trình độ của bạn')}
+    ${tile('review', '🔁', 'Ôn tập', due ? `${due} thẻ đến hạn ôn` : 'Chưa có thẻ đến hạn')}
+    ${tile('daily', '⚡', 'Thử thách hôm nay', dDone ? 'Đã xong hôm nay ✓ · làm lại để luyện' : '8 câu trộn · +30 XP')}</div>
+  <h2 class="hubh">Trò chơi</h2><div class="grid hubgrid">
+    ${kid || zon('kids') ? tile('kplay', '🎪', 'Khu vui chơi của bé', 'Đếm số · bong bóng chữ · tô màu · sticker') + tile('kgame', '🎈', 'Trò chơi cho bé', 'Nghe chọn hình · lật thẻ · xếp chữ') : ''}
+    ${!kid ? tile('games', '⏱', 'Trò chơi từ vựng', 'Đua 60 giây · ghép cặp · nghe nhanh') : ''}
+    <button class="card hcard" id="lSpin"><span class="tab"></span><div class="hrow"><span class="hic">🎡</span><div><h3>Vòng quay học tập</h3><span class="en">Không biết học gì? Quay thử!</span></div></div></button></div>
+  <h2 class="hubh">Nói & kiểm tra</h2><div class="grid hubgrid">
+    ${tile('aitalk', '🤖', 'Luyện nói với AI', '11 tình huống · sửa câu · chấm điểm')}
+    ${tile('placement', '🧭', P.place ? 'Lộ trình ' + P.place.lv : 'Kiểm tra trình độ', P.place ? 'Xem lại hoặc làm lại bài kiểm tra' : '10 phút · gợi ý lộ trình riêng')}
+    ${tile('missdrill', '🎯', 'Luyện lại từ hay sai', 'Trả lời đúng thì từ rời danh sách')}</div>`;
+  $('#lSpin', b).onclick = () => A.spinWheel();
+});
+
+/* ---------- Trang chủ: dựng lại gọn ---------- */
+const oHome = A.routes.home;
+A.route('home', async view => {
+  await oHome(view);
+  const P = A.P(), l = A.myLevel && A.myLevel(), dDone = !!P.done['daily:' + A.dayKey()], due = A.dueIds().length;
+  let nw = [], nwDone = 0; try { nw = await A.todayNew(); nwDone = nw.filter(id => P.srs[id] || P.known[id]).length; } catch (e) { }
+  const hero = $('.hero', view); if (!hero) return;
+  /* lời chào: thêm dòng trình độ, nút chính = bước kế tiếp */
+  const sub = $('.goal .mute', hero);
+  if (sub) sub.insertAdjacentHTML('beforeend', `<br>${l ? `Trình độ ${esc(l.emo || '')} ${esc(l.label)}` : 'Chưa đặt trình độ'}${A.myBand && A.myBand() && zon('ielts') ? ` · band mục tiêu ${esc(A.myBand())}` : ''} · <a href="#hoso">đổi</a>`);
+  const steps = [['newwords', '📘', 'Từ mới', nw.length ? `${nwDone}/${nw.length} từ` : 'Hết từ mới ở cấp này', nw.length && nwDone >= nw.length],
+    ['review', '🔁', 'Ôn tập', due ? `${due} thẻ đến hạn` : 'Không có thẻ đến hạn', !due],
+    ['daily', '⚡', 'Thử thách', dDone ? 'Đã xong ✓' : '8 câu · +30 XP', dDone]];
+  const next = steps.find(s => !s[4]);
+  const btn = $('.goal .row .btn', hero);
+  if (btn) { btn.setAttribute('href', '#' + (next ? next[0] : 'luyen')); btn.innerHTML = next ? `${next[1]} ${next[0] === 'newwords' ? 'Học từ mới' : next[0] === 'review' ? `Ôn tập (${due})` : 'Làm thử thách'}` : '🎮 Luyện thêm'; }
+  let qn = 0; try { qn = (A.questCard().match(/class="qrow ok"/g) || []).length; } catch (e) { }
+  const fest = A.festNow && A.festNow();
+  const today = `<section class="today"><div class="qh"><b>Hôm nay của bạn</b><a class="mute small" href="#progress">🎯 Nhiệm vụ ${qn}/3 · xem ›</a></div>
+    <div class="tsteps">${steps.map(([h, e, t, s, ok], i) => `<a class="tstep${ok ? ' ok' : ''}${next && next[0] === h ? ' nx' : ''}" href="#${h}"><span class="tn">${ok ? '✓' : i + 1}</span><span class="te">${e}</span><div><b>${t}</b><small>${esc(s)}</small></div></a>`).join('')}</div></section>
+    ${fest ? '' : (A.eventBanner ? A.eventBanner() : '')}<i class="hq2" style="display:none"></i><i class="lvbar" style="display:none"></i>`;
+  hero.insertAdjacentHTML('afterend', today);
+  /* bỏ các khối trùng: đi nhanh tới, nhanh tay hôm nay; hàng ô nhỏ chỉ giữ Từ của ngày + AI + Trò chơi */
+  $$('.sec', view).forEach(s => { const n = s.nextElementSibling; if (n && (n.classList.contains('jump') || n.classList.contains('grid'))) n.remove(); s.remove(); });
+  const pr = $('.playrow', view);
+  if (pr) {
+    $$('.pc.daily,.pc.place,.pc.wk,.pc.spin', pr).forEach(x => x.remove());
+    pr.insertAdjacentHTML('beforeend', `<a class="pc gm" href="#${kidLv() ? 'kplay' : 'games'}"><span class="pe">🎮</span><div><b>${kidLv() ? 'Khu vui chơi của bé' : 'Trò chơi'}</b><small>${kidLv() ? 'Đếm số · bong bóng chữ · tô màu' : 'Đua 60 giây · ghép cặp · nghe nhanh'}</small></div></a>`);
+    pr.insertAdjacentHTML('beforebegin', '<h2 class="hubh">Luyện thêm</h2>');
+  }
+  const zn = $('.zones', view); if (zn) zn.insertAdjacentHTML('beforebegin', '<h2 class="hubh">Khu học</h2>');
+});
+
+/* ---------- đổi / thêm người học luôn dễ thấy (trước đây chỉ hiện khi bật "Nhiều người dùng chung máy") ---------- */
+const oAdd = A.addProfile;
+A.addProfile = function () { const r = oAdd.apply(this, arguments); try { A.S().multi = true; A.save(); } catch (e) { } return r; };
+
+/* ---------- thanh chuyển trong nhóm "Tiến độ & thành tích" + thống kê nội dung ---------- */
+const MET = [['progress', '📊 Tổng quan'], ['badges', '🏅 Huy hiệu'], ['rank', '🏆 Thi đua'], ['goals', '⏰ Mục tiêu & nhắc'], ['event', '🎊 Sự kiện']];
+function statsTable() {
+  const C = (D.core || {}).cnt; if (!C) return '';
+  const R = [['🧸 Trẻ em', [['Bé 1–6 tuổi (thẻ)', C.kids], ['Thiếu nhi 7–10 (thẻ)', C.jr], ['SGK lớp 1–5 (mục)', C.sgk], ['Cambridge Starters · Movers · Flyers', C.cam + ' cấp'], ['Truyện tranh · bài hát', '4 · 6']]],
+    ['🎓 Phổ thông & Đi làm', [['Từ vựng A1–C1', C.words.toLocaleString('vi') + ' từ · ' + C.topics + ' chủ đề'], ['Câu hay dùng', C.phr], ['Hội thoại', C.dlg], ['Ngữ pháp · SGK 3–12 · bài tập', `${C.gram} · ${C.moet} · ${C.exam}`], ['Đọc · điền từ · nghe · phát âm', `${C.read} · ${C.cloze} · ${C.lis} · ${C.stress}`]]],
+    ['🎯 IELTS Academic', [['Reading · Listening (đề)', `${C.ir} · ${C.il}`], ['Writing Task 1 · Task 2', `${C.w1} · ${C.w2}`], ['Speaking 2026 (nhóm · Part 1)', `${C.sp26} · ${C.p1}`], ['Speaking theo chủ đề · collocation', `${C.spk} · ${C.colo}`]]],
+    ['🧰 Chung', [['Tra cứu', C.search.toLocaleString('vi') + ' mục'], ['Luyện nói với AI', '11 tình huống'], ['Huy hiệu', (A.BADGES || []).length]]]];
+  return `<div class="scroll"><table class="stack stat"><tbody>${R.map(([g, L]) => `<tr class="sg"><th colspan="2">${g}</th></tr>${L.map(([t, n]) => `<tr><td>${esc(t)}</td><td class="num">${esc(String(n))}</td></tr>`).join('')}`).join('')}</tbody></table></div>`;
+}
+A.statsTable = statsTable;
+const oRender = A.render;
+A.render = async function () {
+  const r = await oRender.apply(this, arguments);
+  try {
+    const cur = A.current || {}, n = cur.name, v = $('#view');
+    if (MET.some(m => m[0] === n) && !(n === 'event' && (cur.args || []).length) && v && !$('.metnav', v)) {
+      const hd = $('.hd', v); if (hd) hd.insertAdjacentHTML('afterend', `<nav class="zswitch metnav" aria-label="Tiến độ & thành tích">${MET.map(([k, t]) => `<a href="#${k}"${k === n ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`);
+      $$('.crumb a[href="#home"]', v).forEach(a => { a.textContent = 'Hôm nay'; });
+    }
+    if (n === 'progress' && v && !$('.prq', v) && A.questCard) {
+      const k = $('.kpis', v); const P = A.P();
+      if (k) k.insertAdjacentHTML('afterend', `<div class="hq2 prq">${A.questCard()}<section class="quests"><div class="qh"><b>📅 5 tuần gần nhất</b><span class="mute">🔥 ${A.streak()} ngày liên tiếp · dài nhất ${P.streak.best || 0} · 🧊 ${(P.freeze || {}).held || 0} lượt đóng băng</span></div>${A.heatmap(35)}<p class="mute" style="margin:8px 0 0;font-size:12px">Ô viền vàng: ngày hoàn hảo · ô xanh nhạt: dùng đóng băng</p></section></div>`);
+    }
+    if (n === 'progress' && v && !$('.ibpart', v)) {
+      const h = $$('.sec h2', v).find(x => /Theo từng phần/.test(x.textContent)), sec = h && h.closest('.sec'), nx = sec && sec.nextElementSibling;
+      if (sec && nx) { const d = document.createElement('details'); d.className = 'ib ibpart'; d.innerHTML = '<summary>Theo từng phần (mọi khu)</summary>'; sec.before(d); d.appendChild(nx); sec.remove(); }
+    }
+    if (n === 'info' && v && !$('.ibstat', v)) {
+      await A.need('core'); const first = $('details.ib', v);
+      if (first) first.insertAdjacentHTML('afterend', `<details class="ib ibstat"><summary>Thống kê nội dung</summary>${statsTable()}</details>`);
+    }
+    if (n === 'hoso' && v && !$('#sw', v) && !$('.swx', v)) { const row = $('.panel .row', v); if (row) { row.insertAdjacentHTML('beforeend', '<button class="btn ghost swx">👥 Đổi / thêm người học</button>'); $('.swx', v).onclick = () => A.profileBox(); } }
+    if (v) $$('.crumb a[href="#home"]', v).forEach(a => { a.textContent = 'Hôm nay'; });
+  } catch (e) { console.warn(e); }
+  return r;
+};
+})();

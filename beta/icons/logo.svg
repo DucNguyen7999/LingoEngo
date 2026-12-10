@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".45" stop-color="#3b82f6"/><stop offset="1" stop-color="#312e81"/></linearGradient>
+ <radialGradient id="glow" cx=".25" cy=".15" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>
+ <linearGradient id="amb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+ <clipPath id="cl"><rect width="512" height="512" rx="116"/></clipPath>
+ <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1e1b4b" flood-opacity=".45"/></filter>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/>
+<rect width="512" height="512" rx="116" fill="url(#glow)"/>
+<g clip-path="url(#cl)"><circle cx="440" cy="470" r="170" fill="#6366f1" opacity=".35"/><circle cx="60" cy="40" r="120" fill="#67e8f9" opacity=".25"/></g>
+<g filter="url(#sh)">
+ <path d="M150 118h212a62 62 0 0 1 62 62v118a62 62 0 0 1-62 62H232l-72 56 14-56h-24a62 62 0 0 1-62-62V180a62 62 0 0 1 62-62z" fill="url(#glass)" stroke="url(#edge)" stroke-width="5"/>
+ <path d="M104 182a52 52 0 0 1 48-48h110" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/>
+</g>
+<text x="256" y="296" text-anchor="middle" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="150" letter-spacing="-6" fill="#fff">LE</text>
+<path d="M402 84c4 22 12 30 34 34-22 4-30 12-34 34-4-22-12-30-34-34 22-4 30-12 34-34z" fill="url(#amb)"/><path d="M118 404c2 11 6 15 17 17-11 2-15 6-17 17-2-11-6-15-17-17 11-2 15-6 17-17z" fill="#fde68a" opacity=".9"/>
+</svg>
