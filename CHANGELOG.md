@@ -1,6 +1,10 @@
-# Lingo Engo – Tự học tiếng Anh · Web app 3.9.1
+# Lingo Engo – Tự học tiếng Anh · Web app 3.9.2
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
+
+## Có gì mới ở 3.9.2 (10/12/2026, build 261210.8)
+- 🔐 Sửa lỗi đăng nhập Google trên một số điện thoại / mạng Wi-Fi báo "Lỗi bảo mật · NET::ERR_CERT_AUTHORITY_INVALID" (trang lingo-engo.firebaseapp.com bị chặn): nút Google mới đăng nhập thẳng qua accounts.google.com, không mở trang firebaseapp.com nữa. Vẫn còn đường dự phòng "Đăng nhập Google cách khác" và đăng nhập email.
+- Thư đặt lại mật khẩu / xác minh email mở thẳng trong Lingo Engo (đặt mật khẩu mới ngay trong app rồi tự đăng nhập).
 
 ## Có gì mới ở 3.9.1 (10/12/2026, build 261210.6)
 - ☁️ Bật đồng bộ thật trên bản web https://ducnguyen7999.github.io/LingoEngo/: đăng nhập Google hoặc email + mật khẩu là tiến độ tự lưu lên tài khoản và tự cập nhật trên mọi máy.

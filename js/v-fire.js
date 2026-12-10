@@ -58,18 +58,44 @@ async function start(user) {
 }
 A.onSaved = () => { if (!uid) return; clearTimeout(wT); wT = setTimeout(write, 3000); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && uid) { clearTimeout(wT); write(); } });
-A.fireIn = async () => {
+/* 3.9.2: đăng nhập Google bằng Google Identity Services (accounts.google.com) rồi signInWithCredential.
+   Không mở trang lingo-engo.firebaseapp.com nữa: một số mạng / Wi-Fi ở VN chặn tên miền này (lỗi chứng chỉ NET::ERR_CERT_AUTHORITY_INVALID). */
+const GCID = CFG.googleClientId || '181806632090-6henpsr6uh9l39fo37etb74ilmi97cta.apps.googleusercontent.com';
+let gisP = null, gisOk = false;
+const gis = () => gisP || (gisP = new Promise((ok, no) => {
+  if (window.google && google.accounts && google.accounts.id) return ok(google.accounts.id);
+  const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+  sc.onload = () => (window.google && google.accounts && google.accounts.id) ? ok(google.accounts.id) : no(new Error('gis'));
+  sc.onerror = () => { gisP = null; no(new Error('gis')); }; document.head.appendChild(sc);
+  setTimeout(() => no(new Error('gis-timeout')), 12000);
+}));
+async function gisInit() {
+  const id = await gis();
+  if (!gisOk) {
+    id.initialize({ client_id: GCID, ux_mode: 'popup', itp_support: true, use_fedcm_for_button: true, use_fedcm_for_prompt: true,
+      callback: async r => {
+        try { await load(); await F.au.signInWithCredential(auth, F.au.GoogleAuthProvider.credential(r.credential)); A.toast('Đã đăng nhập bằng Google'); const c = document.querySelector('#modal:not([hidden]) [data-close]'); c && c.click(); }
+        catch (e) { A.toast('Chưa đăng nhập được: ' + errTxt(e)); }
+      } });
+    gisOk = true;
+  }
+  return id;
+}
+/* cách cũ (qua firebaseapp.com) chỉ còn là dự phòng khi không tải được nút Google */
+const oldGoogle = async () => {
   try {
     await load(); const p = new F.au.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
     try { await F.au.signInWithPopup(auth, p); }
     catch (e) { if (e && /popup-blocked|operation-not-supported|web-storage/.test(e.code || '')) await F.au.signInWithRedirect(auth, p); else if (!/popup-closed|cancelled/.test((e && e.code) || '')) throw e; }
   } catch (e) { A.toast('Chưa đăng nhập được: ' + errTxt(e)); }
 };
-const ERR = { 'auth/invalid-credential': 'Sai email hoặc mật khẩu', 'auth/wrong-password': 'Sai mật khẩu', 'auth/user-not-found': 'Chưa có tài khoản với email này', 'auth/email-already-in-use': 'Email này đã có tài khoản, hãy bấm Đăng nhập', 'auth/weak-password': 'Mật khẩu cần ít nhất 6 ký tự', 'auth/invalid-email': 'Email chưa đúng', 'auth/too-many-requests': 'Thử sai nhiều lần, đợi một lúc rồi thử lại', 'auth/network-request-failed': 'Mất mạng, thử lại sau', 'auth/operation-not-allowed': 'Cách đăng nhập này chưa được bật' };
+A.fireIn = () => A.fireLogin();
+const ERR = { 'auth/invalid-credential': 'Sai email hoặc mật khẩu', 'auth/wrong-password': 'Sai mật khẩu', 'auth/user-not-found': 'Chưa có tài khoản với email này', 'auth/email-already-in-use': 'Email này đã có tài khoản, hãy bấm Đăng nhập', 'auth/weak-password': 'Mật khẩu cần ít nhất 6 ký tự', 'auth/invalid-email': 'Email chưa đúng', 'auth/too-many-requests': 'Thử sai nhiều lần, đợi một lúc rồi thử lại', 'auth/network-request-failed': 'Mất mạng, thử lại sau', 'auth/operation-not-allowed': 'Cách đăng nhập này chưa được bật', 'auth/expired-action-code': 'Liên kết đã hết hạn', 'auth/invalid-action-code': 'Liên kết không còn dùng được' };
 const errTxt = e => ERR[(e && e.code) || ''] || ((e && (e.code || e.message)) || String(e));
 A.fireLogin = () => {
   A.modal(`<h2>☁️ Đăng nhập để đồng bộ tiến độ</h2><p class="mute">Đăng nhập cùng một tài khoản trên mọi máy là tiến độ tự cập nhật. Mỗi người chỉ xem được tiến độ của chính mình.</p>
-    <button class="btn" data-fl="g" style="width:100%;margin:6px 0 12px">Đăng nhập bằng Google</button>
+    <div id="flG" style="min-height:44px;margin:6px 0 4px;display:flex;justify-content:center"><span class="mute small">Đang tải nút Google…</span></div>
+    <p class="small mute" id="flGx" style="text-align:center;margin:0 0 10px">Nút Google không hiện hoặc báo lỗi? <a href="#" data-fl="g">Đăng nhập Google cách khác</a> hoặc dùng email bên dưới.</p>
     <p class="mute" style="text-align:center;margin:4px 0">hoặc dùng email bất kỳ</p>
     <label>Email<input type="email" id="flE" autocomplete="email" placeholder="ban@vidu.com"></label>
     <label style="margin-top:8px;display:block">Mật khẩu<input type="password" id="flP" autocomplete="current-password" placeholder="Ít nhất 6 ký tự"></label>
@@ -77,20 +103,43 @@ A.fireLogin = () => {
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-fl="in">Đăng nhập</button><button class="btn ghost" data-fl="up">Tạo tài khoản mới</button><button class="btn ghost" data-fl="fg">Quên mật khẩu</button><button class="btn ghost" data-close>Đóng</button></div>`,
     (box, close) => {
       const msg = (t, ok) => { const m = box.querySelector('#flM'); m.textContent = t; m.style.color = ok ? 'var(--ok)' : 'var(--bad)'; };
+      gisInit().then(id => { const el = box.querySelector('#flG'); if (!el) return; el.innerHTML = ''; id.renderButton(el, { type: 'standard', theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'vi', width: Math.min(360, (el.offsetWidth || 300)) }); })
+        .catch(() => { const el = box.querySelector('#flG'); if (el) el.innerHTML = '<span class="small" style="color:var(--bad)">Không tải được nút Google (mạng chặn?)</span>'; });
       box.addEventListener('click', async e => {
         const b = e.target.closest('[data-fl]'); if (!b) return; const k = b.dataset.fl;
-        if (k === 'g') { close(); return A.fireIn(); }
+        if (k === 'g') { e.preventDefault(); close(); return oldGoogle(); }
         const em = box.querySelector('#flE').value.trim(), pw = box.querySelector('#flP').value;
         if (!em) return msg('Nhập email trước nhé');
         try {
           await load(); b.disabled = true;
-          if (k === 'fg') { await F.au.sendPasswordResetEmail(auth, em); msg('Đã gửi thư đặt lại mật khẩu tới ' + em + ' (xem cả mục Thư rác).', true); }
+          if (k === 'fg') { await F.au.sendPasswordResetEmail(auth, em, ACS()); msg('Đã gửi thư đặt lại mật khẩu tới ' + em + ' (xem cả mục Thư rác).', true); }
           else if (k === 'in') { await F.au.signInWithEmailAndPassword(auth, em, pw); close(); A.toast('Đã đăng nhập'); }
-          else { await F.au.createUserWithEmailAndPassword(auth, em, pw); F.au.sendEmailVerification(auth.currentUser).catch(() => { }); close(); A.toast('Đã tạo tài khoản và đăng nhập'); }
+          else { await F.au.createUserWithEmailAndPassword(auth, em, pw); F.au.sendEmailVerification(auth.currentUser, ACS()).catch(() => { }); close(); A.toast('Đã tạo tài khoản và đăng nhập'); }
         } catch (er) { msg(errTxt(er)); } finally { b.disabled = false; }
       });
     });
 };
+const ACS = () => ({ url: location.origin + location.pathname, handleCodeInApp: false });
+/* liên kết trong thư (đặt lại mật khẩu, xác minh email) mở thẳng trong Lingo Engo: ?mode=resetPassword&oobCode=… */
+async function actionLink() {
+  const q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode'); if (!mode || !code) return;
+  const clean = () => history.replaceState(null, '', location.pathname + (location.hash || '#home'));
+  try {
+    await load();
+    if (mode === 'verifyEmail') { await F.au.applyActionCode(auth, code); clean(); A.toast('✓ Đã xác minh email'); return; }
+    if (mode === 'resetPassword') {
+      const em = await F.au.verifyPasswordResetCode(auth, code);
+      A.modal(`<h2>🔑 Đặt mật khẩu mới</h2><p class="mute">Tài khoản: <b>${esc(em)}</b></p><label>Mật khẩu mới<input type="password" id="rpP" autocomplete="new-password" placeholder="Ít nhất 6 ký tự"></label><p class="small" id="rpM" style="min-height:1.4em;margin:8px 0;color:var(--bad)"></p><div class="row" style="gap:8px"><button class="btn" id="rpGo">Lưu mật khẩu & đăng nhập</button><button class="btn ghost" data-close>Huỷ</button></div>`, (box, close) => {
+        box.querySelector('#rpGo').onclick = async () => { const pw = box.querySelector('#rpP').value;
+          try { await F.au.confirmPasswordReset(auth, code, pw); await F.au.signInWithEmailAndPassword(auth, em, pw); clean(); close(); A.toast('✓ Đã đổi mật khẩu và đăng nhập'); }
+          catch (e) { box.querySelector('#rpM').textContent = errTxt(e); } };
+      });
+      return;
+    }
+    clean();
+  } catch (e) { clean(); A.toast('Liên kết đã hết hạn hoặc đã dùng rồi. Hãy gửi lại thư.'); }
+}
+setTimeout(actionLink, 600);
 A.fireOut = async () => { try { await load(); unsub && unsub(); unsub = null; await F.au.signOut(auth); uid = null; A.fire.user = null; setSt('off', 'Chỉ lưu trên máy này'); A.render(); } catch (e) { } };
 const boxHtml = () => {
   const u = A.fire.user;

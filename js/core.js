@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '3.9.1', build: '261210.6' };
+const App = window.App = { routes: {}, ver: '3.9.2', build: '261210.8' };
 const D = window.D = window.D || {};
 
 /* ---------- tiện ích ---------- */
