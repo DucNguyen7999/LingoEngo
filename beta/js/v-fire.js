@@ -94,20 +94,28 @@ A.fireIn = () => A.fireLogin();
 const ERR = { 'auth/invalid-credential': 'Sai email hoặc mật khẩu', 'auth/wrong-password': 'Sai mật khẩu', 'auth/user-not-found': 'Chưa có tài khoản với email này', 'auth/email-already-in-use': 'Email này đã có tài khoản, hãy bấm Đăng nhập', 'auth/weak-password': 'Mật khẩu cần ít nhất 6 ký tự', 'auth/invalid-email': 'Email chưa đúng', 'auth/too-many-requests': 'Thử sai nhiều lần, đợi một lúc rồi thử lại', 'auth/network-request-failed': 'Mất mạng, thử lại sau', 'auth/operation-not-allowed': 'Cách đăng nhập này chưa được bật', 'auth/expired-action-code': 'Liên kết đã hết hạn', 'auth/invalid-action-code': 'Liên kết không còn dùng được' };
 const errTxt = e => ERR[(e && e.code) || ''] || ((e && (e.code || e.message)) || String(e));
 A.fireLogin = () => {
-  A.modal(`<h2>☁️ Đăng nhập để đồng bộ tiến độ</h2><p class="mute">Đăng nhập cùng một tài khoản trên mọi máy là tiến độ tự cập nhật. Mỗi người chỉ xem được tiến độ của chính mình.</p>
-    <div id="flG" style="min-height:44px;margin:6px 0 4px;display:flex;justify-content:center"><span class="mute small">Đang tải nút Google…</span></div>
-    <p class="small mute" id="flGx" style="text-align:center;margin:0 0 10px">Nút Google không hiện hoặc báo lỗi? <a href="#" data-fl="g">Đăng nhập Google cách khác</a> hoặc dùng email bên dưới.</p>
-    <p class="mute" style="text-align:center;margin:4px 0">hoặc dùng email bất kỳ</p>
-    <label>Email<input type="email" id="flE" autocomplete="email" placeholder="ban@vidu.com"></label>
-    <label style="margin-top:8px;display:block">Mật khẩu<input type="password" id="flP" autocomplete="current-password" placeholder="Ít nhất 6 ký tự"></label>
-    <p class="small" id="flM" style="min-height:1.4em;margin:8px 0;color:var(--bad)"></p>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-fl="in">Đăng nhập</button><button class="btn ghost" data-fl="up">Tạo tài khoản mới</button><button class="btn ghost" data-fl="fg">Quên mật khẩu</button><button class="btn ghost" data-close>Đóng</button></div>`,
+  A.modal(`<div class="lgbox"><button class="lgx" data-close aria-label="Đóng">✕</button>
+    <div class="lghd"><span class="lgic">☁️</span><div><h2>Đăng nhập & đồng bộ</h2><p>Một tài khoản, tiến độ có trên mọi máy. Chỉ bạn xem được tiến độ của mình.</p></div></div>
+    <div id="flG" class="lgg"><span class="mute small">Đang tải nút Google…</span></div>
+    <div class="lgor"><span>hoặc dùng email</span></div>
+    <div class="lgtabs" role="tablist"><button type="button" class="on" data-tab="in" role="tab">Đăng nhập</button><button type="button" data-tab="up" role="tab">Tạo tài khoản</button></div>
+    <form class="lgform" id="flF" novalidate>
+      <label class="lgf"><span>Email</span><input type="email" id="flE" autocomplete="email" placeholder="ban@vidu.com" required></label>
+      <label class="lgf"><span>Mật khẩu</span><span class="lgpw"><input type="password" id="flP" autocomplete="current-password" placeholder="Ít nhất 6 ký tự"><button type="button" class="lgeye" aria-label="Hiện mật khẩu">👁</button></span></label>
+      <p class="lgmsg" id="flM" role="status"></p>
+      <button class="btn lgmain" data-fl="in" id="flGo">Đăng nhập</button>
+      <div class="lglinks"><a href="#" data-fl="fg" id="flFg">Quên mật khẩu?</a><span class="mute" id="flGx">Nút Google lỗi? <a href="#" data-fl="g">Cách khác</a></span></div>
+    </form></div>`,
     (box, close) => {
       const msg = (t, ok) => { const m = box.querySelector('#flM'); m.textContent = t; m.style.color = ok ? 'var(--ok)' : 'var(--bad)'; };
-      gisInit().then(id => { const el = box.querySelector('#flG'); if (!el) return; el.innerHTML = ''; id.renderButton(el, { type: 'standard', theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'vi', width: Math.min(360, (el.offsetWidth || 300)) }); })
+      gisInit().then(id => { const el = box.querySelector('#flG'); if (!el) return; el.innerHTML = ''; id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', locale: 'vi', width: Math.min(400, (el.offsetWidth || 300)) }); })
         .catch(() => { const el = box.querySelector('#flG'); if (el) el.innerHTML = '<span class="small" style="color:var(--bad)">Không tải được nút Google (mạng chặn?)</span>'; });
+      const go = box.querySelector('#flGo'), pwI = box.querySelector('#flP');
+      box.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => { box.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === t)); const up = t.dataset.tab === 'up'; go.dataset.fl = up ? 'up' : 'in'; go.textContent = up ? 'Tạo tài khoản' : 'Đăng nhập'; pwI.autocomplete = up ? 'new-password' : 'current-password'; box.querySelector('#flFg').hidden = up; msg(''); });
+      box.querySelector('.lgeye').onclick = () => { const sh = pwI.type === 'password'; pwI.type = sh ? 'text' : 'password'; box.querySelector('.lgeye').textContent = sh ? '🙈' : '👁'; };
+      box.querySelector('#flF').onsubmit = e => e.preventDefault();
       box.addEventListener('click', async e => {
-        const b = e.target.closest('[data-fl]'); if (!b) return; const k = b.dataset.fl;
+        const b = e.target.closest('[data-fl]'); if (!b) return; e.preventDefault(); const k = b.dataset.fl;
         if (k === 'g') { e.preventDefault(); close(); return oldGoogle(); }
         const em = box.querySelector('#flE').value.trim(), pw = box.querySelector('#flP').value;
         if (!em) return msg('Nhập email trước nhé');
