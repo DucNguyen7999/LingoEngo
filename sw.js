@@ -1,6 +1,6 @@
 /* Tự học tiếng Anh — chạy offline: lưu sẵn khung ứng dụng + dữ liệu; ảnh lưu dần khi xem. */
-const V = 'lingoengo-3.8.2-261210.4';
-const CORE = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'js/core.js', 'js/ui.js', 'js/v-home.js', 'js/v-kids.js', 'js/v-gen.js', 'js/v-ielts.js', 'js/v-ielts2.js', 'js/v-cam.js', 'js/games.js', 'js/v-play.js', 'js/v-more.js', 'js/v-quest.js', 'js/v-level.js', 'js/v-profile.js', 'js/v-band.js', 'js/v-fest.js', 'js/v-install.js', 'js/v-save.js', 'data/kplus.js', 'data/camx.js', 'data/genx.js',
+const V = 'lingoengo-3.9.0-261210.5';
+const CORE = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'js/core.js', 'js/ui.js', 'js/v-home.js', 'js/v-kids.js', 'js/v-gen.js', 'js/v-ielts.js', 'js/v-ielts2.js', 'js/v-cam.js', 'js/games.js', 'js/v-play.js', 'js/v-more.js', 'js/v-quest.js', 'js/v-level.js', 'js/v-profile.js', 'js/v-band.js', 'js/v-fest.js', 'js/v-install.js', 'js/v-save.js', 'js/fire-config.js', 'js/v-fire.js', 'data/kplus.js', 'data/camx.js', 'data/genx.js',
   'data/core.js', 'data/vocab.js', 'data/gen.js', 'data/kids.js', 'data/ielts.js', 'data/search.js', 'data/img1.js', 'data/img2.js', 'data/img3.js', 'data/img4.js', 'data/img5.js', 'data/img6.js', 'data/img7.js', 'data/img8.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/logo.svg',
   'fonts/be-vietnam-pro-vietnamese-400-normal.woff2', 'fonts/be-vietnam-pro-latin-400-normal.woff2', 'fonts/be-vietnam-pro-latin-ext-400-normal.woff2',
   'fonts/be-vietnam-pro-vietnamese-500-normal.woff2', 'fonts/be-vietnam-pro-latin-500-normal.woff2', 'fonts/be-vietnam-pro-vietnamese-700-normal.woff2',

@@ -1,6 +1,9 @@
-# Lingo Engo – Tự học tiếng Anh · Web app 3.8.2
+# Lingo Engo – Tự học tiếng Anh · Web app 3.9.0
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
+
+## Có gì mới ở 3.9.0 (10/12/2026, build 261210.5)
+- ☁️ Bản web (GitHub Pages): đăng nhập bằng Google hoặc email + mật khẩu (tạo tài khoản, quên mật khẩu) để tiến độ tự đồng bộ giữa mọi máy qua Firebase; mỗi người chỉ đọc/ghi được vùng riêng của mình. Máy mới: trang đăng ký có nút "Đã học ở máy khác? Đăng nhập" để lấy lại tiến độ, không cần đăng ký lại. Máy khác học thêm thì tự cập nhật sau vài giây.
 
 ## Có gì mới ở 3.8.2 (10/12/2026, build 261210.4)
 - 🔄 Bản web / app đã cài tự cập nhật: kiểm tra bản mới khi mở app, khi quay lại app và mỗi 30 phút; tải bản mới thẳng từ máy chủ (không lấy bản cũ trong bộ nhớ đệm). App đang ẩn thì tự tải lại, đang học thì hiện nút "Cập nhật ngay" và tự cập nhật lần tới khi chuyển app. Tiến độ được lưu trước khi tải lại.

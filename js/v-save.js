@@ -44,7 +44,7 @@ A.render = async function () {
     if ((A.current || {}).name === 'home' && v && !$('.bknag', v) && needNag()) {
       const S = A.S(), ago = S.bkAt ? Math.floor((Date.now() - S.bkAt) / DAY) : -1;
       const hero = $('.hero', v);
-      const html = `<div class="bknag"><span>💾</span><div><b>Tiến độ của bạn đang chỉ lưu trên máy này</b><small>${ago >= 0 ? `Lần sao lưu gần nhất: ${ago} ngày trước. ` : ''}Bạn đang mở bằng link công khai hoặc chưa đăng nhập Claude, nên tiến độ không lưu lên tài khoản được, và trình duyệt có thể tự xoá. Sao chép mã tiến độ để cất giữ hoặc chuyển sang máy khác.</small></div><div class="row"><button class="btn sm" data-bk="copy">📋 Sao chép mã tiến độ</button><button class="btn sm ghost" data-bk="file">⬇ Tải file</button><button class="btn sm ghost" data-bk="later">Để sau</button></div></div>`;
+      const html = `<div class="bknag"><span>💾</span><div><b>Tiến độ của bạn đang chỉ lưu trên máy này</b><small>${ago >= 0 ? `Lần sao lưu gần nhất: ${ago} ngày trước. ` : ''}${A.fire && A.fire.on ? 'Đăng nhập (Google hoặc email) để tiến độ tự đồng bộ lên mạng và sang các máy khác, hoặc sao chép mã tiến độ để cất giữ.' : 'Bạn đang mở bằng link công khai hoặc chưa đăng nhập Claude, nên tiến độ không lưu lên tài khoản được, và trình duyệt có thể tự xoá. Sao chép mã tiến độ để cất giữ hoặc chuyển sang máy khác.'}</small></div><div class="row"><button class="btn sm" data-bk="copy">📋 Sao chép mã tiến độ</button><button class="btn sm ghost" data-bk="file">⬇ Tải file</button><button class="btn sm ghost" data-bk="later">Để sau</button></div></div>`;
       if (hero) hero.insertAdjacentHTML('beforebegin', html); else v.insertAdjacentHTML('afterbegin', html);
     }
   } catch (e) { }

@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '3.8.2', build: '261210.4' };
+const App = window.App = { routes: {}, ver: '3.9.0', build: '261210.5' };
 const D = window.D = window.D || {};
 
 /* ---------- tiện ích ---------- */
@@ -108,7 +108,7 @@ let saveT = 0;
 function hasProgress(m) { return !!m && m.profiles.some(p => { const d = m.p[p.id] || {}; return d.xp > 0 || Object.keys(d.done || {}).length || Object.keys(d.known || {}).length || Object.keys(d.srs || {}).length || Object.keys(d.writing || {}).length; }); }
 App.save = function (now, quiet) {
   clearTimeout(saveT);
-  const go = () => { if (!quiet && hasProgress(mem)) mem.savedAt = Date.now(); const js = JSON.stringify(mem); try { localStorage.setItem(KEY, js); canStore = true; } catch (e) { canStore = false; } IDB.put(KEY, js).then(r => { idbOK = r !== null; }); App.cloudPush && App.cloudPush(); };
+  const go = () => { if (!quiet && hasProgress(mem)) mem.savedAt = Date.now(); const js = JSON.stringify(mem); try { localStorage.setItem(KEY, js); canStore = true; } catch (e) { canStore = false; } IDB.put(KEY, js).then(r => { idbOK = r !== null; }); App.cloudPush && App.cloudPush(); App.onSaved && App.onSaved(); };
   if (now) go(); else saveT = setTimeout(go, 250);
 };
 App.idbCheck = async () => {
@@ -122,6 +122,14 @@ App.idbCheck = async () => {
     }
   } catch (e) { }
 };
+/* 3.9.0: cho phần đồng bộ ngoài (Firebase trên bản web) thay toàn bộ dữ liệu bằng bản mới hơn từ máy khác */
+App.adoptStore = (d, msg) => {
+  if (!d || !d.profiles || !d.p) return false;
+  mem = d; initStoreFix(); mem.appVer = App.ver; const js = JSON.stringify(mem);
+  try { localStorage.setItem(KEY, js); canStore = true; } catch (e) { } IDB.put(KEY, js);
+  App.paintTop && App.paintTop(); App._noScroll = true; App.render && App.render(); if (msg) App.toast(msg); return true;
+};
+App.savedAt = () => mem.savedAt || 0;
 App.storeInfo = () => ({ ls: canStore, idb: idbOK });
 App.backupInfo = () => { try { const b = JSON.parse(localStorage.getItem(KEY + '.backup') || 'null'); return b && { from: b.from, at: b.at }; } catch (e) { return null; } };
 App.restoreBackup = () => { const b = JSON.parse(localStorage.getItem(KEY + '.backup')); mem = b.data; initStoreFix(); mem.appVer = App.ver; App.save(true); };
