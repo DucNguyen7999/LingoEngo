@@ -61,10 +61,26 @@ async function festConnect() {
     if (A.isAdmin) { apply(); if ((A.current || {}).name === 'home') A.render(); else A.paintNav && A.paintNav((A.current || {}).name || 'home'); }
   } catch (e) { }
 }
+/* 4.0.0: trên website (GitHub Pages) — quản trị viên đăng nhập bằng Gmail quản trị như HanyuPro. Trang không chứa email:
+   luật Firestore chỉ cho đọc admin/check và ghi config/fest khi email đăng nhập là của quản trị viên. */
+let webAdm = false;
+async function festWeb() {
+  try {
+    if (window.claude && window.claude.use) return;
+    if (!A.fire || !A.fire.on || !A.fireDoc) return;
+    if (!festWeb.w) { festWeb.w = 1; A.fireDoc.watch(s => { if (s.exists()) { cfg = Object.assign({}, DEF, s.data()); try { localStorage.setItem(CK, JSON.stringify(cfg)); } catch (e) { } } A.festCloud = 'ok'; apply(); if (['home', 'quantri'].includes((A.current || {}).name)) A.render(); }, () => { A.festCloud = 'err'; }, 'config', 'fest').catch(() => { }); }
+    let ok = false;
+    if (A.fire.user) { try { await A.fireDoc.get('admin', 'check'); ok = true; } catch (e) { ok = false; } }
+    if (ok !== A.isAdmin) { A.isAdmin = webAdm = ok; apply(); if (!ok) { const l = document.querySelector('#side a[href="#quantri"]'); l && l.remove(); } A.render(); if (ok) A.toast('🛠 Đã đăng nhập quản trị viên'); }
+  } catch (e) { }
+}
+window.addEventListener('le-fire-user', () => setTimeout(festWeb, 300));
+setTimeout(festWeb, 1500);
 async function saveCfg(patch) {
   cfg = Object.assign({}, cfg, patch, { at: Date.now() });
   try { localStorage.setItem(CK, JSON.stringify(cfg)); } catch (e) { }
   apply();
+  if (!fdb && webAdm) { try { await A.fireDoc.set(JSON.parse(JSON.stringify(cfg)), 'config', 'fest'); A.toast('Đã lưu cho mọi người dùng website'); return true; } catch (e) { A.toast('Không lưu được (cần đăng nhập đúng Gmail quản trị)'); return false; } }
   if (!fdb) { A.toast('Chưa kết nối đám mây: thay đổi chỉ có trên máy này'); return false; }
   try { const c = JSON.parse(JSON.stringify(cfg)); await fdb.doc('config/fest').set(c); A.toast('Đã lưu cho mọi người dùng'); return true; }
   catch (e) { A.toast('Không lưu được lên đám mây (cần quyền chủ app)'); return false; }
@@ -158,8 +174,8 @@ function homeFest(v) {
 
 /* ---------- trang quản trị ---------- */
 A.route('quantri', async view => {
-  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🛠 Quản trị viên', sub: 'Chỉ chủ app nhìn thấy trang này. Thay đổi được lưu lên đám mây và áp dụng cho mọi người dùng đang đăng nhập Claude.' });
-  if (!A.isAdmin) { b.innerHTML = `<div class="empty"><h2>🔒 Chỉ dành cho admin</h2><p>Trang này chỉ mở được khi bạn là chủ sở hữu app trên tài khoản Claude. Người học khác vẫn thấy giao diện lễ theo lịch do admin đặt.</p><a class="btn" href="#home">Về trang chủ</a></div>`; return; }
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🛠 Quản trị viên', sub: webAdm ? 'Chỉ quản trị viên nhìn thấy trang này. Thay đổi lưu lên đám mây và áp dụng ngay cho mọi người dùng website (bản chính và beta).' : 'Chỉ chủ app nhìn thấy trang này. Thay đổi được lưu lên đám mây và áp dụng cho mọi người dùng đang đăng nhập Claude.' });
+  if (!A.isAdmin) { b.innerHTML = `<div class="empty"><h2>🔒 Chỉ dành cho admin</h2><p>Trang này chỉ mở được khi bạn là chủ app trên Claude, hoặc đăng nhập website bằng Gmail quản trị (vào Tài khoản › Đăng nhập). Người học khác vẫn thấy giao diện lễ theo lịch do admin đặt.</p><a class="btn" href="#home">Về trang chủ</a></div>`; return; }
   const today = A.dayKey(), now = A.festNow(), list = FESTS.map(f => occ(f, today).filter(o => o.end >= today).sort((a, c) => a.start.localeCompare(c.start))[0]).filter(Boolean).sort((a, c) => a.start.localeCompare(c.start));
   const cloud = { ok: '🟢 Đã kết nối đám mây: lưu là áp dụng cho mọi người.', sync: '🟡 Đang kết nối đám mây…', err: '🔴 Không đọc được cấu hình trên đám mây.', off: '⚪ Chưa kết nối đám mây: thay đổi chỉ có trên máy này.' }[A.festCloud] || '';
   b.innerHTML = `<div class="panel"><p style="margin:0 0 8px">${cloud}</p>

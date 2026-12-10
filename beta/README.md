@@ -19,6 +19,8 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🗣 Bảng phát âm cho người mới: 44 âm IPA chia 6 nhóm, mỗi âm 3 từ ví dụ có giọng đọc và mẹo cho người Việt; luyện 18 cặp âm dễ nhầm (ship/sheep, three/tree, light/right…). Có ở trang Học và khu Phổ thông.
 - 🎉 Thêm 6 dịp lễ có giao diện riêng: Phục sinh, Ngày Sách 23/4, Ngày của Mẹ, Ngày của Cha, Tựu trường 5/9, Lễ Tạ ơn (tổng 19 dịp).
 - 🔧 Đóng hộp thoại khi chuyển trang hoặc bấm Esc.
+- 🛠 Quản trị viên trên website giống HanyuPro: đăng nhập website bằng Gmail quản trị là mở được trang Quản trị viên (giao diện lễ tết) và lưu cho mọi người dùng website. Trang web không chứa email: quyền nằm trong luật bảo mật Firestore.
+- 🔧 Sửa lỗi bản beta 3: bước "Trình độ hiện tại" khi đăng ký chỉ còn "Chưa biết".
 - 🧪 Kênh BETA riêng tại https://ducnguyen7999.github.io/LingoEngo/beta/: số phiên bản 4.0.0-beta.N theo bản chính thức sắp ra, hiện trên nhãn "BETA N" cạnh logo và cuối mỗi trang; dữ liệu tách riêng (lần đầu chép tiến độ bản chính để thử, không bao giờ ghi đè bản chính).
 - 📲 Làm lại trang Cài app: dùng đường dẫn website https://ducnguyen7999.github.io/LingoEngo/ (không dùng link Claude). Hướng dẫn mới cho Android (Chrome › Cài đặt ứng dụng), iPhone · iPad (Safari › Thêm vào MH chính), Windows và Mac (Chrome, Edge, Safari › Thêm vào Dock), tự mở đúng máy đang dùng; icon LE có sẵn, không cần tải ảnh hay app tạo lối tắt.
 

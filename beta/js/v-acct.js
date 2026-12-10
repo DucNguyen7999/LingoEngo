@@ -42,7 +42,7 @@ const PER = 3;
 /* 4.0.0: 10 cấp theo số thành tựu (càng lên cao càng cần nhiều) */
 const TIERS = [[0, '🌱', 'Mầm non'], [2, '🌿', 'Chồi non'], [5, '🍀', 'Lá xanh'], [9, '📗', 'Người học'], [14, '🗣', 'Người nói'], [20, '🧭', 'Nhà thám hiểm'], [27, '🚀', 'Người chinh phục'], [35, '🎓', 'Học giả'], [45, '🏅', 'Chuyên gia'], [58, '👑', 'Bậc thầy']];
 const tierOf = lv => TIERS[Math.max(0, Math.min(TIERS.length, lv) - 1)];
-A.LEVELS = TIERS;
+A.RANKS = TIERS; /* không dùng tên A.LEVELS: đó là danh sách trình độ học (v-level.js) */
 A.rankOf = (P = A.P()) => { const n = Object.keys(P.badges || {}).length, lv = TIERS.filter(t => n >= t[0]).length, t = TIERS[lv - 1], nx = TIERS[lv]; return { n, lv, emo: t[1], tier: t[2], into: nx ? n - t[0] : 1, need: nx ? nx[0] - t[0] : 1, left: nx ? nx[0] - n : 0, max: TIERS.length, top: !nx }; };
 /* giữ dạng cũ cho các chỗ đang gọi A.rank() */
 A.rank = () => { const R = A.rankOf(), t = TIERS[R.lv - 1], nx = TIERS[R.lv] || t; return { k: R.lv - 1, n: R.n, lv: R.lv, r: [t[0], R.emo, 'Cấp ' + R.lv, R.tier], next: [nx[0], nx[1], 'Cấp ' + Math.min(R.lv + 1, TIERS.length), nx[2]] }; };

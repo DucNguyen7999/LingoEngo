@@ -161,12 +161,18 @@ A.render = async function () {
   } catch (e) { }
   return r;
 };
+/* 4.0.0: đọc/ghi tài liệu dùng chung trên web (cấu hình lễ tết, kiểm tra quản trị viên). Quyền do luật bảo mật Firestore quyết định. */
+A.fireDoc = {
+  get: async (...p) => { await load(); return F.st.getDoc(F.st.doc(fs, ...p)); },
+  set: async (data, ...p) => { await load(); return F.st.setDoc(F.st.doc(fs, ...p), data); },
+  watch: async (cb, err, ...p) => { await load(); return F.st.onSnapshot(F.st.doc(fs, ...p), cb, err); }
+};
 /* đã đăng nhập từ trước → tự đồng bộ khi mở app */
 setTimeout(async () => {
   try {
     await load();
     F.au.getRedirectResult(auth).catch(() => { });
-    F.au.onAuthStateChanged(auth, u => { if (u) start(u); else if (uid) { uid = null; A.fire.user = null; setSt('off', 'Chỉ lưu trên máy này'); } });
+    F.au.onAuthStateChanged(auth, u => { if (u) start(u); else if (uid) { uid = null; A.fire.user = null; setSt('off', 'Chỉ lưu trên máy này'); } try { window.dispatchEvent(new CustomEvent('le-fire-user', { detail: !!u })); } catch (e) { } });
   } catch (e) { A.fire.state = 'err'; }
 }, 200);
 })();
