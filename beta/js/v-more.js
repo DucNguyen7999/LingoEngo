@@ -150,13 +150,13 @@ A.route('aitalk', async (view, args) => {
   const sc = SCEN.find(s => s[0] === args[0]);
   if (!sc) {
     const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🤖 Luyện nói với AI', sub: 'Chọn một tình huống. Bạn nói (hoặc gõ) bằng tiếng Anh, AI đóng vai, trả lời bằng giọng đọc và sửa câu cho bạn. Cuối buổi có chấm điểm.' });
-    b.innerHTML = `${A.aiKind() ? '' : `<div class="note">AI cần mở app trong claude.ai (đã đăng nhập) hoặc nhập API key trong <a href="#caidat">Cài đặt</a>. Khi chưa có AI, bạn vẫn luyện được với <a href="#dlg">hội thoại mẫu</a> và <a href="#sp26">Speaking 2026</a>.</div>`}
+    b.innerHTML = `${A.aiKind() ? A.aiNote() : `<div class="note">AI cần mở app trong claude.ai (đã đăng nhập) hoặc nhập API key trong <a href="#caidat">Cài đặt</a>. Khi chưa có AI, bạn vẫn luyện được với <a href="#dlg">hội thoại mẫu</a> và <a href="#sp26">Speaking 2026</a>.</div>`}
     ${(() => { const ml = A.myLevel && A.myLevel(), ord = ['Pre A1', 'A2', 'B1', 'B2', 'C1'], lvi = ml ? (ml.kid ? 0 : [1, 1, 2, 3, 4][ml.idx]) : -1, fit = s => ml && (ml.kid ? s[0] === 'kid' : s[0] !== 'kid' && Math.abs(ord.indexOf(s[5]) - lvi) <= 1); const list = ml ? [...SCEN.filter(fit), ...SCEN.filter(s => !fit(s))] : SCEN; return `${ml ? `<p class="mute">Sắp xếp theo trình độ <b>${esc(ml.label)}</b> của ${esc(A.prof().name)}. AI sẽ nói ở mức phù hợp.</p>` : ''}<div class="playgrid">${list.map(s => `<a class="pcard" href="#aitalk-${s[0]}" style="--pc:${s[0] === 'kid' ? '#f59e0b' : '#2563eb'}"><span class="pe">${s[1]}</span><b>${esc(s[2])}</b><small>Mức gợi ý: ${esc(s[5])}</small>${fit(s) ? '<i>✓ Hợp trình độ</i>' : ''}</a>`).join('')}</div>`; })()}`;
     return;
   }
   const b = A.page(view, { crumbs: [['home', 'Trang chủ'], ['aitalk', 'Luyện nói với AI']], title: `${sc[1]} ${sc[2]}`, sub: 'Bấm micro để nói, hoặc gõ câu trả lời. Mỗi lượt AI sẽ trả lời và gợi ý câu đúng hơn (nếu cần).' });
   const hist = [{ r: 'ai', t: sc[4] }];
-  b.innerHTML = `<div class="chat" id="chat"></div><div id="fb"></div>
+  b.innerHTML = `${A.aiNote()}<div class="chat" id="chat"></div><div id="fb"></div>
     <form class="chatin" id="cin"><button type="button" class="mic" id="mic" aria-label="Nói">${A.ic('mic')}</button><input id="ctx" placeholder="Nói hoặc gõ câu trả lời bằng tiếng Anh…" autocomplete="off"><button class="btn">Gửi</button></form>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="end">Kết thúc & chấm điểm</button><span class="mute" id="cst"></span></div>`;
   const chat = $('#chat', b);
@@ -174,7 +174,7 @@ A.route('aitalk', async (view, args) => {
       const raw = await A.ask(prompt); const j = JSON.parse((raw.match(/\{[\s\S]*\}/) || ['{}'])[0]);
       me.fix = j.fix || ''; me.tip = j.tip || '';
       hist.push({ r: 'ai', t: j.reply || 'Sorry, could you say that again?' }); paint(); A.addXP(3); A.say(j.reply || '');
-    } catch (e) { A.toast('AI chưa trả lời được, thử lại nhé'); }
+    } catch (e) { hist.splice(hist.indexOf(me), 1); paint(); $('#ctx', b).value = text; A.aiFail(e); }
     busy(false);
   };
   $('#cin', b).onsubmit = e => { e.preventDefault(); const v = $('#ctx', b).value; $('#ctx', b).value = ''; send(v); };
@@ -195,7 +195,7 @@ A.route('aitalk', async (view, args) => {
       $('#fb', b).innerHTML = `<div class="result" style="text-align:left"><h2 style="margin-top:0">Kết quả buổi nói · ước tính ${esc(j.level || '')}</h2><div class="kpis">${sc4.map(k => `<div><b>${esc(String(j[k] ?? '–'))}/10</b><span>${nm[k]}</span></div>`).join('')}</div>
         <h3>👍 Làm tốt</h3><ul>${(j.good || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>🎯 Cần cải thiện</h3><ul>${(j.improve || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>🗣 Cụm từ nên dùng</h3><div class="words">${(j.phrases || []).map(x => `<div class="wrow">${A.spk(x)}<div class="w" style="font-weight:600">${esc(x)}</div></div>`).join('')}</div></div>`;
       $('#fb', b).scrollIntoView({ behavior: 'smooth' });
-    } catch (e) { A.toast('Chưa chấm được, thử lại nhé'); }
+    } catch (e) { A.aiFail(e); }
     busy(false);
   };
 });

@@ -85,7 +85,7 @@ A.route('il', async (view, args) => {
     if (n < 50) return A.toast('Viết ít nhất 50 từ rồi hãy chấm');
     await A.prepAI();
     if (!A.aiKind()) { out.innerHTML = `<div class="note">Chưa có AI chấm bài trên trang này. Khi chạy web app trên hosting riêng, vào <a href="#caidat">Cài đặt</a> nhập khoá API Anthropic. Trong lúc đó bạn có thể <b>Tự chấm</b> theo tiêu chí.</div>`; return; }
-    out.innerHTML = '<div class="panel">✨ AI đang đọc bài của bạn…</div>';
+    out.innerHTML = A.aiNote() + '<div class="panel">✨ AI đang đọc bài của bạn…</div>';
     const prompt = `You are a strict, experienced IELTS examiner. Grade this IELTS Academic Writing Task ${task} response using the official public band descriptors.
 Task prompt: """${t.Q}"""${t.DATA.length ? `\nData: ${JSON.stringify(t.DATA)} (${t.UNIT})` : ''}
 Candidate response (${n} words): """${es.value.slice(0, 6000)}"""
@@ -98,7 +98,7 @@ Give at most 8 errors, most important first. Bands in 0.5 steps.${A.bandNote ? A
       const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
       P.writing[wid] = Object.assign(P.writing[wid] || {}, { text: es.value, ai: j, at: A.dayKey() }); A.save(); A.addXP(30); A.checkBadges();
       showAI(out, j);
-    } catch (e) { out.innerHTML = `<div class="note">AI chưa chấm được (${esc(e.message === 'nokey' ? 'chưa có khoá API' : e.message || e)}). Thử lại sau ít phút.</div>`; }
+    } catch (e) { out.innerHTML = `<div class="note">AI chưa chấm được: ${esc(A.aiMsg(e))}. Trong lúc đó bạn có thể <b>Tự chấm</b> theo tiêu chí.</div>`; if (e && e.code === 'need_login' && A.fireLogin) A.fireLogin(); }
   };
 }));
 function chartSVG(t) {
@@ -188,7 +188,7 @@ async function speakAnswer(out, q, btn, ti) {
       try {
         const txt = await A.ask(`You are an IELTS Speaking examiner. Question (${q[0]}): "${q[1]}". The candidate's answer was transcribed by speech recognition (punctuation and small errors may come from the transcription): "${text.slice(0, 3000)}". Speaking time ${Math.round(secs)} s. In Vietnamese, give: estimated band (Fluency & Coherence, Lexical Resource, Grammar) as a short line; 3 concrete improvements; then a better band-7 version of the answer in English (60–100 words for Part 1/3, about 200 words for Part 2). Plain text, no markdown headings.${A.bandNoteSpk ? A.bandNoteSpk() : ''}`, t => { o.innerHTML = `<div class="ai">${esc(t)}</div>`; });
         o.innerHTML = `<div class="ai">${esc(txt)}</div>`;
-      } catch (e) { o.innerHTML = `<p class="mute">AI chưa nhận xét được (${esc(e.message || e)}).</p>`; }
+      } catch (e) { o.innerHTML = `<p class="mute">AI chưa nhận xét được: ${esc(A.aiMsg(e))}.</p>`; if (e && e.code === 'need_login' && A.fireLogin) A.fireLogin(); }
     };
   } catch (e) { out.innerHTML = `<p class="mute">Không dùng được micro (${esc(e.message || e)}).</p>`; }
   btn.disabled = false;

@@ -427,8 +427,14 @@ App.prepAI = async function () {
   try { if (window.claude && window.claude.use) sampleCap = await window.claude.use('sample'); } catch (e) { sampleCap = null; }
   return sampleCap;
 };
-App.aiKind = () => sampleCap ? 'claude' : (App.S().apiKey ? 'key' : null);
+/* 4.0.0-beta.6: thứ tự nguồn AI: Claude (khi mở trong claude.ai) → khoá API Anthropic người dùng tự dán → Gemini miễn phí qua Firebase (bản website, cần đăng nhập). */
+App.aiKind = () => sampleCap ? 'claude' : (App.S().apiKey ? 'key' : (App.fire && App.fire.on && App.fire.ai ? 'gemini' : null));
+App.aiMsg = e => ({ need_login: 'Đăng nhập (Google hoặc email) để dùng AI miễn phí nhé', quota_day: `Hôm nay máy này đã dùng hết ${(App.fire && App.fire.aiDay) || 40} lượt AI miễn phí, mai quay lại nhé`, quota: 'AI miễn phí đang quá đông người dùng, thử lại sau khoảng 1 phút', off: 'AI miễn phí tạm thời chưa dùng được, thử lại sau nhé', net: 'Không kết nối được AI (mất mạng?)', nokey: 'Chưa có khoá API' })[(e && (e.code || e.message)) || ''] || ('AI chưa trả lời được' + (e && e.message ? ' (' + String(e.message).slice(0, 120) + ')' : ''));
+App.aiFail = e => { const m = App.aiMsg(e); if (e && e.code === 'need_login' && App.fireLogin) App.fireLogin(); App.toast(m); return m; };
+App.aiNote = () => App.aiKind() !== 'gemini' ? '' : `<div class="note aino">🤖 AI miễn phí do <b>Google Gemini</b> cung cấp${App.fire.user ? ` · hôm nay còn <b>${App.fire.aiLeft()}</b>/${App.fire.aiDay} lượt trên máy này` : `. Cần <a href="#" data-fire="in">đăng nhập</a> (Google hoặc email) để dùng, mỗi máy ${App.fire.aiDay} lượt/ngày`}. Đừng nhập thông tin cá nhân: ở gói miễn phí, Google có thể dùng nội dung gửi tới AI để cải thiện sản phẩm.</div>`;
+window.addEventListener('le-fire-user', () => document.querySelectorAll('.aino').forEach(el => { el.outerHTML = App.aiNote(); }));
 App.ask = async function (prompt, onText) {
+  if (!sampleCap && !App.S().apiKey && App.aiKind() === 'gemini') { const t = await App.fire.ai(prompt, { json: /ONLY with JSON/i.test(prompt) }); onText && onText(t); return t; }
   if (sampleCap) {
     const r = await sampleCap(prompt, { modelTier: 'default', onText: onText ? ({ text }) => onText(text) : undefined });
     return r.text;

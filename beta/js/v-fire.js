@@ -19,7 +19,7 @@ async function load() {
   const [app, au, st] = await Promise.all([import(CDN + 'firebase-app.js'), import(CDN + 'firebase-auth.js'), import(CDN + 'firebase-firestore.js')]);
   const fa = app.initializeApp(CFG);
   auth = au.getAuth(fa); fs = st.getFirestore(fa);
-  F = { au, st }; return F;
+  F = { au, st, app: fa }; return F;
 }
 const col = () => F.st.collection(fs, 'users', uid, PC);
 async function readRemote(pc = PC) {
@@ -174,6 +174,39 @@ A.fireDoc = {
   get: async (...p) => { await load(); return F.st.getDoc(F.st.doc(fs, ...p)); },
   set: async (data, ...p) => { await load(); return F.st.setDoc(F.st.doc(fs, ...p), data); },
   watch: async (cb, err, ...p) => { await load(); return F.st.onSnapshot(F.st.doc(fs, ...p), cb, err); }
+};
+/* 4.0.0-beta.6: AI miễn phí trên website = Google Gemini qua Firebase AI Logic (Gemini Developer API, gói Spark không cần thẻ).
+   Cần đăng nhập; mỗi máy tối đa AIDAY lượt/ngày (giới hạn chung của dự án ~500 lượt/ngày). Thử lần lượt các model flash-lite, nhớ model chạy được. */
+const AIM = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'], AIDAY = 40, AIQ = 'lingoengo.aiq', AIMK = 'lingoengo.aim';
+let AIX = null;
+const aiE = c => { const e = new Error(c); e.code = c; return e; };
+const aiQ = () => { let q = {}; try { q = JSON.parse(localStorage.getItem(AIQ) || '{}'); } catch (e) { } return q.d === A.dayKey() ? q : { d: A.dayKey(), n: 0 }; };
+A.fire.aiDay = AIDAY;
+A.fire.aiLeft = () => Math.max(0, AIDAY - aiQ().n);
+A.fire.ai = async (prompt, o = {}) => {
+  if (!A.fire.user) throw aiE('need_login');
+  const q = aiQ(); if (q.n >= AIDAY) throw aiE('quota_day');
+  try { await load(); if (!AIX) AIX = await import(CDN + 'firebase-ai.js'); } catch (e) { throw aiE('net'); }
+  const ai = AIX.getAI(F.app, { backend: new AIX.GoogleAIBackend() });
+  let saved = ''; try { saved = localStorage.getItem(AIMK) || ''; } catch (e) { }
+  const list = saved && AIM.includes(saved) ? [saved, ...AIM.filter(m => m !== saved)] : AIM;
+  let last = null;
+  for (const m of list) {
+    try {
+      const gm = AIX.getGenerativeModel(ai, { model: m, generationConfig: Object.assign({ temperature: 0.7, maxOutputTokens: o.max || 3000 }, o.json ? { responseMimeType: 'application/json' } : {}) });
+      const t = (await gm.generateContent(prompt)).response.text();
+      try { localStorage.setItem(AIMK, m); q.n++; localStorage.setItem(AIQ, JSON.stringify(q)); } catch (e) { }
+      return t;
+    } catch (e) {
+      last = e; const s = String((e && (e.message || e.code)) || e);
+      if (/404|not found|NOT_FOUND|no longer available|is not supported/i.test(s)) continue;
+      if (/429|RESOURCE_EXHAUSTED|quota/i.test(s)) throw aiE('quota');
+      if (/403|PERMISSION_DENIED|API_NOT_ACTIVATED|has not been used|SERVICE_DISABLED|api-not-enabled/i.test(s)) throw aiE('off');
+      if (/fetch|network|Failed to/i.test(s)) throw aiE('net');
+      throw e;
+    }
+  }
+  throw last || aiE('off');
 };
 /* đã đăng nhập từ trước → tự đồng bộ khi mở app */
 setTimeout(async () => {
