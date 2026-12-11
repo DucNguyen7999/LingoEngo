@@ -55,6 +55,8 @@ setTimeout(async () => { try { if (window.claude && window.claude.use) DLS = awa
 const OSK = isIOS ? 'ios' : isAnd ? 'and' : isWin ? 'win' : isMac ? 'mac' : 'win';
 const ICON = { ios: ['icons/icon-full-1024.png', 'LingoEngo-icon-1024.png'], and: ['icons/icon-android-512.png', 'LingoEngo-icon-512.png'] };
 /* 4.0.0: trang Cài app dùng đường dẫn website (GitHub Pages), không dùng link Claude artifact */
+/* bản beta có icon riêng (dải chữ BETA), chỉ có trong thư mục beta/ */
+const APPICON = window.LE_CHANNEL === 'beta' ? 'icons/beta-192.png' : 'icons/icon-192.png';
 const WEBURL = window.LE_CHANNEL ? 'https://ducnguyen7999.github.io/LingoEngo/' + window.LE_CHANNEL + '/' : 'https://ducnguyen7999.github.io/LingoEngo/';
 const ONWEB = HOSTED && /github\.io$/.test(location.hostname);
 const where = () => STANDALONE ? ['ok', '✓ Bạn đang dùng Lingo Engo dạng app trên máy này.']
@@ -73,7 +75,7 @@ A.route('caiapp', async view => {
   const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: '📲 Cài Lingo Engo lên máy', sub: 'Cài từ website, không cần kho ứng dụng. Dùng được trên Android, iPhone, iPad, Windows và Mac.' });
   const order = [OSK, ...['and', 'ios', 'win', 'mac'].filter(k => k !== OSK)], [wk, wt] = where(), msg = INS;
   b.innerHTML = `${msg ? `<div class="znote" style="margin-bottom:12px">${esc(msg)}</div>` : ''}
-    <div class="icard"><img src="icons/icon-192.png" alt="Icon Lingo Engo" width="64" height="64"><div style="min-width:0"><b>Website Lingo Engo</b><code class="instu">${WEBURL}</code>
+    <div class="icard"><img src="${APPICON}" alt="Icon Lingo Engo" width="64" height="64"><div style="min-width:0"><b>Website Lingo Engo</b><code class="instu">${WEBURL}</code>
       <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-copyurl>📋 Sao chép đường dẫn</button>${ONWEB ? '' : `<a class="btn sm ghost" href="${WEBURL}" target="_blank" rel="noopener">🌐 Mở website</a>`}${A.installState === 'pwa' || A.installState === 'pwainst' ? A.installBtn() : ''}</div></div></div>
     <p class="small instst ${wk}">${esc(wt)}</p>
     ${order.map(k => `<details class="ib"${k === OSK ? ' open' : ''}><summary>${STEPS[k][0]} ${STEPS[k][1]}${k === OSK ? ' <span class="chip ok">Máy của bạn</span>' : ''}</summary><div>${STEPS[k][2]}</div></details>`).join('')}
