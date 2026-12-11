@@ -660,7 +660,7 @@ A.route('badges', async view => {
       body = `${have ? `<span class="spg">✓ ${have} thành tựu</span>` : ''}${list.map(sugItem).join('')}`; }
     prev = need;
     const lab = k ? `${'★'.repeat(k)}<i>${'★'.repeat(3 - k)}</i>` : A.rankEmblem(R.lv + 1, 26);
-    return `<li class="sp ${done ? 'done' : cur ? 'cur' : 'next'}"><span class="spi">${k ? `<span class="rkst">${lab}</span>` : lab}</span><div class="spc"><b>${k ? `Sao ${k}` : `Lên hạng ${esc(nx[2])}`} <small>· ${need} thành tựu${cnt > 1 && !done ? ` (thêm ${cnt})` : ''}</small></b><div class="spa">${body}</div></div></li>`;
+    return `<li class="stp ${done ? 'done' : cur ? 'cur' : 'next'}"><span class="spi">${k ? `<span class="rkst">${lab}</span>` : lab}</span><div class="spc"><b>${k ? `Sao ${k}` : `Lên hạng ${esc(nx[2])}`} <small>· ${need} thành tựu${cnt > 1 && !done ? ` (thêm ${cnt})` : ''}</small></b><div class="spa">${body}</div></div></li>`;
   }).join('');
   const path = `<section class="spath"><h2 class="hubh">⭐ Lộ trình sao của hạng ${esc(R.tier)}</h2><p class="small mute">${R.lv === 1 ? `Mới bắt đầu là Tân Binh 0 sao. Mỗi thành tựu = 1 sao: 1 thành tựu ★, 2 thành tựu ★★, 3 thành tựu ★★★, thành tựu thứ 4 lên hạng Sắt.` : R.top ? 'Hạng cao nhất: 3 sao chia đều tới khi đủ bộ thành tựu.' : `Hạng ${esc(R.tier)} từ ${t0[0]} đến ${nx[0] - 1} thành tựu, chia 3 mốc sao; đủ ${nx[0]} thành tựu lên hạng ${esc(nx[2])}.`} ${kid ? 'Bé' : 'Bạn'} đang có <b>${R.n}</b> thành tựu.</p><ol class="sps">${steps}</ol></section>`;
   const ladder = `<div class="ranks">${T.map((t, i) => {

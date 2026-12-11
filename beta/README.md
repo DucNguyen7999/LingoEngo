@@ -2,7 +2,7 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.1.0 (11/12/2026, build 261211.3)
+## Có gì mới ở 4.1.0 (11/12/2026, build 261211.4)
 - 🏆 12 hạng mới theo số thành tựu, dùng chung cho người lớn và trẻ em: 🔰 Tân Binh → ⚙️ Sắt → 🥉 Đồng → 🥈 Bạc → 🥇 Vàng → 💠 Bạch Kim → ❇️ Lục Bảo → 💎 Kim Cương → ⚜️ Tinh Anh → 🔥 Cao Thủ → ⚡ Đại Cao Thủ → 👑 Huyền Thoại, chia 4 chặng Khởi đầu · Vững bước · Bứt phá · Tinh hoa. Mỗi hạng có danh hiệu riêng (ví dụ "Sắt Thép Tôi Luyện", "Kim Cương Bất Diệt", "Huyền Thoại Bất Tử").
 - 🛡 Mỗi hạng một huy hiệu vẽ riêng (chất liệu, khiên, đá quý, cánh, vòng nguyệt quế, vương miện) và hiệu ứng riêng mạnh dần theo hạng: ánh kim lướt, hào quang, tia sáng xoay, lấp lánh, hạt sáng bay, vòng quỹ đạo, lửa, sấm sét, vòng tinh tú. Xem cả 12 hạng ở trang "12 hạng & hiệu ứng" (nút ✨ trong trang Thành tựu).
 - 🔰 Huy hiệu hạng hiện ở góc ảnh đại diện (thanh trên, menu Tài khoản, trang Tài khoản và Thành tựu), như dấu ghi nhận của từng cấp.
