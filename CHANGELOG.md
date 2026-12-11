@@ -2,7 +2,7 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.0.0 (11/12/2026, build 261211.1)
+## Có gì mới ở 4.0.0 (11/12/2026, build 261211.2)
 - 🎨 Icon mới cho 4.0: bong bóng kính mờ trong suốt, có viền sáng, độ dày và bóng đổ; chữ LE rõ hơn ở cỡ nhỏ. Dùng cho logo trong app, màn hình chính iPhone, Android, máy tính và ảnh xem trước khi chia sẻ link. Trên iPhone, icon đã thêm ra màn hình chính không tự đổi: xoá icon cũ rồi thêm lại.
 - 🧹 Sắp xếp lại toàn bộ app cho gọn: menu còn 4 nhóm Hôm nay · Học · Luyện tập · Của tôi (14 mục thay vì 22), chỉ hiện khu bạn đăng ký. Không bỏ nội dung nào.
 - 🏠 Trang chủ "Hôm nay" chỉ còn 5 khối: lời chào và mục tiêu, 3 bước hôm nay (Từ mới → Ôn tập → Thử thách, nút chính tự nhảy tới bước kế tiếp), sự kiện, khu học, luyện thêm. Ngắn hơn một nửa trên điện thoại.
@@ -44,6 +44,7 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🤖 AI miễn phí cho mọi người học trên website: chấm IELTS Writing, nhận xét Speaking và Luyện nói với AI, mỗi máy 40 lượt/ngày (cần đăng nhập).
 - 🔐 Làm lại hộp Đăng nhập & đồng bộ: nút Google ở trên, thẻ Đăng nhập / Tạo tài khoản, ô Email và Mật khẩu thẳng hàng có nhãn ở trên, nút hiện mật khẩu, 1 nút chính, Quên mật khẩu gọn ở dưới.
 - 📲 Làm lại trang Cài app: dùng đường dẫn website https://ducnguyen7999.github.io/LingoEngo/ (không dùng link Claude). Hướng dẫn mới cho Android (Chrome › Cài đặt ứng dụng), iPhone · iPad (Safari › Thêm vào MH chính), Windows và Mac (Chrome, Edge, Safari › Thêm vào Dock), tự mở đúng máy đang dùng; icon LE có sẵn, không cần tải ảnh hay app tạo lối tắt.
+- 🔧 Sửa trang chủ bị lặp dòng "Trình độ…" và khối "Hôm nay của bạn" khi app vẽ lại nhiều lần lúc mở (thấy rõ khi mở trong Claude hoặc khi vừa đồng bộ).
 
 ## Có gì mới ở 3.9.2 (10/12/2026, build 261210.8)
 - 🔐 Sửa lỗi đăng nhập Google trên một số điện thoại / mạng Wi-Fi báo "Lỗi bảo mật · NET::ERR_CERT_AUTHORITY_INVALID" (trang lingo-engo.firebaseapp.com bị chặn): nút Google mới đăng nhập thẳng qua accounts.google.com, không mở trang firebaseapp.com nữa. Vẫn còn đường dự phòng "Đăng nhập Google cách khác" và đăng nhập email.
