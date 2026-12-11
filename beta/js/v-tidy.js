@@ -10,7 +10,7 @@ const A = window.App, D = window.D, { esc, $, $$ } = A;
 const ZN = { kids: ['🧸', 'Trẻ em', 'kids', 'Bé 1–12 tuổi · Cambridge Starters → Flyers · SGK lớp 1–5'], gen: ['🎓', 'Phổ thông & Đi làm', 'book', '4.400 từ A1–C1 · giao tiếp · ngữ pháp · đọc nghe'], ielts: ['🎯', 'IELTS Academic', 'target', '4 kỹ năng · đề 2026 · máy tính band'] };
 const zones = () => (A.myZones ? A.myZones() : ['kids', 'gen', 'ielts']);
 const zon = z => zones().includes(z);
-const kidLv = () => { try { const l = A.myLevel && A.myLevel(); return !!(l && l.kid); } catch (e) { return false; } };
+const kidLv = () => { try { if (A.isKid) return A.isKid(); const l = A.myLevel && A.myLevel(); return !!(l && l.kid); } catch (e) { return false; } };
 
 /* nhóm của từng trang (để tô sáng menu) */
 const LUYEN = ['luyen', 'daily', 'games', 'placement', 'missdrill', 'newwords'];
@@ -65,7 +65,7 @@ A.route('hoc', async view => {
     ${tile('lehoi', '🎉', 'Từ vựng theo dịp lễ', '19 dịp: Tết, Trung thu, Giáng sinh, Halloween… · 456 từ có câu ví dụ')}
     ${tile('online', '🌐', 'Học online', 'Kênh, trang học miễn phí chọn lọc')}
     ${tile('map', '🗺', 'Bản đồ học', 'Mọi hạng mục trên một trang')}</div>
-  ${other.length ? `<p class="mute small" style="margin-top:16px">Khu khác: ${other.map(z => `<a href="#${z}">${ZN[z][0]} ${ZN[z][1]}</a>`).join(' · ')} · <a href="#dangky">đổi khu học</a></p>` : ''}`;
+  ${other.length && !kidLv() ? `<p class="mute small" style="margin-top:16px">Khu khác: ${other.map(z => `<a href="#${z}">${ZN[z][0]} ${ZN[z][1]}</a>`).join(' · ')} · <a href="#dangky">đổi khu học</a></p>` : ''}`;
 });
 
 /* ---------- Luyện tập ---------- */
@@ -81,7 +81,7 @@ A.route('luyen', async view => {
     ${!kid ? tile('games', '⏱', 'Trò chơi từ vựng', 'Đua 60 giây · ghép cặp · nghe nhanh') : ''}
     <button class="card hcard" id="lSpin"><span class="tab"></span><div class="hrow"><span class="hic">🎡</span><div><h3>Vòng quay học tập</h3><span class="en">Không biết học gì? Quay thử!</span></div></div></button></div>
   <h2 class="hubh">Nói & kiểm tra</h2><div class="grid hubgrid">
-    ${tile('aitalk', '🤖', 'Luyện nói với AI', '11 tình huống · sửa câu · chấm điểm')}
+    ${tile('aitalk', '🤖', 'Luyện nói với AI', kid ? `${A.aiTopics ? A.aiTopics().length : 12} chủ đề cho bé · nói chuyện với bạn thú, robot…` : `${A.aiTopics ? A.aiTopics().length : 42} tình huống · sửa câu · chấm điểm`)}
     ${tile('placement', '🧭', P.place ? 'Lộ trình ' + P.place.lv : 'Kiểm tra trình độ', P.place ? 'Xem lại hoặc làm lại bài kiểm tra' : '10 phút · gợi ý lộ trình riêng')}
     ${tile('missdrill', '🎯', 'Luyện lại từ hay sai', 'Trả lời đúng thì từ rời danh sách')}</div>`;
   $('#lSpin', b).onclick = () => A.spinWheel();
@@ -126,13 +126,13 @@ const oAdd = A.addProfile;
 A.addProfile = function () { const r = oAdd.apply(this, arguments); try { A.S().multi = true; A.save(); } catch (e) { } return r; };
 
 /* ---------- thanh chuyển trong nhóm "Tiến độ & thành tích" + thống kê nội dung ---------- */
-const MET = [['progress', '📊 Tổng quan'], ['badges', '🏅 Huy hiệu'], ['rank', '🏆 Thi đua'], ['goals', '⏰ Mục tiêu & nhắc'], ['event', '🎊 Sự kiện']];
+const MET = [['progress', '📊 Tổng quan'], ['badges', '🏅 Thành tựu'], ['rank', '🏆 Thi đua'], ['goals', '⏰ Mục tiêu & nhắc'], ['event', '🎊 Sự kiện']];
 function statsTable() {
   const C = (D.core || {}).cnt; if (!C) return '';
   const R = [['🧸 Trẻ em', [['Bé 1–6 tuổi (thẻ)', C.kids], ['Thiếu nhi 7–10 (thẻ)', C.jr], ['SGK lớp 1–5 (mục)', C.sgk], ['Cambridge Starters · Movers · Flyers', C.cam + ' cấp'], ['Truyện tranh · bài hát', '4 · 6']]],
     ['🎓 Phổ thông & Đi làm', [['Từ vựng A1–C1', C.words.toLocaleString('vi') + ' từ · ' + C.topics + ' chủ đề'], ['Câu hay dùng', C.phr], ['Hội thoại', C.dlg], ['Ngữ pháp · SGK 3–12 · bài tập', `${C.gram} · ${C.moet} · ${C.exam}`], ['Đọc · điền từ · nghe · phát âm', `${C.read} · ${C.cloze} · ${C.lis} · ${C.stress}`]]],
     ['🎯 IELTS Academic', [['Reading · Listening (đề)', `${C.ir} · ${C.il}`], ['Writing Task 1 · Task 2', `${C.w1} · ${C.w2}`], ['Speaking 2026 (nhóm · Part 1)', `${C.sp26} · ${C.p1}`], ['Speaking theo chủ đề · collocation', `${C.spk} · ${C.colo}`]]],
-    ['🧰 Chung', [['Tra cứu', C.search.toLocaleString('vi') + ' mục'], ['Luyện nói với AI', '11 tình huống'], ['Huy hiệu', (A.BADGES || []).length]]]];
+    ['🧰 Chung', [['Tra cứu', C.search.toLocaleString('vi') + ' mục'], ['Luyện nói với AI', A.AISCEN ? `${A.AISCEN.length} tình huống (${A.AISCEN.filter(s => s[6] === 'kid').length} cho trẻ em)` : '42 tình huống'], ['Thành tựu', A.achSets ? `${A.achSets().adult.length} người lớn · ${A.achSets().kid.length} trẻ em` : (A.BADGES || []).length], ['Cấp bậc', A.RANKS_ADULT ? `${A.RANKS_ADULT.length} cấp người lớn · ${A.RANKS_KID.length} cấp trẻ em` : '10 cấp']]]];
   return `<div class="scroll"><table class="stack stat"><tbody>${R.map(([g, L]) => `<tr class="sg"><th colspan="2">${g}</th></tr>${L.map(([t, n]) => `<tr><td>${esc(t)}</td><td class="num">${esc(String(n))}</td></tr>`).join('')}`).join('')}</tbody></table></div>`;
 }
 A.statsTable = statsTable;

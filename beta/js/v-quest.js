@@ -27,7 +27,12 @@ const SPECIAL = [ // theo thứ trong tuần (0 = CN)
   ['les', '📚', 'Hoàn thành 2 bài học / bài tập mới', 2, '#map', null],
   ['fun', '🎵', 'Đọc 1 truyện, hát 1 bài hoặc chơi 2 lượt', 2, '#kplay', ['kstory', 'ksong', 'game', 'kplay']]];
 const quests = (k = today()) => {
-  const P = A.P(), c = (A.P().cd || {})[k] || {}, d = new Date(k + 'T12:00:00'), lk = A.myLevel && A.myLevel(), sp0 = SPECIAL[d.getDay()], sp = lk && lk.kid && sp0[0] === 'srs' ? ['kp', '🎪', 'Chơi 3 lượt Bé vui chơi hoặc trò chơi', 3, '#kplay', ['kplay', 'game']] : sp0;
+  const P = A.P(), c = (A.P().cd || {})[k] || {}, d = new Date(k + 'T12:00:00'), lk = A.myLevel && A.myLevel(), kid = A.isKid ? A.isKid() : !!(lk && lk.kid), sp0 = SPECIAL[d.getDay()];
+  /* 4.0.0-beta.11: hồ sơ trẻ em: nhiệm vụ chỉ dẫn tới khu Trẻ em */
+  const sp = !kid ? sp0 : sp0[0] === 'srs' ? ['kp', '🎪', 'Chơi 3 lượt Bé vui chơi hoặc trò chơi', 3, '#kplay', ['kplay', 'game', 'kpuzzle']]
+    : sp0[0] === 'game' ? ['game', '🎮', 'Chơi 3 lượt trò chơi của bé', 3, '#kplay', ['game', 'kplay', 'kpuzzle']]
+    : sp0[0] === 'spk' ? ['spk', '🗣', 'Luyện nói 1 lần (nói với bạn AI hoặc ghi âm nói theo)', 1, '#aitalk', ['speak', 'aitalk', 'krec']]
+    : sp0[0] === 'les' ? ['les', '📚', 'Hoàn thành 2 bài học / trò chơi mới', 2, '#kids', null] : sp0;
   const spv = sp[5] ? sp[5].reduce((n, x) => n + (c[x] || 0), 0) : (k === today() ? Math.max(0, Object.keys(P.done).length - (c.d0 ?? Object.keys(P.done).length)) : (c.les || 0));
   return [['daily', '⚡', 'Hoàn thành Thử thách hôm nay', 1, '#daily', P.done['daily:' + k] ? 1 : 0],
     ['xp', '⭐', `Đạt mục tiêu ${A.S().goal} XP trong ngày`, A.S().goal, '#review', P.days[k] || 0],

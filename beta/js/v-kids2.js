@@ -169,7 +169,7 @@ const weekOf = P => {
   const mins = P.mins || {}, xp = P.days || {};
   return { days, mins: days.map(k => Math.round(mins[k] || 0)), xp: days.map(k => xp[k] || 0), act: days.filter(k => (xp[k] || 0) > 0).length,
     tMin: Math.round(days.reduce((n, k) => n + (mins[k] || 0), 0)), tXP: days.reduce((n, k) => n + (xp[k] || 0), 0),
-    known: Object.keys(P.known || {}).filter(k => k.startsWith('k:')).length, badges: Object.keys(P.badges || {}).length,
+    known: Object.keys(P.known || {}).filter(k => k.startsWith('k:')).length, badges: A.rankOf ? A.rankOf(P).n : Object.keys(P.badges || {}).length,
     miss: Object.entries(P.miss || {}).sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([w, m]) => [w, m.vn || '']),
     trace: Object.keys(P.trace || {}).length, rec: (P.cnt || {}).krec || 0, games: ((P.cnt || {}).kplay || 0) + ((P.cnt || {}).game || 0) };
 };

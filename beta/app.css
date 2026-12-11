@@ -990,3 +990,35 @@ a.srgo:hover{background:light-dark(#dbeafe,color-mix(in srgb,#3b82f6 32%,transpa
 @media(max-width:520px){.bkb{height:32px}}
 .cc.h3 small{color:#fff;opacity:.95}.cc.pf.h3 small{color:#fff}
 .prq .qx{align-self:start}
+/* 4.0.0-beta.11: hồ sơ trẻ em chỉ có khu Trẻ em */
+.zkid{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;border:2px solid #fcd34d;background:light-dark(#fffbeb,color-mix(in srgb,#fffbeb 12%,#1d2129))}
+.zkid .ze{font-size:28px;line-height:1}.zkid b{display:block}.zkid small{display:block;color:var(--mute,#64748b);font-size:12.5px;margin-top:2px}
+.kgate{max-width:560px;margin:10px auto;text-align:center;padding:26px 20px;border-radius:24px;background:light-dark(linear-gradient(160deg,#fff7ed,#fef3c7 55%,#ecfeff),linear-gradient(160deg,#241a10,#231d0b 55%,#0b1f24));border:2px solid light-dark(#fde68a,#5b4a1a)}
+.kgate .kg-art{font-size:72px;line-height:1;animation:kgbob 2.4s ease-in-out infinite}
+.kgate h2{margin:12px 0 6px;font-size:22px}.kgate p{margin:6px 0}.kgate .kg-go{justify-content:center;gap:10px;margin:16px 0 12px}
+.kgate .kg-pa{font-size:12.5px}
+@keyframes kgbob{50%{transform:translateY(-8px) rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.kgate .kg-art{animation:none}}
+.linkb{background:none;border:0;padding:0;font:inherit;color:var(--z,#2563eb);text-decoration:underline;cursor:pointer}
+/* 4.0.0-beta.11: Luyện nói với AI chia nhóm */
+.aigh{border-left:5px solid var(--pc);padding-left:10px}
+.aigd{margin:-4px 0 10px}
+details.aigk{margin-top:22px}details.aigk .playgrid{margin-top:6px}
+/* 4.0.0-beta.11: hai bộ thành tựu + thang cấp riêng */
+.amode{display:flex;gap:12px;align-items:center;padding:12px 14px;margin:0 0 14px;border-radius:16px;background:light-dark(#eff6ff,color-mix(in srgb,#eff6ff 12%,#1d2129));border:1px solid light-dark(#bfdbfe,#1e3a8a)}
+.amode.kid{background:light-dark(#fffbeb,color-mix(in srgb,#fffbeb 12%,#1d2129));border-color:light-dark(#fcd34d,#713f12)}
+.amode>span{font-size:30px;line-height:1}.amode b{display:block}.amode small{color:var(--mute,#64748b)}
+.rt em{display:block;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute,#64748b);margin-bottom:2px}
+.rladder.kid .rt.cur{outline-color:#f59e0b}
+/* khung theo cấp mới: bé (Kẹo ngọt, Kỳ lân) · người lớn (Kim cương, Huyền thoại) */
+.avt.f-candy,.avt.f-unicorn,.avt.f-diamond,.avt.f-legend{border:calc(var(--s)*.08 + 1px) solid transparent}
+.avt.f-candy{background:linear-gradient(var(--av),var(--av)) padding-box,repeating-conic-gradient(#f9a8d4 0 30deg,#fde68a 30deg 60deg,#86efac 60deg 90deg,#93c5fd 90deg 120deg) border-box}
+.avt.f-unicorn{background:linear-gradient(var(--av),var(--av)) padding-box,conic-gradient(#f0abfc,#a5b4fc,#99f6e4,#fde68a,#fbcfe8,#f0abfc) border-box;box-shadow:0 0 calc(var(--s)*.15) rgb(240 171 252/.55)}
+.avt.f-diamond{background:linear-gradient(var(--av),var(--av)) padding-box,conic-gradient(#e0f2fe,#7dd3fc,#fff,#a5b4fc,#e0f2fe,#38bdf8,#fff,#e0f2fe) border-box;box-shadow:0 0 calc(var(--s)*.15) rgb(56 189 248/.5)}
+.avt.f-legend{background:linear-gradient(var(--av),var(--av)) padding-box,conic-gradient(#7c3aed,#f59e0b,#fde68a,#7c3aed,#db2777,#f59e0b,#7c3aed) border-box;box-shadow:0 0 calc(var(--s)*.2) rgb(124 58 237/.5)}
+.avt.f-candy::after,.avt.f-unicorn::after,.avt.f-diamond::after,.avt.f-legend::after{position:absolute;font-size:calc(var(--s)*.34);line-height:1;right:-10%;top:-10%}
+.avt.f-candy::after{content:'🍭'}.avt.f-unicorn::after{content:'🦄'}.avt.f-diamond::after{content:'💎'}
+.avt.f-legend::after{content:'🌟';right:auto;left:50%;top:-30%;transform:translateX(-50%)}
+@media (min-width:900px){.rladder.kid{grid-template-columns:repeat(5,1fr)}.rladder.ad{grid-template-columns:repeat(6,1fr)}}
+.zkid .ze,.amode>span,.znote>span{flex:none;width:1.3em;text-align:center}
+.zkid>div,.amode>div{flex:1;min-width:0}
