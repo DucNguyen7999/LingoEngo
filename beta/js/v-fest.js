@@ -180,7 +180,9 @@ function fxFor(name) {
 const fx = (() => {
   let cv, ctx, raf = 0, parts = [], kind = '', lvl = '', W = 0, H = 0, last = 0, boomT = 0, endAt = 0;
   const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const size = () => { const r = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0); };
+  /* 4.0.0-beta.16: lớp hiệu ứng bắt đầu ngay dưới thanh trên. Trên iPhone (iOS 26 trở lên, app thêm ra màn hình chính) hệ thống lấy
+     phần tử cố định ở mép trên để tô vùng giờ/pin; gặp lớp trong suốt phủ cả màn hình thì nó làm mờ ~105pt trên cùng, mờ luôn thanh trên. */
+  const size = () => { const r = window.devicePixelRatio || 1, tb = document.querySelector('.top'), t = tb ? Math.max(0, Math.round(tb.getBoundingClientRect().bottom)) : 0; if (cv.style.getPropertyValue('--fxt') !== t + 'px') cv.style.setProperty('--fxt', t + 'px'); const w = cv.clientWidth || innerWidth, h = cv.clientHeight || Math.max(0, innerHeight - t); if (w === W && h === H && cv.width === Math.floor(w * r)) return; W = w; H = h; cv.width = Math.floor(W * r); cv.height = Math.floor(H * r); ctx.setTransform(r, 0, 0, r, 0, 0); };
   const N = () => ({ low: 12, normal: 24, high: 40 }[lvl] || 24) * (innerWidth < 600 ? 0.45 : 1);
   const rising = () => kind === 'balloons' || kind === 'lanterns';
   const spawn = (init) => { const g = FX[kind] || FX.snow, up = rising(); return { x: Math.random() * W, y: init ? Math.random() * H : (up ? H + 30 : -30), s: (innerWidth < 600 ? 11 : 14) + Math.random() * (kind === 'snow' ? 8 : 14), v: (up ? -1 : 1) * (0.35 + Math.random() * 0.9), w: Math.random() * 6.28, ws: 0.01 + Math.random() * 0.02, r: Math.random() * 6.28, rs: (Math.random() - 0.5) * 0.02, g: g[Math.floor(Math.random() * g.length)], a: 0.45 + Math.random() * 0.4 }; };
@@ -203,9 +205,9 @@ const fx = (() => {
   };
   function start(k, l) {
     if (reduce()) return stop();
-    if (k === kind && l === lvl && raf) return;
+    if (k === kind && l === lvl && raf) { if (cv) size(); return; }
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'festfx'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); ctx = cv.getContext('2d'); addEventListener('resize', () => cv && size()); }
-    kind = k; lvl = l; parts = []; last = 0; boomT = 10; endAt = 0; size(); cv.hidden = false;
+    kind = k; lvl = l; parts = []; last = 0; boomT = 10; endAt = 0; cv.hidden = false; size();
     if (!raf) raf = requestAnimationFrame(tick);
     /* pháo hoa chỉ bắn ~20 giây mỗi lần mở trang để đỡ rối mắt */
     if (k === 'fireworks') endAt = performance.now() + 20000;

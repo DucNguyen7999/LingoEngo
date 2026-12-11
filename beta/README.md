@@ -13,6 +13,7 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🎨 Giao diện mới hiện đại, gọn: nền dịu, thanh trên trong suốt mờ, thẻ bo tròn có bóng nhẹ, menu bên sạch hơn, nút giọng đọc chuyển hẳn vào Cài đặt, bỏ chồng thẻ trang trí ở trang chủ.
 - 👤 Bấm ảnh đại diện góc trên mở menu Tài khoản (như HanyuPro): Tài khoản (ảnh đại diện, khung, đăng nhập & đồng bộ, sao lưu, người học trên máy), Hồ sơ & trình độ, Thành tựu & cấp bậc, Đổi / thêm người học. Quản trị viên thấy thêm mục "Quản trị viên" ở đây (không còn ở cuối trang và menu bên). Cài đặt chỉ còn các tuỳ chọn.
 - 🔧 Trang Hồ sơ & trình độ gọn trên điện thoại: ảnh và ô tên cùng một hàng, nút "Đổi / thêm người học" ở hàng riêng (không còn đè lên ô tên); ô tick "Thêm từ chuyên ngành" nằm cùng hàng với chữ; tick hoặc chọn trình độ không còn nhảy lên đầu trang. Khối Khu học và Mục tiêu band IELTS gọn hơn.
+- 🔧 Sửa thanh trên cùng bị mờ trên iPhone (app thêm ra màn hình chính, iOS 26 trở lên) ở trang có hiệu ứng lễ như tuyết rơi: lớp hiệu ứng giờ chạy bên dưới thanh trên, nên iPhone không còn phủ lớp làm mờ lên logo, ô tra cứu, chuỗi ngày và ảnh đại diện. Bỏ vệt sáng chạy qua thanh trên.
 - 🦊 Ảnh đại diện: 36 hình, 12 màu, khung ảnh mở theo cấp và màu nền app; lưu riêng cho từng người học.
 - 🏅 Thêm thành tựu và cấp bậc theo thành tựu cho từng người học (cấp càng cao càng cần nhiều thành tựu). Khung ảnh đại diện đặc biệt mở theo cấp.
 - 🌐 Chuyển tiến độ từ Claude sang website (và ngược lại) bằng 1 nút: mở website kèm mã tiến độ, website hỏi xác nhận rồi nạp; đăng nhập trên website là đồng bộ mọi máy.
