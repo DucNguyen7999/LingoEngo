@@ -163,6 +163,8 @@ const evList = () => { const td = today(), y = new Date().getFullYear(), out = [
   EVENTS.forEach(([k, ic, n, sub, fn, ws]) => [y, y + 1].forEach(yy => fn(yy).forEach(([a, b]) => { const year = +a.slice(0, 4); out.push({ k, ic, n, sub, a, b, id: `ev_${k}_${year}`, year, words: ws.split(';').map(x => x.split('|')), on: td >= a && td <= b, future: td < a }); })));
   const seen = new Set(); return out.filter(e => !seen.has(e.id) && seen.add(e.id)).sort((p, q) => p.a.localeCompare(q.a)); };
 A.activeEvents = () => evList().filter(e => e.on);
+/* 4.1.0-beta.4: lần diễn ra kế tiếp của một sự kiện theo mùa (trang hoạt động sự kiện, v-event.js) */
+A.eventNext = k => evList().find(e => e.k === k && (e.on || e.future)) || null;
 /* 4.0.0-beta.10: từ của sự kiện cho băng chào lễ */
 A.eventWords = k => { const e = EVENTS.find(x => x[0] === k); return e ? e[5].split(';').map(x => x.split('|')) : []; };
 const evState = id => { const P = A.P(); P.ev = P.ev || {}; return P.ev[id] = P.ev[id] || { quiz: 0, days: [] }; };
@@ -179,7 +181,7 @@ A.route('event', async (view, args) => {
     const on = all.filter(x => x.on), next = all.filter(x => x.future).slice(0, 6), got = Object.keys(P.evb || {});
     b.innerHTML = `${on.length ? `<div class="sec"><h2>Đang diễn ra</h2></div>${A.eventBanner()}` : '<p class="mute">Hiện chưa có sự kiện nào.</p>'}
       <div class="sec"><h2>Sắp tới</h2></div><div class="grid sm">${next.map(x => `<a class="card" href="#event-${x.k}"><span class="tab"></span><h3>${x.ic} ${esc(x.n)}</h3><span class="en">${dm(x.a)}/${x.a.slice(0, 4)} – ${dm(x.b)}/${x.b.slice(0, 4)} · ${esc(x.sub)}</span></a>`).join('')}</div>
-      <div class="sec"><h2>Huy hiệu sự kiện của bạn</h2></div>${got.length ? `<div class="evbadges">${got.map(id => { const [, k, y] = id.split('_'), E = EVENTS.find(z => z[0] === k); return `<div class="evbg"><span>${E ? E[1] : '🏅'}</span><b>${esc(E ? E[2] : k)}</b><small>${y}</small></div>`; }).join('')}</div>` : '<p class="mute">Chưa có huy hiệu sự kiện nào.</p>'}`;
+      <div class="sec"><h2>Huy hiệu sự kiện của bạn</h2></div>${got.length ? `<div class="evbadges">${got.map(id => { const [, k, y] = id.split('_'), E = EVENTS.find(z => z[0] === k), F = A.evBadgeInfo ? A.evBadgeInfo(id) : null; return `<div class="evbg"><span>${F ? F.ic : E ? E[1] : '🏅'}</span><b>${esc(F ? F.n : E ? E[2] : k)}</b><small>${y}</small></div>`; }).join('')}</div>` : '<p class="mute">Chưa có huy hiệu sự kiện nào.</p>'}`;
     return;
   }
   evCheck(e);
@@ -236,7 +238,7 @@ A.route('badges', async view => {
   const card = ([id, name, desc], i) => `<div class="badge${P.badges[id] ? '' : ' off'}"><svg viewBox="0 0 64 64"><path d="M20 4h24l-6 18H26z" fill="${col[(i + 2) % 6]}"/><circle cx="32" cy="38" r="20" fill="${col[i % 6]}"/><circle cx="32" cy="38" r="14" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/><path d="M32 28l3 6.5 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1z" fill="#fff"/></svg><b>${esc(name)}</b><span>${esc(desc)}</span></div>`;
   b.innerHTML = `<div class="ranks">${RANKS.map((r, i) => `<div class="rk${i < R.k ? ' ok' : i === R.k ? ' cur' : ''}"><b>${r[1]}</b><span>${r[2]}</span><small>${r[3]} · ${r[0]}+</small></div>`).join('')}</div>
     <div class="sec"><h2>🎯 Nhiệm vụ đặc biệt</h2></div><div class="badges">${A.BADGES.filter(x => mids.has(x[0])).map(card).join('')}</div>
-    <div class="sec"><h2>🎊 Huy hiệu sự kiện</h2><a class="chip" href="#event">Xem sự kiện</a></div>${Object.keys(P.evb || {}).length ? `<div class="evbadges">${Object.keys(P.evb).map(id => { const [, k, y] = id.split('_'), E = EVENTS.find(z => z[0] === k); return `<div class="evbg"><span>${E ? E[1] : '🏅'}</span><b>${esc(E ? E[2] : k)}</b><small>${y}</small></div>`; }).join('')}</div>` : `<p class="mute">Chưa có. ${A.activeEvents().length ? `Đang có sự kiện <a href="#event-${A.activeEvents()[0].k}">${esc(A.activeEvents()[0].n)}</a>.` : ''}</p>`}
+    <div class="sec"><h2>🎊 Huy hiệu sự kiện</h2><a class="chip" href="#event">Xem sự kiện</a></div>${Object.keys(P.evb || {}).length ? `<div class="evbadges">${Object.keys(P.evb).map(id => { const [, k, y] = id.split('_'), E = EVENTS.find(z => z[0] === k), F = A.evBadgeInfo ? A.evBadgeInfo(id) : null; return `<div class="evbg"><span>${F ? F.ic : E ? E[1] : '🏅'}</span><b>${esc(F ? F.n : E ? E[2] : k)}</b><small>${y}</small></div>`; }).join('')}</div>` : `<p class="mute">Chưa có. ${A.activeEvents().length ? `Đang có sự kiện <a href="#event-${A.activeEvents()[0].k}">${esc(A.activeEvents()[0].n)}</a>.` : ''}</p>`}
     <div class="sec"><h2>🏆 Huy hiệu học tập</h2></div><div class="badges">${A.BADGES.filter(x => !mids.has(x[0])).map(card).join('')}</div>`;
 });
 

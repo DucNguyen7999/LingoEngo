@@ -64,7 +64,7 @@ function festPage(view, k) {
       $('.dopts', z).onclick = e => {
         const x = e.target.closest('[data-j]'); if (!x || z._lk) return; z._lk = 1;
         const r = +x.dataset.j === i; x.classList.add(r ? 'ok' : 'bad');
-        if (r) { ok++; if (learn(i)) fresh.push(i); } else { A.miss && A.miss(w[0], w[1], 'lehoi'); $$(`.dopts [data-j="${i}"]`, z).forEach(y => y.classList.add('ok')); }
+        if (r) { ok++; if (learn(i)) fresh.push(i); A.evHit && A.evHit(k, i); } else { A.miss && A.miss(w[0], w[1], 'lehoi'); $$(`.dopts [data-j="${i}"]`, z).forEach(y => y.classList.add('ok')); }
         A.say(w[0]); setTimeout(() => { z._lk = 0; qi++; next(); }, r ? 700 : 1500);
       };
     };

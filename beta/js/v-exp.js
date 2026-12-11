@@ -94,15 +94,16 @@ A.route('nhiemvu', async view => {
   A.checkBadges();
   const P = A.P(), X = A.expOf(P), R = A.rankOf ? A.rankOf(P) : null, kid = isKid(P), W = weekList(P);
   const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: '🎯 Nhiệm vụ & EXP', sub: `EXP dùng để lên sao và lên hạng, cùng với thành tựu. ${kid ? 'Bé' : 'Bạn'} kiếm EXP bằng cách học thật và làm nhiệm vụ.` });
-  const top = `<section class="nvexp${R ? ' rkm-' + R.mat : ''}"><div class="nvx1"><small>Tổng EXP</small><b>${X.total.toLocaleString('vi')}</b><small>${fmtMin(X.time)} học thật · ${X.mis.toLocaleString('vi')} EXP nhiệm vụ</small></div>
-    <div class="nvx2"><span>⏱ Hôm nay học thật <b>${fmtMin(X.todayMin)}</b> <em>+${Math.floor(X.todayMin + 1e-6)} EXP</em></span><span>🎯 Nhiệm vụ hôm nay <em>+${X.todayMis} EXP</em></span><span>📅 Tuần này <em>+${X.week.toLocaleString('vi')} EXP</em></span></div>
+  const top = `<section class="nvexp${R ? ' rkm-' + R.mat : ''}"><div class="nvx1"><small>Tổng EXP</small><b>${X.total.toLocaleString('vi')}</b><small>${fmtMin(X.time)} đã học = ${X.time.toLocaleString('vi')} EXP · nhiệm vụ = ${X.mis.toLocaleString('vi')} EXP</small></div>
+    <div class="nvx2"><span>⏱ Hôm nay đã học <b>${fmtMin(X.todayMin)}</b> <em>+${Math.floor(X.todayMin + 1e-6)} EXP</em></span><span>🎯 Nhiệm vụ hôm nay <em>+${X.todayMis} EXP</em></span><span>📅 Tuần này <em>+${X.week.toLocaleString('vi')} EXP</em></span></div>
     ${R ? `<div class="nvx3"><a href="#badges" class="nvrk">${A.rankChip(R)}</a>${A.rankBars(R)}<small>${A.rankNext(R)}</small></div>` : ''}</section>`;
   const how = `<details class="ib nvhow"><summary>Cách tính EXP</summary><ul>
     <li>⏱ <b>Học thật: 1 phút = 1 EXP.</b> Chỉ tính khi ${kid ? 'bé' : 'bạn'} đang ở bài học, app đang mở trước mặt và có thao tác (chạm, gõ, cuộn) trong 1 phút gần nhất, hoặc app đang đọc cho ${kid ? 'bé' : 'bạn'} nghe. Để treo app, ẩn app, chuyển sang app khác, đứng ở trang chủ, menu hay cài đặt: không tính. Tối đa 6 giờ mỗi ngày.</li>
     <li>🎯 <b>Nhiệm vụ hôm nay:</b> +${EXP.q} EXP mỗi nhiệm vụ, xong cả 3 thưởng thêm +${EXP.pf} EXP (cùng +20 XP ngày hoàn hảo).</li>
     <li>📅 <b>Nhiệm vụ tuần:</b> +${EXP.w} EXP mỗi nhiệm vụ, xong cả 3 thưởng thêm +${EXP.wall} EXP. Làm mới mỗi thứ Hai.</li>
+    <li>🎉 <b>Nhiệm vụ sự kiện</b> (khi có dịp lễ hoặc sự kiện theo mùa): +${A.EV_RULE ? A.EV_RULE.m : 25} EXP mỗi nhiệm vụ, xong cả 4 thêm +${A.EV_RULE ? A.EV_RULE.all : 50} EXP và huy hiệu giới hạn.</li>
     <li>⭐ <b>EXP khác XP.</b> XP là điểm bài tập (mục tiêu ngày, chuỗi ngày). EXP là kinh nghiệm để lên sao, lên hạng: mỗi sao cần đủ cả thành tựu và EXP.</li>
     <li>🧾 Nhiệm vụ ${kid ? 'bé' : 'bạn'} đã xong trước bản này được tính bù EXP một lần.</li></ul></details>`;
-  b.innerHTML = `${top}${A.questCard ? A.questCard() : ''}${weekCard(W)}${histCard(P, X)}${how}`;
+  b.innerHTML = `${top}${A.questCard ? A.questCard() : ''}${weekCard(W)}${A.evMissionsCard ? A.evMissionsCard() : ''}${histCard(P, X)}${how}`;
 });
 })();

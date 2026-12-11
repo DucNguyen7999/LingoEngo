@@ -219,34 +219,56 @@ A.festFx = fx;
 /* 4.0.0-beta.10: xem thử một theme (kiểm thử, quản trị): A.festPreview('xmas'); A.festPreview(null) để thôi */
 A.festPreview = k => { const f = FESTS.find(x => x[0] === k); const t = A.dayKey(); preview = f ? { f, start: t, end: t, day: t, y: +t.slice(0, 4) } : null; apply(); if ((A.current || {}).name === 'home') A.render(); };
 
-/* ---------- trang chủ: lời chúc + nhắc admin ---------- */
-const FBX = 'lingoengo.fbx';
-function festBanner(o) {
-  const k = o.f[0], c = fcfg(k), st = styOf(k), ev = o.f[8] || '';
+/* ---------- trang chủ: thẻ sự kiện + nhắc admin ----------
+   4.1.0-beta.4: người dùng yêu cầu sự kiện KHÔNG tắt được, chỉ thu gọn: bỏ nút ✕, thay bằng nút thu gọn / mở (nhớ theo từng dịp trên máy).
+   Thẻ có đếm ngược, hàng hoạt động (quà hôm nay, trang trí, lật thẻ, xếp chữ, thiệp) và tiến độ nhiệm vụ sự kiện (v-event.js).
+   Khi không có dịp lễ nào đang hiện mà có sự kiện theo mùa (v-quest.js) đang diễn ra, thẻ dùng màu của dịp đó. */
+const FBX = 'lingoengo.fbx', FBC = 'lingoengo.fbc';
+const colMap = () => { try { return JSON.parse(localStorage.getItem(FBC) || '{}') || {}; } catch (e) { return {}; } };
+const colGet = id => !!colMap()[id];
+const colSet = (id, on) => { try { const m = colMap(); if (on) m[id] = 1; else delete m[id]; const ks = Object.keys(m); if (ks.length > 24) ks.slice(0, ks.length - 24).forEach(x => delete m[x]); localStorage.setItem(FBC, JSON.stringify(m)); } catch (e) { } };
+/* bản cũ có nút ✕ ẩn lời chào (lưu "dịp-năm"): chuyển thành thu gọn */
+try { const old = localStorage.getItem(FBX); if (old) { colSet(old.replace('-', '_'), true); localStorage.setItem(FBX, ''); } } catch (e) { }
+const CHEV = d => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function festBanner(o, c, themed) {
+  const k = o.f[0], fc = fcfg(k), L = A.evLook ? A.evLook(k) : null, st = styOf(k), ev = o.f[8] || '', nm = o.f[2];
+  const hi = L ? L.hi : st[3], fxk = L ? L.fx : st[1], deco = st[4] || '';
+  const id = c ? c.id : k, mini = colGet(id), bits = c && A.evCardBits ? A.evCardBits(c) : { cd: '', acts: '', pill: '', prog: '' };
+  const inl = !themed && L ? ` style="${L.vars}"` : '';
+  if (mini) return `<section class="fban fmini fb-${esc(k)}" data-k="${esc(k)}" data-id="${esc(id)}"${inl} aria-label="${esc(nm)}">
+    <button class="fminib" type="button" aria-expanded="false" aria-label="Mở thẻ sự kiện ${esc(nm)}"><span class="fme" aria-hidden="true">${o.f[1]}</span><span class="fmt"><small>${esc(nm)}</small><b class="fhi" lang="en">${esc(hi)}</b></span>${bits.pill}<span class="fcoli" aria-hidden="true">${CHEV(1)}</span></button></section>`;
   let ws = A.festWordsToday ? A.festWordsToday(k, 6) : [];
-  if (!ws.length) ws = (FW[k] ? FW[k].split(';').map(x => x.split('|')) : (ev && A.eventWords ? A.eventWords(ev) : [])).slice(0, 5);
-  const hi = st[3], fxk = st[1], deco = st[4] || '';
-  let li = 0; const letters = fxk === 'wave' ? hi.split(' ').map(w => `<span class="fwrd">${[...w].map(ch => `<span style="--i:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ') : esc(hi);
+  if (!ws.length) ws = (FW[k] ? FW[k].split(';').map(x => x.split('|')) : (A.eventWords ? A.eventWords(ev || k) : [])).slice(0, 5);
+  let li = 0; const letters = fxk === 'wave' && themed ? hi.split(' ').map(w => `<span class="fwrd">${[...w].map(ch => `<span style="--i:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ') : esc(hi);
   const tw = Array.from({ length: 12 }, (_, i) => `<i class="tk" style="left:${(i * 37 + 5) % 96}%;top:${(i * 53 + 7) % 88}%;animation-delay:${((i * 0.43) % 3).toFixed(2)}s"></i>`).join('');
   const fw = deco.includes('fireworks') ? [[16, 24, '#ffd43b', 0], [70, 18, '#ff8787', 1.1], [44, 12, '#74c0fc', 2.2], [86, 52, '#ffd43b', 3], [28, 60, '#ffa8a8', 1.7]].map(([x, y, col, d]) => `<i class="fw" style="left:${x}%;top:${y}%;--c:${col};animation-delay:${d}s"></i>`).join('') : '';
   const gar = deco.includes('garland') ? `<div class="garl" aria-hidden="true">${Array.from({ length: 30 }, (_, i) => `<i style="--c:${['#ff6b6b', '#ffd43b', '#69db7c', '#74c0fc', '#f783ac'][i % 5]};animation-delay:${((i % 4) * 0.35).toFixed(2)}s"></i>`).join('')}</div>` : '';
   const art = deco.includes('moon') ? `<span class="fmoon"></span><span class="fbig">${o.f[1]}</span>` : `<span class="fbig${fxk === 'beat' ? ' beat' : ''}">${o.f[1]}</span>`;
-  return `<section class="fban fb-${esc(k)}" data-k="${esc(k)}" aria-label="${esc(o.f[2])}">${gar}<div class="ffx" aria-hidden="true">${tw}${fw}</div>
-    <div class="ftx"><small class="flab">${o.f[1]} ${esc(o.f[2])}</small><b class="fhi" lang="en">${letters}</b><p>${esc(c.msg || o.f[7])}</p>
+  const hasW = !!FESTS.find(f => f[0] === k);
+  return `<section class="fban fb-${esc(k)}" data-k="${esc(k)}" data-id="${esc(id)}"${inl} aria-label="${esc(nm)}">${gar}<div class="ffx" aria-hidden="true">${tw}${fw}</div>
+    <div class="ftx"><small class="flab">${o.f[1]} ${esc(nm)}</small><b class="fhi" lang="en">${letters}</b><p>${esc(fc.msg || o.f[7])}</p>${bits.cd}
     ${ws.length ? `<div class="fws">${ws.map(w => `<button class="fwd" data-say="${esc(w[0])}" title="Bấm để nghe"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join('')}</div>` : ''}
-    <a class="btn fgo" href="#lehoi-${esc(k)}">Học 24 từ vựng dịp này →</a></div>
-    <div class="fart" aria-hidden="true">${art}</div><button class="fsx" type="button" aria-label="Ẩn lời chào dịp này">✕</button></section>`;
+    ${bits.acts}${bits.prog}
+    <div class="fbtns"><a class="btn fgo" href="#sukien-${esc(k)}">🎉 Vào sự kiện →</a>${hasW ? `<a class="fsub" href="#lehoi-${esc(k)}">📚 Từ vựng dịp này</a>` : ''}</div></div>
+    <div class="fart" aria-hidden="true">${art}</div><button class="fcol" type="button" aria-expanded="true" aria-label="Thu gọn thẻ sự kiện ${esc(nm)}" title="Thu gọn">${CHEV(0)}</button></section>`;
+}
+/* gắn nút: thu gọn / mở (chỉ đổi thẻ, không vẽ lại cả trang), quà hôm nay, nạp 6 từ của ngày */
+function bindBanner(v, o, c, themed) {
+  const b = $('.fban', v); if (!b) return;
+  const swap = mini => { colSet(b.dataset.id, mini); b.outerHTML = festBanner(o, c, themed); bindBanner(v, o, c, themed); const nb = $('.fban', v), f = nb && $(mini ? '.fminib' : '.fcol', nb); if (f) f.focus({ preventScroll: true }); };
+  const col = $('.fcol', b); if (col) col.onclick = () => swap(true);
+  const mb = $('.fminib', b); if (mb) mb.onclick = () => swap(false);
+  $$('[data-evgift]', b).forEach(x => { x.onclick = () => A.evGift && A.evGift(x.dataset.evgift); });
+  const k = o.f[0];
+  if (!mb && !(window.D && D.festw) && A.need) A.need('festw').then(() => { const ws = A.festWordsToday(k, 6); let box = $('.fws', b); if (!box && ws.length) { const p = $('.ftx > p', b); if (p) p.insertAdjacentHTML('afterend', '<div class="fws"></div>'); box = $('.fws', b); } if (box && ws.length) box.innerHTML = ws.map(w => `<button class="fwd" data-say="${esc(w[0])}" title="Bấm để nghe"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join(''); }).catch(() => { });
 }
 function homeFest(v) {
-  const o = preview || A.festNow(), hero = $('.hero', v);
-  let hid = ''; try { hid = localStorage.getItem(FBX) || ''; } catch (e) { }
-  const id = o ? o.f[0] + '-' + (o.y || o.day.slice(0, 4)) : '';
-  if (o && hero && !$('.fban', v) && (preview || (hid !== id && cfg.banner !== false))) {
-    hero.insertAdjacentHTML('beforebegin', festBanner(o));
-    const b = $('.fban', v), x = b && $('.fsx', b);
-    if (b && !(window.D && D.festw) && A.need) A.need('festw').then(() => { const ws = A.festWordsToday(o.f[0], 6); let box = $('.fws', b); if (!box && ws.length) { $('.ftx > p', b).insertAdjacentHTML('afterend', '<div class="fws"></div>'); box = $('.fws', b); } if (box && ws.length) box.innerHTML = ws.map(w => `<button class="fwd" data-say="${esc(w[0])}" title="Bấm để nghe"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join(''); }).catch(() => { });
-    if (x) x.onclick = () => { try { localStorage.setItem(FBX, id); } catch (e) { } b.remove(); A.toast('Đã ẩn lời chào dịp này. Giao diện lễ vẫn giữ.'); };
-  }
+  const op = preview || A.festNow(), hero = $('.hero', v);
+  let c = null, o = op;
+  const themed = !!op;
+  try { c = op ? (A.evCtx ? A.evCtx(op.f[0]) : null) : (A.evHome ? A.evHome() : null); } catch (e) { c = null; }
+  if (!o && c) o = { f: c.f, y: c.y, day: c.day || A.dayKey() };
+  if (o && hero && !$('.fban', v)) { hero.insertAdjacentHTML('beforebegin', festBanner(o, c, themed)); bindBanner(v, o, c, themed); }
   if (A.isAdmin && !$('.festremind', v)) {
     const today = A.dayKey(), lead = +cfg.lead || 14;
     const up = A.festUpcoming(today, lead).filter(x => x.start > today && !(cfg.ack || {})[x.f[0] + '-' + x.y]);
@@ -285,7 +307,7 @@ A.route('quantri', async view => {
       <p class="mute small" style="margin:10px 0 0">Sau khi lưu sẽ hiện: <b>${willF ? esc(willF[1] + ' ' + willF[2]) : mode === 'manual' ? 'chưa chọn dịp' : 'không có giao diện lễ'}</b>${mode === 'auto' && !autoNow ? ' (hôm nay không có dịp nào đang bật trong lịch)' : ''}.</p></div>
     <h2 class="hubh">⚙️ Cài đặt hiển thị</h2>
     <div class="panel qsets">
-      ${tog('qBanner', dr.banner !== false, 'Băng chào trên trang chủ', 'Lời chào lớn, từ vựng của dịp, nút học')}
+      <p class="mute small" style="margin:0 0 6px">Thẻ sự kiện trên trang chủ luôn hiện khi có dịp lễ hoặc sự kiện theo mùa; người học chỉ thu gọn được, không tắt được.</p>
       ${tog('qFont', dr.font !== false, 'Font chữ theo dịp', 'Tiêu đề trang và lời chào dùng font riêng của dịp')}
       ${tog('qTfx', dr.tfx !== false, 'Hiệu ứng chữ', 'Chữ nhũ vàng, vệt sáng, toả sáng, chữ nhảy…')}
       ${tog('qLfr', dr.lframes !== false, 'Khung ảnh đại diện bản giới hạn', 'Người học nhận khung của dịp khi học trong dịp lễ')}
@@ -306,7 +328,6 @@ A.route('quantri', async view => {
   const setF = (k, p, redraw) => { dr.f = Object.assign({}, dr.f, { [k]: Object.assign({}, dr.f[k], p) }); upd({}, redraw); };
   $$('[data-mode]', b).forEach(x => x.onclick = () => upd({ mode: x.dataset.mode }, true));
   const fsel = $('#qForce', b); if (fsel) fsel.onchange = e => upd({ force: e.target.value }, true);
-  $('#qBanner', b).onchange = e => upd({ banner: e.target.checked });
   $('#qFont', b).onchange = e => upd({ font: e.target.checked });
   $('#qTfx', b).onchange = e => upd({ tfx: e.target.checked });
   $('#qLfr', b).onchange = e => upd({ lframes: e.target.checked });

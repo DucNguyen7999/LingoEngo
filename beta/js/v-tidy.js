@@ -112,7 +112,7 @@ A.route('home', async view => {
   const today = `<section class="today"><div class="qh"><b>Hôm nay của bạn</b></div>
     <div class="tsteps">${steps.map(([h, e, t, s, ok], i) => `<a class="tstep${ok ? ' ok' : ''}${next && next[0] === h ? ' nx' : ''}" href="#${h}"><span class="tn">${ok ? '✓' : i + 1}</span><span class="te">${e}</span><div><b>${t}</b><small>${esc(s)}</small></div></a>`).join('')}</div></section>
     ${A.questStrip ? A.questStrip() : ''}
-    ${fest ? '' : (A.eventBanner ? A.eventBanner() : '')}<i class="hq2" style="display:none"></i><i class="lvbar" style="display:none"></i>`;
+    ${(fest || (A.evHome && A.evHome())) ? '' : (A.eventBanner ? A.eventBanner() : '')}<i class="hq2" style="display:none"></i><i class="lvbar" style="display:none"></i>`;
   hero.insertAdjacentHTML('afterend', today);
   /* bỏ các khối trùng: đi nhanh tới, nhanh tay hôm nay; hàng ô nhỏ chỉ giữ Từ của ngày + AI + Trò chơi */
   $$('.sec', view).forEach(s => { const n = s.nextElementSibling; if (n && (n.classList.contains('jump') || n.classList.contains('grid'))) n.remove(); s.remove(); });
