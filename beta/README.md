@@ -8,10 +8,11 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🏠 Trang chủ "Hôm nay" chỉ còn 5 khối: lời chào và mục tiêu, 3 bước hôm nay (Từ mới → Ôn tập → Thử thách, nút chính tự nhảy tới bước kế tiếp), sự kiện, khu học, luyện thêm. Ngắn hơn một nửa trên điện thoại.
 - 📚 Trang mới Học và Luyện tập gom các mục rời; mỗi khu chia nhóm rõ ràng; trang IELTS thu gọn bảng band, cấu trúc đề, lộ trình thành mục bấm mở (ngắn còn 1/3).
 - 📊 Tiến độ & thành tích có thanh chuyển: Tổng quan · Thành tựu · Thi đua · Mục tiêu & nhắc · Sự kiện. Thông tin có thêm bảng Thống kê nội dung.
-- 📱 Thanh dưới điện thoại (nổi, mờ kính): Hôm nay · Học · Luyện tập · Tiến độ · Tôi.
-- 👥 Đổi / thêm người học luôn có sẵn: bấm vòng tròn tên ở góc trên bên phải, hoặc nút "Đổi / thêm người học" trong Hồ sơ (trước đây phải bật "Nhiều người dùng chung máy" trong Cài đặt mới thấy).
+- 📱 Thanh dưới điện thoại (nổi, mờ kính): Hôm nay · Học · Luyện tập · Tiến độ · Cài đặt (biểu tượng bánh răng). Tài khoản mở bằng ảnh đại diện góc trên, nên ảnh đại diện và thanh dưới không còn dẫn tới cùng một trang.
+- 👥 Đổi / thêm người học luôn có sẵn: bấm ảnh đại diện góc trên bên phải › Đổi / thêm người học, hoặc nút "Đổi / thêm người học" trong Hồ sơ (trước đây phải bật "Nhiều người dùng chung máy" trong Cài đặt mới thấy).
 - 🎨 Giao diện mới hiện đại, gọn: nền dịu, thanh trên trong suốt mờ, thẻ bo tròn có bóng nhẹ, menu bên sạch hơn, nút giọng đọc chuyển hẳn vào Cài đặt, bỏ chồng thẻ trang trí ở trang chủ.
-- 👤 Trang "Tài khoản" (bấm ảnh đại diện góc trên) gom Hồ sơ + Đăng nhập & đồng bộ + Sao lưu & chuyển máy + danh sách người học trên máy. Cài đặt chỉ còn các tuỳ chọn.
+- 👤 Bấm ảnh đại diện góc trên mở menu Tài khoản (như HanyuPro): Tài khoản (ảnh đại diện, khung, đăng nhập & đồng bộ, sao lưu, người học trên máy), Hồ sơ & trình độ, Thành tựu & cấp bậc, Đổi / thêm người học. Quản trị viên thấy thêm mục "Quản trị viên" ở đây (không còn ở cuối trang và menu bên). Cài đặt chỉ còn các tuỳ chọn.
+- 🔧 Trang Hồ sơ & trình độ gọn trên điện thoại: ảnh và ô tên cùng một hàng, nút "Đổi / thêm người học" ở hàng riêng (không còn đè lên ô tên); ô tick "Thêm từ chuyên ngành" nằm cùng hàng với chữ; tick hoặc chọn trình độ không còn nhảy lên đầu trang. Khối Khu học và Mục tiêu band IELTS gọn hơn.
 - 🦊 Ảnh đại diện: 36 hình, 12 màu, khung ảnh mở theo cấp và màu nền app; lưu riêng cho từng người học.
 - 🏅 Thêm thành tựu và cấp bậc theo thành tựu cho từng người học (cấp càng cao càng cần nhiều thành tựu). Khung ảnh đại diện đặc biệt mở theo cấp.
 - 🌐 Chuyển tiến độ từ Claude sang website (và ngược lại) bằng 1 nút: mở website kèm mã tiến độ, website hỏi xác nhận rồi nạp; đăng nhập trên website là đồng bộ mọi máy.

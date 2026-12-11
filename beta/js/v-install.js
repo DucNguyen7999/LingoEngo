@@ -99,7 +99,7 @@ A.render = async function () {
     const v = $('#view');
     if (n === 'caidat') { const pb = $('.pb', v); if (pb && !$('.instset', v)) pb.insertAdjacentHTML('afterbegin', `<p class="instset small"><a class="flink" href="#caiapp">📲 Cài Lingo Engo lên điện thoại / máy tính ›</a></p>`); }
     const cf = v && $('.crfoot', v);
-    if (cf && n !== 'dangky' && !$('.flinks', cf)) cf.insertAdjacentHTML('beforeend', `<span class="flinks"><a class="flink" href="#info">ℹ Thông tin</a> · <a class="flink" href="#caiapp">📲 Cài app</a>${A.isAdmin ? ' · <a class="flink" href="#quantri">🛠 Quản trị viên</a>' : ''}</span>`);
+    if (cf && n !== 'dangky' && !$('.flinks', cf)) cf.insertAdjacentHTML('beforeend', `<span class="flinks"><a class="flink" href="#info">ℹ Thông tin</a> · <a class="flink" href="#caiapp">📲 Cài app</a></span>`);
   } catch (e) { }
   return r;
 };

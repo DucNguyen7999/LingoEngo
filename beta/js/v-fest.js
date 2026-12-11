@@ -337,7 +337,7 @@ A.render = async function () {
     const n = (A.current || {}).name, v = $('#view');
     apply();
     if (n === 'home') homeFest(v);
-    if (A.isAdmin) { const side = $('#side'); if (side && !$('a[href="#quantri"]', side)) { const cr = $('.sidecr', side); (cr || side).insertAdjacentHTML(cr ? 'beforebegin' : 'beforeend', `<a href="#quantri"${n === 'quantri' ? ' aria-current="page"' : ''}>${A.ic('shield')}Quản trị viên</a>`); } }
+    /* 4.0.0-beta.15: lối vào Quản trị viên nằm trong menu ảnh đại diện (và trang Tài khoản), không còn ở menu bên */
   } catch (e) { console.warn(e); }
   return r;
 };

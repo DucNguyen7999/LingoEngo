@@ -430,14 +430,55 @@ const oTop = A.paintTop;
 A.paintTop = function () {
   oTop.apply(this, arguments);
   try {
-    const w = $('#who'), pr = A.prof(); if (w) { w.innerHTML = A.avatar(pr, 40); w.style.background = 'transparent'; w.title = pr.name + ' · Tài khoản'; w.setAttribute('aria-label', 'Tài khoản của ' + pr.name); }
+    const w = $('#who'), pr = A.prof(); if (w) { w.innerHTML = A.avatar(pr, 40); w.style.background = 'transparent'; w.title = pr.name + ' · Tài khoản'; w.setAttribute('aria-label', 'Tài khoản của ' + pr.name); w.setAttribute('aria-haspopup', 'dialog'); w.setAttribute('aria-controls', 'amenu'); if (!w.hasAttribute('aria-expanded')) w.setAttribute('aria-expanded', 'false'); }
     const R = A.rankOf(), ch = $('#topStat .lvl'); if (ch) { ch.className = 'lvl rkc'; ch.innerHTML = A.rankChip(R); ch.title = `${R.tier} · ${R.mname} · ${R.n} thành tựu`; }
     applyBg(); grantLim();
     const P = A.P(); if (A.fire && A.fire.user && !(P.flags || {}).cloud) { P.flags = P.flags || {}; P.flags.cloud = 1; A.save(); A.checkBadges(); }
   } catch (e) { }
 };
-/* bấm ảnh đại diện → Tài khoản */
-window.addEventListener('click', e => { if (e.target.closest('#who')) { e.stopImmediatePropagation(); e.preventDefault(); A.go('taikhoan'); } }, true);
+/* 4.0.0-beta.15: bấm ảnh đại diện → menu Tài khoản (như HanyuPro): Tài khoản, Hồ sơ & trình độ, Thành tựu, Đổi người học
+   và Quản trị viên (chỉ quản trị viên thấy). Tab thứ 5 ở thanh dưới giờ là Cài đặt, nên ảnh đại diện và tab không còn mở cùng một trang. */
+const amEl = () => document.getElementById('amenu');
+const amPos = m => { const w = $('#who'), r = w ? w.getBoundingClientRect() : { bottom: 60, right: innerWidth - 8 }; m.style.top = Math.round(r.bottom + 8) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; };
+const amClose = back => {
+  const m = amEl(); if (!m || m.hidden) return;
+  m.hidden = true; const bg = document.getElementById('ambg'); if (bg) bg.hidden = true;
+  document.body.classList.remove('amopen');
+  const w = $('#who'); if (w) { w.setAttribute('aria-expanded', 'false'); if (back) w.focus({ preventScroll: true }); }
+};
+const AMI = { user: '<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>', level: '<path d="M5 20v-4M12 20v-9M19 20V5"/>', medal: '<circle cx="12" cy="15" r="5"/><path d="M8 3l4 7 4-7M9.500 15l1.800 1.800 3.200-3.300"/>', people: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.800-3.600 3.400-5.500 6.500-5.500s5.700 1.900 6.500 5.500"/><path d="M16 4.700a3.500 3.500 0 0 1 0 6.600M18.300 15c1.700.900 2.800 2.600 3.200 5"/>', shield: '<path d="M12 3l7 3v5c0 4.500-3 8.300-7 10-4-1.700-7-5.500-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>' };
+const amIc = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${AMI[k]}</svg>`;
+const amHtml = () => {
+  const pr = A.prof(), R = A.rankOf(), l = A.myLevel && A.myLevel(), f = A.fire || {}, u = f.on && f.user, cur = (A.current || {}).name, nP = A.profiles().length;
+  const it = (h, ic, t, sub, cls = '') => `<a href="#${h}" class="ami${cls}${cur === h ? ' on' : ''}" role="menuitem"${cur === h ? ' aria-current="page"' : ''}><span class="amic" aria-hidden="true">${ic}</span><span class="amtx"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="amgo" aria-hidden="true">›</span></a>`;
+  const st = u ? `<small class="amst ok">${A.ic('cloudok')}<span>${esc(u.email || 'Đã đăng nhập')}</span></small>` : f.on ? `<small class="amst">${A.ic('cloud')}<span>Chưa đăng nhập · tiến độ chỉ lưu trên máy này</span></small>` : '';
+  return `<div class="amh">${A.avatar(pr, 56)}<div class="amhx"><b>${esc(pr.name)}</b><span class="amrk">${A.rankChip(R)}<span>${esc(R.tier)} · ${esc(R.mname)}</span></span>${st}</div></div>
+  <nav class="aml" role="menu" aria-label="Tài khoản">
+    ${it('taikhoan', amIc('user'), 'Tài khoản', 'Ảnh đại diện, khung, đăng nhập & đồng bộ, sao lưu')}
+    ${it('hoso', amIc('level'), 'Hồ sơ & trình độ', l ? esc(((l.emo || '') + ' ' + l.label).trim()) : 'Chưa đặt trình độ')}
+    ${it('badges', amIc('medal'), 'Thành tựu & cấp bậc', `${R.n}/${R.total} thành tựu`)}
+    <button type="button" class="ami" id="amSw" role="menuitem"><span class="amic" aria-hidden="true">${amIc('people')}</span><span class="amtx"><b>Đổi / thêm người học</b><small>${nP} người học trên máy này</small></span><span class="amgo" aria-hidden="true">›</span></button>
+    ${A.isAdmin ? `<div class="amsep" role="separator"></div>${it('quantri', amIc('shield'), 'Quản trị viên', 'Giao diện lễ tết cho mọi người dùng', ' adm')}` : ''}
+  </nav>`;
+};
+A.acctMenu = () => {
+  let m = amEl(), bg = document.getElementById('ambg');
+  if (!m) {
+    bg = document.createElement('div'); bg.id = 'ambg'; bg.className = 'ambg'; bg.hidden = true; document.body.appendChild(bg);
+    m = document.createElement('div'); m.id = 'amenu'; m.className = 'amenu'; m.hidden = true; m.tabIndex = -1; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Tài khoản'); document.body.appendChild(m);
+    bg.addEventListener('click', () => amClose());
+    m.addEventListener('click', e => { if (e.target.closest('#amSw')) { e.preventDefault(); amClose(); A.profileBox(); } else if (e.target.closest('a.ami')) amClose(); });
+  }
+  let html = ''; try { html = amHtml(); } catch (e) { console.warn(e); A.go('taikhoan'); return; }
+  m.innerHTML = html; amPos(m); m.hidden = false; bg.hidden = false; document.body.classList.add('amopen');
+  const w = $('#who'); if (w) w.setAttribute('aria-expanded', 'true');
+  m.focus({ preventScroll: true });
+};
+A.closeAcctMenu = amClose;
+window.addEventListener('click', e => { if (e.target.closest('#who')) { e.stopImmediatePropagation(); e.preventDefault(); const m = amEl(); if (m && !m.hidden) amClose(); else A.acctMenu(); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') amClose(true); });
+window.addEventListener('hashchange', () => amClose());
+window.addEventListener('resize', () => { const m = amEl(); if (m && !m.hidden) amPos(m); });
 
 /* ---------- chuyển tiến độ Claude ↔ website ---------- */
 let incoming = '';
@@ -473,7 +514,7 @@ A.route('taikhoan', async view => {
       <input class="acard-name" id="anm" value="${esc(pr.name)}" maxlength="30" aria-label="Tên người học">
       <div class="acard-meta">${A.rankChip(R)}<span class="chip gray">${esc(R.tier)} · ${R.mname}</span>${l ? `<a class="chip gray" href="#hoso">${esc((l.emo || '') + ' ' + l.label)}</a>` : '<a class="chip gray" href="#hoso">Đặt trình độ</a>'}${zn ? `<span class="chip gray">${zn}</span>` : ''}</div>
       <div class="rbar">${A.bar(R.into, R.need)}<small>${A.rankNext(R)} · ${R.n}/${R.total} thành tựu${R.kid ? ' của bé' : ''}</small></div>
-      <div class="row" style="gap:8px;margin-top:10px"><a class="btn sm soft" href="#badges">🏅 Thành tựu</a><a class="btn sm soft" href="#hoso">🎚 Trình độ & lộ trình</a><button class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button></div>
+      <div class="row" style="gap:8px;margin-top:10px"><a class="btn sm soft" href="#badges">🏅 Thành tựu</a><a class="btn sm soft" href="#hoso">🎚 Trình độ & lộ trình</a><button class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button>${A.isAdmin ? '<a class="btn sm soft adm" href="#quantri">🛠 Quản trị viên</a>' : ''}</div>
     </div>
   </section>
   <details class="ib" id="avBox"><summary>🎨 Ảnh đại diện & khung</summary>
@@ -543,7 +584,8 @@ A.render = async function () {
     if (n === 'caidat' && v && !$('.toacct', v)) {
       $$('.sec', v).forEach(s => { const t = s.textContent; if (/Người học|được lưu ở đâu|Sao lưu & chuyển máy/.test(t)) { const nx = s.nextElementSibling; if (nx && nx.classList.contains('panel')) nx.remove(); s.remove(); } });
       $$('.firebox', v).forEach(x => x.remove());
-      const pb = $('.pb', v); if (pb) pb.insertAdjacentHTML('afterbegin', `<a class="toacct" href="#taikhoan">${A.avatar(A.prof(), 40)}<div><b>Tài khoản · ${esc(A.prof().name)}</b><small>Ảnh đại diện, đăng nhập & đồng bộ, sao lưu, người học</small></div><span>›</span></a>`);
+      /* 4.0.0-beta.15: Cài đặt là tab riêng; Tài khoản mở từ ảnh đại diện. Dòng này chỉ đường và mở đúng menu ảnh đại diện (không dẫn thẳng tới trang Tài khoản để hai lối không trùng nhau) */
+      const pb = $('.pb', v); if (pb) { pb.insertAdjacentHTML('afterbegin', `<button type="button" class="toacct" id="toAcct">${A.avatar(A.prof(), 40)}<div><b>Tài khoản · ${esc(A.prof().name)}</b><small>Hồ sơ, đăng nhập & đồng bộ, sao lưu, người học: bấm ảnh đại diện ở góc trên bên phải</small></div><span aria-hidden="true">›</span></button>`); $('#toAcct', pb).onclick = () => A.acctMenu(); }
     }
     if (n === 'hoso' && v) { $$('.crumb', v).forEach(c => { if (!c.querySelector('a[href="#taikhoan"]')) c.insertAdjacentHTML('beforeend', ' <a href="#taikhoan">Tài khoản</a> ›'); }); }
   } catch (e) { console.warn(e); }

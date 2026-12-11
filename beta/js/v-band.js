@@ -54,7 +54,7 @@ A.render = async function () {
     }
     if (n === 'home' && A.myBand() && A.zoneOn && A.zoneOn('ielts')) { const s = $('.lvbar .lvsteps', v); if (s && !$('.bchip', v)) s.insertAdjacentHTML('afterbegin', `<a class="bchip" href="#ielts">🎯 Band mục tiêu ${esc(A.myBand())}</a>`); }
     if (n === 'hoso' && A.zoneOn && A.zoneOn('ielts') && !$('.bandrow', v)) {
-      const z = $('.zbox', v); if (z) { z.insertAdjacentHTML('beforeend', `<div class="row bandrow" style="margin-top:10px"><label class="row" style="gap:6px">🎯 Mục tiêu band IELTS ${A.bandSelect('bandSel2', A.myBand())}</label></div>`); $('#bandSel2', v).onchange = e => setBand(e.target.value); }
+      const z = $('.zbox', v); if (z) { z.insertAdjacentHTML('beforeend', `<label class="pfopt bandrow"><span><b>🎯 Mục tiêu band IELTS</b><small>Đề, bài mẫu và chấm điểm theo mục tiêu này</small></span>${A.bandSelect('bandSel2', A.myBand())}</label>`); $('#bandSel2', v).onchange = e => setBand(e.target.value); }
     }
   } catch (e) { console.warn(e); }
   return r;

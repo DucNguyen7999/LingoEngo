@@ -1184,3 +1184,59 @@ details.aigk{margin-top:22px}details.aigk .playgrid{margin-top:6px}
 @media (prefers-reduced-motion:reduce){
  .avt.frm::before,.avt.frm::after,.avt .fe,.avt .fe::before,.avt .fe::after,.avt .avd,.mt,.mt::after,.ach.on.at5,.ach.on.at5::before,.ach.on.at5::after,.rkray,.rkcf i,.rkbigw,.rkcrn,.rkcrn2{animation:none!important}
  .avt .sp::before,.avt .sp::after,.ach.on.at5::before,.ach.on.at5::after{opacity:.9;transform:none}.rkcf{display:none}.rkuc{transition:none}.mt::after{display:none}}
+
+/* ---------- 4.0.0-beta.15: trang Hồ sơ & trình độ gọn trên điện thoại ---------- */
+.pfc{display:grid;gap:14px}
+.pfrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:12px 14px}
+.pfrow>.avt,.pfrow>.who{align-self:center;flex:none}
+.pfname{display:flex;flex-direction:column;gap:5px;min-width:0}
+.pfname>span{font-size:12.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;line-height:1.2}
+.pfname input{display:block;width:100%;min-width:0;box-sizing:border-box;font-size:17px;font-weight:700}
+.btn.pfsw{white-space:nowrap;min-height:44px}
+.pfn{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:8px;border-radius:99px;background:color-mix(in srgb,var(--z) 14%,transparent);color:var(--zi);font-size:12.5px;font-weight:800}
+.pflv{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0;padding-top:12px;border-top:1px solid var(--line)}
+.pflv>span{color:var(--mute)}
+.pflv>small{flex-basis:100%;color:var(--mute)}
+@media (max-width:560px){.pfrow{grid-template-columns:auto minmax(0,1fr)}.pfsw{grid-column:1/-1;width:100%;justify-content:center}}
+.zhd{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap}
+.zbox .zchips{margin-top:10px}
+.pfopt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pfopt>span,.pfchk>span{display:grid;gap:2px;min-width:0}
+.pfopt small,.pfchk small{color:var(--mute);font-size:13px;font-weight:400;line-height:1.4}
+.pfopt select{flex:none;width:auto;min-width:92px}
+.pfchk{display:flex;align-items:flex-start;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pfchk input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--z);cursor:pointer}
+.zbox .bandrow{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+/* ---------- 4.0.0-beta.15: menu Tài khoản mở từ ảnh đại diện góc trên (thanh dưới: tab 5 là Cài đặt) ---------- */
+.ambg{position:fixed;inset:0;z-index:44;background:transparent;touch-action:none}
+.amenu{position:fixed;z-index:45;top:64px;right:8px;width:min(344px,calc(100vw - 16px));max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px -16px rgb(15 23 42/.5),0 2px 6px rgb(15 23 42/.08);padding:8px;transform-origin:calc(100% - 22px) 0;animation:amIn .16s ease-out;outline:0}
+.amenu[hidden],.ambg[hidden]{display:none}
+@keyframes amIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes amBg{from{opacity:0}to{opacity:1}}
+.amh{display:flex;align-items:center;gap:12px;padding:10px 10px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.amh .avt{flex:none}
+.amhx{min-width:0;display:grid;gap:4px}
+.amhx>b{font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.amrk{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:var(--mute)}
+.amst{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute);min-width:0}
+.amst .ico{width:15px;height:15px;flex:none}
+.amst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amst.ok{color:var(--ok,#16a34a)}
+.aml{display:grid;gap:2px}
+.ami{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 10px;border:0;border-radius:14px;background:none;color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ami:hover,.ami:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.ami.on{background:color-mix(in srgb,var(--z) 12%,transparent)}
+.amic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;color:var(--zi);background:color-mix(in srgb,var(--z) 12%,var(--paper))}
+.amic .ico{width:21px;height:21px}
+.amtx{flex:1;min-width:0;display:grid;gap:1px}
+.amtx b{font-weight:700;font-size:15.5px}
+.amtx small{color:var(--mute);font-size:12.5px;line-height:1.35}
+.amgo{flex:none;color:var(--mute);font-size:18px}
+.amsep{height:1px;background:var(--line);margin:6px 8px}
+.ami.adm .amic{color:light-dark(#b45309,#fbbf24);background:color-mix(in srgb,#f59e0b 20%,var(--paper))}
+.btn.soft.adm{background:color-mix(in srgb,#f59e0b 16%,var(--card));color:light-dark(#92400e,#fcd34d)}
+#who{border-radius:50%;transition:box-shadow .15s}
+#who.cur,body.amopen #who{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--z)}
+@media (max-width:979px){.ambg{background:rgb(15 23 42/.3);animation:amBg .16s ease-out}}
+button.toacct{width:100%;border:0;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.toacct:hover{background:color-mix(in srgb,var(--z) 7%,var(--paper))}
