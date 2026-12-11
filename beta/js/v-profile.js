@@ -4,7 +4,7 @@
 const A = window.App, { esc, $, $$ } = A;
 const ZONES = [
   ['kids', '🧸', 'Trẻ em', 'Bé 1–12 tuổi: Cambridge Starters → Flyers, thẻ hình, truyện, bài hát, trò chơi'],
-  ['gen', '🎓', 'Phổ thông & Đi làm', 'Học sinh lớn, người đi làm: 4.400 từ A1–C1, câu hay dùng, hội thoại, ngữ pháp, chuyên ngành'],
+  ['gen', '🎓', 'Phổ thông & Đi làm', 'Học sinh lớn, người đi làm: 5.699 từ A1–C1, câu hay dùng, hội thoại, ngữ pháp, chuyên ngành'],
   ['ielts', '🎯', 'IELTS Academic', 'Luyện thi IELTS: Speaking 2026, Reading, Listening, Writing Task 1 & 2']];
 const ALL = ZONES.map(z => z[0]);
 A.ZONES = ZONES;

@@ -1,8 +1,18 @@
-# Lingo Engo – Tự học tiếng Anh · Web app 4.0.0
+# Lingo Engo – Tự học tiếng Anh · Web app 4.1.0
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.0.0 (10/12/2026, build 261210.12)
+## Có gì mới ở 4.1.0 (11/12/2026, build 261211.3)
+- 🏆 12 hạng mới theo số thành tựu, dùng chung cho người lớn và trẻ em: 🔰 Tân Binh → ⚙️ Sắt → 🥉 Đồng → 🥈 Bạc → 🥇 Vàng → 💠 Bạch Kim → ❇️ Lục Bảo → 💎 Kim Cương → ⚜️ Tinh Anh → 🔥 Cao Thủ → ⚡ Đại Cao Thủ → 👑 Huyền Thoại, chia 4 chặng Khởi đầu · Vững bước · Bứt phá · Tinh hoa. Mỗi hạng có danh hiệu riêng (ví dụ "Sắt Thép Tôi Luyện", "Kim Cương Bất Diệt", "Huyền Thoại Bất Tử").
+- 🛡 Mỗi hạng một huy hiệu vẽ riêng (chất liệu, khiên, đá quý, cánh, vòng nguyệt quế, vương miện) và hiệu ứng riêng mạnh dần theo hạng: ánh kim lướt, hào quang, tia sáng xoay, lấp lánh, hạt sáng bay, vòng quỹ đạo, lửa, sấm sét, vòng tinh tú. Xem cả 12 hạng ở trang "12 hạng & hiệu ứng" (nút ✨ trong trang Thành tựu).
+- 🔰 Huy hiệu hạng hiện ở góc ảnh đại diện (thanh trên, menu Tài khoản, trang Tài khoản và Thành tựu), như dấu ghi nhận của từng cấp.
+- ⭐ Sao chia chi tiết: vào hạng nào cũng bắt đầu từ 0 sao. Tân Binh: mỗi thành tựu là 1 sao, thành tựu thứ 4 lên Sắt. Các hạng sau chia khoảng giữa hai hạng thành 3 mốc sao và mốc lên hạng. Trang Thành tựu có đường sao từng mốc ("còn 2 thành tựu nữa lên ★★") và bậc thang 12 hạng.
+- 🔧 Sửa lỗi người mới mở app đã có thành tựu và 3 sao: đăng ký hồ sơ, chọn ảnh đại diện, đăng nhập hay chỉ mở xem trang không còn tính là thành tựu; thành tựu chỉ mở bằng việc học thật. Người mới luôn là Tân Binh 0 sao. Hồ sơ cũ được tính lại một lần: bỏ các thành tựu mở do cài đặt hoặc chỉ mở xem, giữ nguyên thành tựu học thật, XP và chuỗi ngày.
+- 🏷 Thành tựu chia 5 độ hiếm Thường · Hiếm · Sử thi · Truyền kỳ · Thần thoại (trước đây Đồng · Bạc · Vàng · Bạch kim · Kim cương, dễ nhầm với tên hạng). Khung ảnh độ hiếm "Huyền thoại" đổi thành "Truyền kỳ" để không trùng hạng Huyền Thoại.
+- 📚 Thêm 1.299 từ cơ bản còn thiếu (đối chiếu danh sách Oxford 3000): stupid, smart, silly, crazy, wise, brilliant…, đại từ, số đếm, tháng, giới từ, trạng từ, động từ và tính từ hay dùng, danh từ học thuật. 40 chủ đề mới (A1: 8, A2: 14, B1: 14, B2: 4), mỗi từ có phiên âm, nghĩa, định nghĩa tiếng Anh, từ đồng nghĩa, câu ví dụ có giọng đọc và ghi chú. Tổng cộng 5.699 từ trong 177 chủ đề; Tra cứu có 10.076 mục. Tiến độ cũ giữ nguyên.
+- 🔎 Sửa Tra cứu trên iPhone: nhãn chủ đề dài không còn đè lên từ; nhãn xuống dòng gọn dưới nghĩa, nút "📍 Mở đúng mục" ngay bên dưới.
+
+## Có gì mới ở 4.0.0 (11/12/2026, build 261211.2)
 - 🎨 Icon mới cho 4.0: bong bóng kính mờ trong suốt, có viền sáng, độ dày và bóng đổ; chữ LE rõ hơn ở cỡ nhỏ. Dùng cho logo trong app, màn hình chính iPhone, Android, máy tính và ảnh xem trước khi chia sẻ link. Trên iPhone, icon đã thêm ra màn hình chính không tự đổi: xoá icon cũ rồi thêm lại.
 - 🧹 Sắp xếp lại toàn bộ app cho gọn: menu còn 4 nhóm Hôm nay · Học · Luyện tập · Của tôi (14 mục thay vì 22), chỉ hiện khu bạn đăng ký. Không bỏ nội dung nào.
 - 🏠 Trang chủ "Hôm nay" chỉ còn 5 khối: lời chào và mục tiêu, 3 bước hôm nay (Từ mới → Ôn tập → Thử thách, nút chính tự nhảy tới bước kế tiếp), sự kiện, khu học, luyện thêm. Ngắn hơn một nửa trên điện thoại.
@@ -43,9 +53,8 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🖼 Khung ảnh đại diện 5 độ hiếm như HanyuPro: Thường · Hiếm · Sử thi · Huyền thoại · Thần thoại, càng hiếm càng nhiều hiệu ứng (viền chạy, phát sáng, lấp lánh, hạt bay vòng, ánh sáng lướt). Mỗi cấp tặng đúng một khung (thêm Sóng biển cho bé; Ngọc bích, Lam ngọc, Hồng ngọc cho người lớn). Khung thành tựu có độ hiếm theo bậc của thành tựu, khung lễ hội có nhãn "Giới hạn".
 - 🤖 AI miễn phí cho mọi người học trên website: chấm IELTS Writing, nhận xét Speaking và Luyện nói với AI, mỗi máy 40 lượt/ngày (cần đăng nhập).
 - 🔐 Làm lại hộp Đăng nhập & đồng bộ: nút Google ở trên, thẻ Đăng nhập / Tạo tài khoản, ô Email và Mật khẩu thẳng hàng có nhãn ở trên, nút hiện mật khẩu, 1 nút chính, Quên mật khẩu gọn ở dưới.
-- 🔧 Sửa lỗi bản beta 3: bước "Trình độ hiện tại" khi đăng ký chỉ còn "Chưa biết".
-- 🧪 Kênh BETA riêng tại https://ducnguyen7999.github.io/LingoEngo/beta/: số phiên bản 4.0.0-beta.N theo bản chính thức sắp ra, hiện trên nhãn "BETA N" cạnh logo và cuối mỗi trang; dữ liệu tách riêng (lần đầu chép tiến độ bản chính để thử, không bao giờ ghi đè bản chính).
 - 📲 Làm lại trang Cài app: dùng đường dẫn website https://ducnguyen7999.github.io/LingoEngo/ (không dùng link Claude). Hướng dẫn mới cho Android (Chrome › Cài đặt ứng dụng), iPhone · iPad (Safari › Thêm vào MH chính), Windows và Mac (Chrome, Edge, Safari › Thêm vào Dock), tự mở đúng máy đang dùng; icon LE có sẵn, không cần tải ảnh hay app tạo lối tắt.
+- 🔧 Sửa trang chủ bị lặp dòng "Trình độ…" và khối "Hôm nay của bạn" khi app vẽ lại nhiều lần lúc mở (thấy rõ khi mở trong Claude hoặc khi vừa đồng bộ).
 
 ## Có gì mới ở 3.9.2 (10/12/2026, build 261210.8)
 - 🔐 Sửa lỗi đăng nhập Google trên một số điện thoại / mạng Wi-Fi báo "Lỗi bảo mật · NET::ERR_CERT_AUTHORITY_INVALID" (trang lingo-engo.firebaseapp.com bị chặn): nút Google mới đăng nhập thẳng qua accounts.google.com, không mở trang firebaseapp.com nữa. Vẫn còn đường dự phòng "Đăng nhập Google cách khác" và đăng nhập email.

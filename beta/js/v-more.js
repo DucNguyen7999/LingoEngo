@@ -9,10 +9,12 @@ const progTop = (i, n) => `<div class="prog-top" style="max-width:560px;margin:0
 /* ---------- ghi lại từ hay sai + thời gian học ---------- */
 A.miss = (w, vn, src) => { if (!w) return; const P = A.P(); P.miss = P.miss || {}; const m = P.miss[w] || { vn: vn || '', n: 0, src: src || '' }; m.n++; m.at = Date.now(); if (vn) m.vn = vn; P.miss[w] = m; A.save(); };
 A.hit = w => { const P = A.P(); if (P.miss && P.miss[w]) { P.miss[w].n = Math.max(0, P.miss[w].n - 1); if (!P.miss[w].n) delete P.miss[w]; A.save(); } };
+/* 4.1.0: các trang không phải học (trang chủ, menu, cài đặt, tài khoản, thành tựu…): không tính phút học, không tính "mục đã học" */
+A.NOSTUDY = new Set(['home', 'hoc', 'luyen', 'progress', 'caidat', 'taikhoan', 'hoso', 'info', 'caiapp', 'badges', 'capbac', 'rank', 'goals', 'quantri', 'dangky', 'parent', 'kidonly', 'duyet', 'search', 'placement', 'kreport', 'map', 'kids', 'gen', 'ielts']);
 let lastAct = Date.now();
 ['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
 setInterval(() => {
-  if (document.hidden || Date.now() - lastAct > 90000 || !A.P) return;
+  if (document.hidden || Date.now() - lastAct > 90000 || !A.P || A.NOSTUDY.has((A.current || {}).name)) return;
   try { const P = A.P(); P.mins = P.mins || {}; const k = A.dayKey(); P.mins[k] = Math.round(((P.mins[k] || 0) + 0.5) * 10) / 10; } catch (e) { }
 }, 30000);
 const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
@@ -35,6 +37,7 @@ function adultTest(b) {
   const finish = () => {
     let lv = -1; for (let k = 0; k < 5; k++) { if (right[k] >= 3) lv = k; else break; }
     const score = right.reduce((a, c) => a + c, 0), place = { kid: false, lv: lv < 0 ? 'Pre-A1' : LV[lv], idx: lv, score, of: 20, at: Date.now() };
+    A.P().placeD = Math.max(A.P().placeD || 0, Object.keys(A.P().days || {}).length); /* 4.1.0: thành tựu "Biết mình biết ta" cần làm bài khi đã học từ 7 ngày */
     A.P().place = place; A.P().lvl = Object.assign({}, A.P().lvl, { kid: false, idx: Math.max(0, lv) }); A.addXP(20); A.save(); showPlan(b, place, true);
   };
   const draw = () => {
@@ -58,6 +61,7 @@ async function kidTest(b) {
     if (i >= qs.length) {
       const lvi = right[2] >= 3 && right[1] >= 3 ? 2 : right[1] >= 3 && right[0] >= 3 ? 1 : 0;
       const place = { kid: true, lv: ['Starters', 'Movers', 'Flyers'][lvi], idx: lvi, score: right[0] + right[1] + right[2], of: 12, at: Date.now() };
+      A.P().placeD = Math.max(A.P().placeD || 0, Object.keys(A.P().days || {}).length);
       A.P().place = place; A.P().lvl = Object.assign({}, A.P().lvl, { kid: true, idx: lvi }); A.addXP(15); A.save(); return showPlan(b, place, true);
     }
     const q = qs[i], opts = A.shuffle([q, ...A.pick(items.filter(x => x.w !== q.w && x.emo !== q.emo), 3)]);

@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 const A = window.App, D = window.D, { esc, $, $$ } = A;
-const ZN = { kids: ['🧸', 'Trẻ em', 'kids', 'Bé 1–12 tuổi · Cambridge Starters → Flyers · SGK lớp 1–5'], gen: ['🎓', 'Phổ thông & Đi làm', 'book', '4.400 từ A1–C1 · giao tiếp · ngữ pháp · đọc nghe'], ielts: ['🎯', 'IELTS Academic', 'target', '4 kỹ năng · đề 2026 · máy tính band'] };
+const ZN = { kids: ['🧸', 'Trẻ em', 'kids', 'Bé 1–12 tuổi · Cambridge Starters → Flyers · SGK lớp 1–5'], gen: ['🎓', 'Phổ thông & Đi làm', 'book', '5.699 từ A1–C1 · giao tiếp · ngữ pháp · đọc nghe'], ielts: ['🎯', 'IELTS Academic', 'target', '4 kỹ năng · đề 2026 · máy tính band'] };
 const zones = () => (A.myZones ? A.myZones() : ['kids', 'gen', 'ielts']);
 const zon = z => zones().includes(z);
 const kidLv = () => { try { if (A.isKid) return A.isKid(); const l = A.myLevel && A.myLevel(); return !!(l && l.kid); } catch (e) { return false; } };
@@ -36,7 +36,7 @@ A.sideAcct = (g = groupOf((A.current || {}).name || 'home')) => {
   let sub = '', st = '';
   if (u) { sub = esc(u.email || 'Đã đăng nhập'); st = `<span class="sst ok" title="Đã đăng nhập, tiến độ tự đồng bộ">${A.ic('cloudok')}</span>`; }
   else if (f.on) { sub = 'Chưa đăng nhập'; st = `<span class="sst" title="Chưa đăng nhập, tiến độ chỉ lưu trên máy này">${A.ic('cloud')}</span>`; }
-  else { try { const r = A.rankOf(); sub = `${r.emo} Cấp ${r.lv} · ${esc(r.tier)}`; } catch (e) { sub = 'Tài khoản'; } }
+  else { try { sub = esc(A.rankText()); } catch (e) { sub = 'Tài khoản'; } }
   return `<a class="sacct" href="#taikhoan"${g === 'taikhoan' ? ' aria-current="page"' : ''} title="Tài khoản${u ? ' · ' + esc(u.email || '') : ''}">${A.avatar ? A.avatar(pr, 34) : ''}<span class="stx"><b>${esc(pr.name || 'Tài khoản')}</b><small>${sub}</small></span>${st}</a>`;
 };
 window.addEventListener('le-fire-user', () => document.querySelectorAll('#side .sacct').forEach(el => { el.outerHTML = A.sideAcct(); }));
@@ -136,7 +136,7 @@ function statsTable() {
   const R = [['🧸 Trẻ em', [['Bé 1–6 tuổi (thẻ)', C.kids], ['Thiếu nhi 7–10 (thẻ)', C.jr], ['SGK lớp 1–5 (mục)', C.sgk], ['Cambridge Starters · Movers · Flyers', C.cam + ' cấp'], ['Truyện tranh · bài hát', '4 · 6']]],
     ['🎓 Phổ thông & Đi làm', [['Từ vựng A1–C1', C.words.toLocaleString('vi') + ' từ · ' + C.topics + ' chủ đề'], ['Câu hay dùng', C.phr], ['Hội thoại', C.dlg], ['Ngữ pháp · SGK 3–12 · bài tập', `${C.gram} · ${C.moet} · ${C.exam}`], ['Đọc · điền từ · nghe · phát âm', `${C.read} · ${C.cloze} · ${C.lis} · ${C.stress}`]]],
     ['🎯 IELTS Academic', [['Reading · Listening (đề)', `${C.ir} · ${C.il}`], ['Writing Task 1 · Task 2', `${C.w1} · ${C.w2}`], ['Speaking 2026 (nhóm · Part 1)', `${C.sp26} · ${C.p1}`], ['Speaking theo chủ đề · collocation', `${C.spk} · ${C.colo}`]]],
-    ['🧰 Chung', [['Tra cứu', C.search.toLocaleString('vi') + ' mục'], ['Luyện nói với AI', A.AISCEN ? `${A.AISCEN.length} tình huống (${A.AISCEN.filter(s => s[6] === 'kid').length} cho trẻ em)` : '42 tình huống'], ['Thành tựu', A.achSets ? `${A.achSets().adult.length} người lớn · ${A.achSets().kid.length} trẻ em` : (A.BADGES || []).length], ['Cấp bậc', A.RANKS_ADULT ? `${A.RANKS_ADULT.length} cấp người lớn · ${A.RANKS_KID.length} cấp trẻ em` : '10 cấp']]]];
+    ['🧰 Chung', [['Tra cứu', C.search.toLocaleString('vi') + ' mục'], ['Luyện nói với AI', A.AISCEN ? `${A.AISCEN.length} tình huống (${A.AISCEN.filter(s => s[6] === 'kid').length} cho trẻ em)` : '42 tình huống'], ['Thành tựu', A.achSets ? `${A.achSets().adult.length} người lớn · ${A.achSets().kid.length} trẻ em` : (A.BADGES || []).length], ['Hạng', `${(A.RANKS || []).length} hạng: Tân Binh → Huyền Thoại`]]]];
   return `<div class="scroll"><table class="stack stat"><tbody>${R.map(([g, L]) => `<tr class="sg"><th colspan="2">${g}</th></tr>${L.map(([t, n]) => `<tr><td>${esc(t)}</td><td class="num">${esc(String(n))}</td></tr>`).join('')}`).join('')}</tbody></table></div>`;
 }
 A.statsTable = statsTable;

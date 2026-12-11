@@ -10,18 +10,18 @@ const LVL = [['A1', '#16a34a'], ['A2', '#0891b2'], ['B1', '#2563eb'], ['B2', '#7
 const LVL_NAME = ['A1 · Cơ bản', 'A2 · Sơ cấp', 'B1 · Trung cấp', 'B2 · Trung cấp cao', 'Chuyên ngành', 'C1 · Nâng cao'];
 const LVL_ORDER = [0, 1, 2, 3, 5, 4];   // hiển thị: A1 A2 B1 B2 C1 Chuyên ngành
 const FAM = [
-  ['talk', '👋', 'Giao tiếp & con người', 'People & communication', '0.0 0.1 0.4 1.13 2.0 2.1 2.28 2.29 3.11'],
-  ['basic', '🧭', 'Số, thời gian & cơ bản', 'Numbers, time & basics', '0.2 0.3 0.8 0.17 1.1 1.16 3.8 3.9'],
-  ['home', '🏠', 'Nhà cửa & sinh hoạt', 'Home & daily life', '0.9 0.11 0.14 0.15 1.0 1.19 1.24 1.29 2.11 2.26 2.30'],
+  ['talk', '👋', 'Giao tiếp & con người', 'People & communication', '0.0 0.1 0.4 1.13 2.0 2.1 2.28 2.29 3.11 0.25 1.30 1.39 1.40 2.39'],
+  ['basic', '🧭', 'Số, thời gian & cơ bản', 'Numbers, time & basics', '0.2 0.3 0.8 0.17 1.1 1.16 3.8 3.9 0.18 0.19 0.20 0.21 0.22 1.43 2.34'],
+  ['home', '🏠', 'Nhà cửa & sinh hoạt', 'Home & daily life', '0.9 0.11 0.14 0.15 1.0 1.19 1.24 1.29 2.11 2.26 2.30 1.35'],
   ['food', '🍜', 'Ăn uống & mua sắm', 'Food & shopping', '0.7 0.16 1.2 1.3 1.4 1.5 1.20 1.21 2.7 2.27'],
-  ['go', '✈️', 'Đi lại, du lịch & thành phố', 'Travel & the city', '1.6 1.7 1.12 1.27 1.28 2.10 2.22 3.12'],
-  ['life', '🌿', 'Thiên nhiên, sức khỏe & sở thích', 'Nature, health & hobbies', '0.10 1.8 1.9 1.10 1.11 1.22 1.23 1.25 1.26 2.9 2.12 2.13 2.25 3.13'],
-  ['society', '🎓', 'Học tập, văn hóa & xã hội', 'Education, culture & society', '0.12 1.14 2.2 2.8 2.14 2.21 2.23 2.24 3.5 3.6 3.7 5.5 5.6'],
-  ['work', '💼', 'Công việc & văn phòng', 'Work & the office', '0.13 1.15 2.3 2.4 2.5 3.1 3.2 3.4 4.23 4.26 4.27 5.10'],
-  ['money', '💰', 'Kinh doanh, tài chính & kinh tế', 'Business, finance & economy', '2.6 3.0 3.3 4.11 4.24 4.25 5.7'],
+  ['go', '✈️', 'Đi lại, du lịch & thành phố', 'Travel & the city', '1.6 1.7 1.12 1.27 1.28 2.10 2.22 3.12 1.38'],
+  ['life', '🌿', 'Thiên nhiên, sức khỏe & sở thích', 'Nature, health & hobbies', '0.10 1.8 1.9 1.10 1.11 1.22 1.23 1.25 1.26 2.9 2.12 2.13 2.25 3.13 1.34 1.36 1.37'],
+  ['society', '🎓', 'Học tập, văn hóa & xã hội', 'Education, culture & society', '0.12 1.14 2.2 2.8 2.14 2.21 2.23 2.24 3.5 3.6 3.7 5.5 5.6 1.32 1.33 2.40 2.42 2.43 2.44'],
+  ['work', '💼', 'Công việc & văn phòng', 'Work & the office', '0.13 1.15 2.3 2.4 2.5 3.1 3.2 3.4 4.23 4.26 4.27 5.10 1.31'],
+  ['money', '💰', 'Kinh doanh, tài chính & kinh tế', 'Business, finance & economy', '2.6 3.0 3.3 4.11 4.24 4.25 5.7 2.41'],
   ['build', '🏗️', 'Xây dựng & kỹ thuật', 'Construction & engineering', '4.0 4.1 4.2 4.3 4.4 4.5 4.6 4.7 4.8 4.9 4.10 4.12 4.13 4.14 4.15 4.16 4.17 4.18 4.19 4.20 4.21 4.22'],
-  ['words', '🔤', 'Động từ, tính từ & cụm động từ', 'Verbs, adjectives & phrasal verbs', '0.5 0.6 1.17 1.18 2.15 2.16 2.17 2.18 2.19 2.20 3.14 3.15 3.16 3.17 5.0 5.1 5.2 5.9'],
-  ['academic', '🎯', 'Học thuật, lập luận & thành ngữ', 'Academic, argument & idioms', '3.10 3.18 5.3 5.4 5.8']
+  ['words', '🔤', 'Động từ, tính từ & cụm động từ', 'Verbs, adjectives & phrasal verbs', '0.5 0.6 1.17 1.18 2.15 2.16 2.17 2.18 2.19 2.20 3.14 3.15 3.16 3.17 5.0 5.1 5.2 5.9 0.23 0.24 1.41 1.42 2.32 2.33 2.35 2.36 2.37 2.38 3.21 3.22'],
+  ['academic', '🎯', 'Học thuật, lập luận & thành ngữ', 'Academic, argument & idioms', '3.10 3.18 5.3 5.4 5.8 2.31 3.19 3.20']
 ].map(([id, ico, vn, en, ids]) => ({ id, ico, vn, en, t: ids.split(' ').map(x => x.split('.').map(Number)) }));
 A.vocabFam = FAM;
 const famOf = (li, ti) => FAM.find(f => f.t.some(([a, b]) => a === li && b === ti));

@@ -11,9 +11,20 @@ A.count = (k, n = 1) => { try { const c = cd(); c[k] = (c[k] || 0) + n; } catch 
 const oRate = A.srsRate;
 A.srsRate = function (id, g) { try { const c = cd(); c.srs = (c.srs || 0) + 1; } catch (e) { } return oRate.apply(this, arguments); };
 const oXP = A.addXP;
+/* 4.1.0: chỉ ghi nhận khi thật sự học (có XP) và không phải lúc đăng ký / làm bài kiểm tra trình độ:
+   Cú đêm / Chim sớm, khu đã học trong ngày (thành tựu Đa năng), mục đã học (Nhà thám hiểm, Khám phá toàn app) */
+const ONBOARD = new Set(['dangky', 'placement']);
 A.addXP = function (n, why) {
   const r = oXP.apply(this, arguments);
-  try { const h = new Date().getHours(), P = A.P(); P.flags = P.flags || {}; if (h >= 22 || h < 4) P.flags.owl = 1; if (h >= 4 && h < 7) P.flags.early = 1; checkQuests(); } catch (e) { }
+  try {
+    const P = A.P(), nm = (A.current || {}).name || '';
+    if (+n > 0 && !ONBOARD.has(nm)) {
+      const h = new Date().getHours(); P.flags = P.flags || {}; if (h >= 22 || h < 4) P.flags.owl = 1; if (h >= 4 && h < 7) P.flags.early = 1;
+      const z = A.zoneOf(nm); if (z) { const c = cd(); c[{ kids: 'xk', gen: 'xg', ielts: 'xi' }[z]] = 1; }
+      if (nm && !(A.NOSTUDY && A.NOSTUDY.has(nm))) { P.seenX = P.seenX || {}; if (!P.seenX[nm]) P.seenX[nm] = today(); }
+    }
+    checkQuests();
+  } catch (e) { }
   return r;
 };
 
@@ -197,14 +208,14 @@ const MISSIONS = [
   ['q30', 'Thợ săn nhiệm vụ', 'Hoàn thành 30 nhiệm vụ ngày', P => (P.qtot || 0) >= 30],
   ['owl', 'Cú đêm', 'Học sau 22 giờ', P => !!(P.flags || {}).owl],
   ['early', 'Chim sớm', 'Học trước 7 giờ sáng', P => !!(P.flags || {}).early],
-  ['place', 'Biết mình biết ta', 'Làm bài kiểm tra trình độ', P => !!P.place],
+  ['place', 'Biết mình biết ta', 'Làm bài kiểm tra trình độ khi đã học từ 7 ngày', P => (P.placeD || 0) >= 7],
   ['ai5', 'Nhà hùng biện', 'Hoàn thành 5 buổi luyện nói với AI', P => (P.cnt.aitalk || 0) >= 5],
   ['books', 'Mọt sách nhí', 'Đọc xong cả 4 truyện tranh', P => doneN(P, 'kst:') >= 4],
   ['songs', 'Ca sĩ nhí', 'Hát cùng app 6 lần', P => (P.cnt.ksong || 0) >= 6],
   ['paint', 'Hoạ sĩ', 'Tô xong cả 3 bức tranh theo nhiệm vụ', P => doneN(P, 'kcolor:') >= 3],
   ['daily7', 'Thử thách bền bỉ', 'Hoàn thành Thử thách hôm nay 7 lần', P => doneN(P, 'daily:') >= 7],
-  ['explore', 'Nhà thám hiểm', 'Mở 25 mục khác nhau trong app', P => Object.keys(P.seen || {}).length >= 25],
-  ['zones', 'Đa năng', 'Học cả 3 khu trong cùng một ngày', P => Object.values(P.cd || {}).some(c => c.zk && c.zg && c.zi)],
+  ['explore', 'Nhà thám hiểm', 'Học (có điểm XP) ở 10 mục khác nhau trong app', P => Object.keys(P.seenX || {}).length >= 10],
+  ['zones', 'Đa năng', 'Học (có điểm XP) ở cả 3 khu trong cùng một ngày', P => Object.values(P.cd || {}).some(c => c && c.xk && c.xg && c.xi)],
   ['freeze', 'Giữ lửa', 'Được đóng băng chuỗi cứu một lần', P => ((P.freeze || {}).used || []).length >= 1],
   ['event1', 'Lễ hội đầu tiên', 'Nhận 1 huy hiệu sự kiện', P => Object.keys(P.evb || {}).length >= 1],
   ['event4', 'Mùa nào cũng học', 'Nhận 4 huy hiệu sự kiện', P => Object.keys(P.evb || {}).length >= 4],
@@ -234,7 +245,8 @@ A.render = async function () {
   const r = await oRender.apply(this, arguments);
   try {
     const cur = A.current || {}, P = A.P(); P.seen = P.seen || {}; if (cur.name) P.seen[cur.name] = 1;
-    const z = A.zoneOf(cur.name); if (z) { const c = cd(); c[{ kids: 'zk', gen: 'zg', ielts: 'zi' }[z]] = 1; }
+    /* 4.1.0: mở xem trang không còn mở thành tựu. Bảng khen chỉ tính khi bé đã học từ 3 ngày */
+    if (cur.name === 'kreport' && Object.keys(P.days || {}).length >= 3 && !(P.flags || {}).krep) { P.flags = P.flags || {}; P.flags.krep = 1; A.save(); }
     if (cur.name === 'home') homeInject();
     checkQuests();
   } catch (e) { }

@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '4.0.0', build: '261210.12', channel: window.LE_CHANNEL || '' };
+const App = window.App = { routes: {}, ver: '4.1.0', build: '261211.3', channel: window.LE_CHANNEL || '' };
 if (App.channel) App.ver += '-' + App.channel + '.' + (window.LE_BETA || 1);
 const D = window.D = window.D || {};
 
@@ -474,6 +474,20 @@ App.render = async function () {
 
 App.boot = function () {
   initStore();
+  /* 4.0.0 (build 261211.2): không cho nhiều lần vẽ trang chạy chồng lên nhau. Lúc mở app có thể có 3–5 lần vẽ lại gần như cùng lúc
+     (đồng bộ tiến độ, cấu hình lễ, quyền quản trị…); các lần vẽ chồng nhau làm trang chủ bị lặp khối ("Trình độ…", "Hôm nay của bạn").
+     Đang vẽ mà có yêu cầu vẽ mới thì chờ vẽ xong rồi vẽ lại đúng 1 lần (giữ chỗ cuộn nếu lần yêu cầu sau cùng muốn giữ). */
+  const draw = App.render; let busy = null, again = false, keepS = false;
+  App.render = function () {
+    if (busy) { again = true; keepS = !!App._noScroll; return busy; }
+    busy = (async () => {
+      try {
+        await draw.call(App);
+        while (again) { again = false; if (keepS) App._noScroll = true; keepS = false; await draw.call(App); }
+      } finally { busy = null; }
+    })();
+    return busy;
+  };
   window.addEventListener('hashchange', App.render);
   App.paintTop(); App.render();
   setTimeout(() => { getTtsCap(); App.prepMic(); App.prepAI(); cloudStart(); }, 300);
