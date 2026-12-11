@@ -26,7 +26,7 @@ const groupOf = name => {
 /* 4.0.0-beta.15: tab 5 là Cài đặt (trước là "Tôi" → Tài khoản, trùng với ảnh đại diện). Tài khoản, Hồ sơ, Quản trị viên mở từ ảnh đại diện:
    ở các trang này không tab nào sáng, ảnh đại diện góc trên sáng viền. */
 const ACCT = ['taikhoan', 'quantri'];
-const tabOf = name => { const g = groupOf(name); return ['kids', 'gen', 'ielts', 'hoc', 'vocab', 'search'].includes(g) ? 'hoc' : ['luyen', 'aitalk', 'review'].includes(g) ? 'luyen' : ['progress', 'parent'].includes(g) ? 'progress' : g === 'caidat' ? 'caidat' : ACCT.includes(g) ? '' : 'home'; };
+const tabOf = name => { const g = groupOf(name); return ['kids', 'gen', 'ielts', 'hoc', 'vocab', 'search'].includes(g) ? 'hoc' : ['luyen', 'aitalk', 'review'].includes(g) ? 'luyen' : ['progress', 'parent', 'nhiemvu'].includes(g) ? 'progress' : g === 'caidat' ? 'caidat' : ACCT.includes(g) ? '' : 'home'; };
 
 /* 4.0.0-beta.9: cuối menu gọn: 1 thẻ tài khoản (ảnh, tên, email hoặc cấp bậc, trạng thái đồng bộ) + 1 hàng Thông tin · Cài app + bản quyền */
 /* 4.0.0-beta.10: bỏ mục menu "Tài khoản" (trùng thẻ này); thẻ sáng lên khi đang ở trang Tài khoản */
@@ -47,7 +47,7 @@ A.paintNav = function (name) {
     ...['kids', 'gen', 'ielts'].filter(zon).map(k => [k, ZN[k][1], ZN[k][2]]),
     ...(zon('gen') ? [['vocab', 'Từ vựng theo chủ đề', 'book']] : []), ['search', 'Tra cứu', 'search'], ['hoc', 'Tất cả mục học', 'map'],
     ['sep', 'Luyện tập'], ['luyen', 'Luyện tập & trò chơi', 'game'], ['aitalk', 'Luyện nói với AI', 'chat'],
-    ['sep', 'Của tôi'], ['progress', 'Tiến độ & thành tích', 'chart'], ...(A.hasKidProfile && A.hasKidProfile() ? [['parent', 'Phụ huynh', 'kids']] : []), ['caidat', 'Cài đặt', 'gear']];
+    ['sep', 'Của tôi'], ['nhiemvu', 'Nhiệm vụ & EXP', 'target'], ['progress', 'Tiến độ & thành tích', 'chart'], ...(A.hasKidProfile && A.hasKidProfile() ? [['parent', 'Phụ huynh', 'kids']] : []), ['caidat', 'Cài đặt', 'gear']];
   $('#side').innerHTML = S.map(([k, t, i]) => k === 'sep' ? `<div class="sep">${t}</div>` : `<a href="#${k}"${k === g ? ' aria-current="page"' : ''}>${A.ic(i)}${t}</a>`).join('') + `<div class="sidecr">${A.sideAcct(g)}<div class="slinks"><a href="#info">${A.ic('info')}Thông tin</a><a href="#caiapp">${A.ic('inst')}Cài app</a></div><p class="scopy">© 2026 Duc Nguyen. All rights reserved.</p></div>`;
   const T = [['home', 'Hôm nay', 'home'], ['hoc', 'Học', 'book'], ['luyen', 'Luyện tập', 'game'], ['progress', 'Tiến độ', 'chart'], ['caidat', 'Cài đặt', 'gear']], t = tabOf(name);
   $('#tabs').innerHTML = T.map(([k, tt, i]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${A.ic(i)}${tt}</a>`).join('');

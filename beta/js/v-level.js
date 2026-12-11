@@ -25,11 +25,24 @@ A.levelWords = (l = A.myLevel()) => {
   const out = [];
   if (l && l.kid) return A.kidPool ? A.kidPool(l.idx) : out;
   if (!D.vocab) return out;
-  const idx = l ? l.idx : 1, lv = [VL()[Math.max(0, idx - 1)], VL()[idx]]; if (l && l.spec) lv.push(4);
+  const idx = l ? l.idx : 1;
+  /* 4.1.0: chọn từ theo cấp CEFR thật của từng từ (data/cefr.js), lấy ở mọi chủ đề: từ đúng cấp của bạn (cur) + từ cấp ngay dưới để ôn.
+     C2 tính như C1. Từ chuyên ngành chỉ khi bật "từ chuyên ngành". Chưa tải được cấp CEFR thì dùng cách cũ (theo cấp của kho từ). */
+  if (D.cefr && A.cefrOf) {
+    const want = idx + 1;
+    D.vocab.levels.forEach((L, li) => { if (li === 4 && !(l && l.spec)) return; L.t.forEach((t, ti) => t.w.forEach((w, wi) => {
+      if (!w[0] || !w[3]) return;
+      let cur = li === 4;
+      if (li !== 4) { const c = A.cefrOf(li, ti, wi), x = c ? Math.min(5, c.lv) : [1, 2, 3, 4, 4, 5][li]; if (x !== want && x !== want - 1) return; cur = x === want; }
+      out.push({ id: `v:${li}.${ti}.${wi}`, w: w[0], ipa: w[1], pos: w[2], vn: w[3], ex: w[6], exvn: w[7], cur });
+    })); });
+    return out;
+  }
+  const lv = [VL()[Math.max(0, idx - 1)], VL()[idx]]; if (l && l.spec) lv.push(4);
   [...new Set(lv)].forEach(li => D.vocab.levels[li].t.forEach((t, ti) => t.w.forEach((w, wi) => { if (w[0] && w[3]) out.push({ id: `v:${li}.${ti}.${wi}`, w: w[0], ipa: w[1], pos: w[2], vn: w[3], ex: w[6], exvn: w[7], cur: li === VL()[idx] || li === 4 }); })));
   return out;
 };
-A.levelNeed = async () => { const l = A.myLevel(); if (l && l.kid) await A.needKids(); else await A.need('vocab'); return l; };
+A.levelNeed = async () => { const l = A.myLevel(); if (l && l.kid) await A.needKids(); else await A.need('vocab', 'cefr'); return l; };
 
 /* từ của ngày theo trình độ */
 A.wordOfDay = async () => { const l = await A.levelNeed(), pool = A.levelWords(l).filter(x => x.cur && x.ex); if (!pool.length) return null; return pool[(A.dayNum() * 7919 + hash(A.prof().id)) % pool.length]; };
@@ -113,7 +126,7 @@ async function homeLevel() {
   if (!l) { anchor.insertAdjacentHTML('afterend', `<div class="lvbar none"><span class="pe">🎚</span><div><b>${esc(A.prof().name)} chưa có trình độ</b><small>Đặt trình độ để app chọn từ mới, thử thách và bài luyện phù hợp.</small></div><div class="row"><a class="btn" href="#placement-new">🧭 Kiểm tra 10 phút</a><a class="btn ghost" href="#hoso">Tự chọn</a></div></div>`); return; }
   const ids = await A.todayNew(), done = ids.filter(id => P.srs[id]).length, plan = (A.planFor(l) || []).slice(0, 4);
   if ($('.lvbar', v)) return;
-  anchor.insertAdjacentHTML('afterend', `<div class="lvbar"><a class="pe" href="#hoso" title="Đổi trình độ">${l.emo}</a><div style="min-width:0"><b>Trình độ: ${esc(l.label)}</b><small>Từ mới, thử thách và gợi ý đang theo trình độ này · <a href="#hoso">đổi</a></small><div class="lvsteps">${plan.map(([h, t]) => `<a href="#${h}">${esc(t)}</a>`).join('')}</div></div><a class="btn" href="#newwords">📘 Từ mới hôm nay ${done}/${ids.length}</a></div>`);
+  anchor.insertAdjacentHTML('afterend', `<div class="lvbar"><a class="pe" href="#hoso" title="Đổi trình độ">${l.emo}</a><div style="min-width:0"><b>Trình độ: ${esc(l.label)}</b><small>Từ mới, thử thách và gợi ý đang theo trình độ này · <a href="#hoso">đổi</a>${P.place && !P.place.kid && !P.place.v && !l.kid ? ' · <a href="#placement-new">🧭 làm lại bài kiểm tra mới (chính xác hơn)</a>' : ''}</small><div class="lvsteps">${plan.map(([h, t]) => `<a href="#${h}">${esc(t)}</a>`).join('')}</div></div><a class="btn" href="#newwords">📘 Từ mới hôm nay ${done}/${ids.length}</a></div>`);
 }
 /* góc phụ huynh chỉ hiện khi có hồ sơ trẻ em */
 function kidFlag() { const st = A.store(), has = A.profiles().some(p => { const l = A.myLevel(st.p[p.id]); return l && l.kid; }); document.documentElement.classList.toggle('nokid', !has); }

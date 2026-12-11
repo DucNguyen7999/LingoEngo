@@ -125,24 +125,144 @@ const NEW = [
 NEW.forEach(m => { if (!A.BADGES.some(b => b[0] === m[0])) A.BADGES.push(m); });
 /* thẻ hình của bé: tính cả thẻ đã nhớ trong Ôn tập */
 [['kid', 30], ['k100', 100], ['k300', 300]].forEach(([id, n]) => { const b = A.BADGES.find(x => x[0] === id); if (b) b[3] = P => kidKnown(P) >= n; });
+/* ---------- 4.1.0-beta.3: thêm thành tựu (người lớn 85 → 150, trẻ em 82 → 122). Tất cả chỉ mở bằng việc học thật ---------- */
+const dayKeys = P => Object.keys(P.days || {}).filter(k => P.days[k]);
+const wkOf = k => { const t = new Date(k + 'T12:00:00'); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return A.dayKey(t); };
+const weekendN = P => { const d = P.days || {}, w = new Set(); Object.keys(d).forEach(k => { if (!d[k]) return; const t = new Date(k + 'T12:00:00'); if (t.getDay() !== 6) return; t.setDate(t.getDate() + 1); if (d[A.dayKey(t)]) w.add(k); }); return w.size; };
+const weekMaxXP = P => { const s = {}; Object.keys(P.days || {}).forEach(k => { const w = wkOf(k); s[w] = (s[w] || 0) + (+P.days[k] || 0); }); return maxOf(s); };
+const perfN = P => Object.values(P.done || {}).filter(d => d && d.total >= 5 && d.best === d.total).length;
+const aiwN = P => Object.values(P.writing || {}).filter(w => w && w.ai).length;
+const lowTraced = P => Object.keys(P.trace || {}).filter(k => /^[a-z]$/.test(k)).length;
+/* số từ đã thuộc theo cấp CEFR (A1 = 1 … C1 = 5, C2 gộp vào C1); tính lại tối đa mỗi 2 giây */
+let cefrMemo = null;
+const cefrN = (P, lv) => {
+  if (!A.cefrKey || !window.D || !window.D.cefr) return 0;
+  if (!cefrMemo || cefrMemo.P !== P || Date.now() - cefrMemo.t > 2000) {
+    const c = [0, 0, 0, 0, 0, 0], seen = new Set();
+    const add = k => { if (seen.has(k) || !k.startsWith('v:')) return; seen.add(k); const x = A.cefrKey(k); if (x) c[Math.min(5, x.lv)]++; };
+    for (const k in P.srs || {}) if (P.srs[k][3] >= 1) add(k);
+    for (const k in P.known || {}) add(k);
+    cefrMemo = { P, t: Date.now(), c };
+  }
+  return cefrMemo.c[lv] || 0;
+};
+const NEW3 = [
+  /* người lớn và trẻ em */
+  ['s21', 'Ba tuần không nghỉ', 'Học 21 ngày liên tiếp', P => P.streak.best >= 21],
+  ['d50', '50 ngày học', 'Có 50 ngày học (không cần liên tiếp)', P => dayKeys(P).length >= 50],
+  ['hours3', 'Ba giờ học thật', 'Tổng thời gian học thật đạt 3 giờ', P => sumOf(P.mins) >= 180],
+  ['hours30', '30 giờ học thật', 'Tổng thời gian học thật đạt 30 giờ', P => sumOf(P.mins) >= 1800],
+  ['weekend4', 'Cuối tuần chăm chỉ', 'Học cả thứ Bảy và Chủ nhật ở 4 tuần khác nhau', P => weekendN(P) >= 4],
+  ['xp5000', '5.000 XP', 'Tích luỹ 5.000 XP', P => P.xp >= 5000],
+  ['q300', 'Bậc thầy nhiệm vụ', 'Hoàn thành 300 nhiệm vụ ngày', P => (P.qtot || 0) >= 300],
+  ['pf14', 'Hai tuần hoàn hảo', 'Có 14 ngày xong cả 3 nhiệm vụ', P => Object.keys(P.pf || {}).length >= 14],
+  ['daily30', 'Thử thách cả tháng', 'Hoàn thành Thử thách hôm nay 30 lần', P => doneN(P, 'daily:') >= 30],
+  ['daily100', 'Trăm ngày thử thách', 'Hoàn thành Thử thách hôm nay 100 lần', P => doneN(P, 'daily:') >= 100],
+  ['perf10', 'Mười điểm tuyệt đối', 'Làm đúng 100% ở 10 bài (mỗi bài từ 5 câu)', P => perfN(P) >= 10],
+  ['rv300', 'Ôn đều tay', 'Ôn 300 thẻ đến hạn', P => srsN(P) >= 300],
+  ['fix100', 'Diệt lỗi sai', 'Luyện lại và gỡ 100 lượt từ hay sai', P => cn(P, 'fixed') >= 100],
+  ['game200', 'Cao thủ trò chơi', 'Chơi 200 lượt trò chơi', P => cn(P, 'game') + cn(P, 'kplay') >= 200],
+  ['talk200', 'Nói như gió', 'Luyện nói 200 lần', P => cn(P, 'speak') + cn(P, 'krec') >= 200],
+  /* người lớn */
+  ['s200', 'Hai trăm ngày rực cháy', 'Học 200 ngày liên tiếp', P => P.streak.best >= 200],
+  ['d150', '150 ngày học', 'Có 150 ngày học', P => dayKeys(P).length >= 150],
+  ['d300', '300 ngày học', 'Có 300 ngày học', P => dayKeys(P).length >= 300],
+  ['min60', 'Một giờ tập trung', 'Học thật 60 phút trong một ngày', P => maxOf(P.mins) >= 60],
+  ['hours100', '100 giờ học thật', 'Tổng thời gian học thật đạt 100 giờ', P => sumOf(P.mins) >= 6000],
+  ['xpday200', 'Ngày siêu tốc', 'Đạt 200 XP trong một ngày', P => maxOf(P.days) >= 200],
+  ['xpw500', 'Tuần chăm chỉ', 'Đạt 500 XP trong một tuần (thứ Hai đến Chủ nhật)', P => weekMaxXP(P) >= 500],
+  ['xpw1500', 'Tuần bùng nổ', 'Đạt 1.500 XP trong một tuần', P => weekMaxXP(P) >= 1500],
+  ['w4000', '4.000 từ', 'Thuộc 4.000 từ / thẻ', P => A.knownCount(P) >= 4000],
+  ['w5000', '5.000 từ', 'Thuộc 5.000 từ / thẻ', P => A.knownCount(P) >= 5000],
+  ['cA1', 'Vững gốc A1', 'Thuộc 300 từ cấp A1 (theo khung CEFR)', P => cefrN(P, 1) >= 300],
+  ['cA2', 'Vững vàng A2', 'Thuộc 300 từ cấp A2', P => cefrN(P, 2) >= 300],
+  ['cB1', 'Tự tin B1', 'Thuộc 300 từ cấp B1', P => cefrN(P, 3) >= 300],
+  ['cB2', 'Bứt phá B2', 'Thuộc 300 từ cấp B2', P => cefrN(P, 4) >= 300],
+  ['cC1', 'Làm chủ C1', 'Thuộc 200 từ cấp C1–C2', P => cefrN(P, 5) >= 200],
+  ['vq10', 'Mười chủ đề', 'Làm xong bài kiểm tra của 10 chủ đề từ vựng', P => doneN(P, 'vq:') >= 10],
+  ['vq50', '50 chủ đề', 'Làm xong bài kiểm tra của 50 chủ đề từ vựng', P => doneN(P, 'vq:') >= 50],
+  ['vq100', 'Trăm chủ đề', 'Làm xong bài kiểm tra của 100 chủ đề từ vựng', P => doneN(P, 'vq:') >= 100],
+  ['rv3000', 'Bộ nhớ siêu phàm', 'Ôn 3.000 thẻ đến hạn', P => srsN(P) >= 3000],
+  ['spec200', 'Chuyên gia ngành', 'Thuộc 200 từ chuyên ngành', P => preKnown(P, 'v:4.') >= 200],
+  ['phr50', 'Cụm từ thông dụng', 'Thuộc 50 cụm từ thông dụng', P => preKnown(P, 'p:') >= 50],
+  ['colo100', 'Kết hợp từ tự nhiên', 'Thuộc 100 collocation (cụm từ hay đi cùng nhau)', P => preKnown(P, 'c:') >= 100],
+  ['perf50', '50 điểm tuyệt đối', 'Làm đúng 100% ở 50 bài (mỗi bài từ 5 câu)', P => perfN(P) >= 50],
+  ['gram25', 'Nắm chắc ngữ pháp', 'Làm xong 25 bài ngữ pháp', P => doneN(P, 'gram:') >= 25],
+  ['gramall', 'Trọn bộ ngữ pháp', 'Làm xong cả 42 bài ngữ pháp', P => doneN(P, 'gram:') >= 42],
+  ['lisall', 'Trọn bộ nghe hiểu', 'Làm xong cả 27 bài nghe hiểu', P => doneN(P, 'lis:') >= 27],
+  ['read10', 'Mọt sách', 'Làm xong 10 bài đọc hiểu', P => doneN(P, 'read:') >= 10],
+  ['cloze10', 'Điền từ thành thạo', 'Làm xong 10 bài điền từ', P => doneN(P, 'cloze:') >= 10],
+  ['stress6', 'Chuẩn trọng âm', 'Làm xong cả 6 bài trọng âm', P => doneN(P, 'stress:') >= 6],
+  ['exam10', 'Ôn thi theo lớp', 'Làm xong cả 10 đề ôn theo lớp', P => doneN(P, 'exam:') >= 10],
+  ['dlgall', 'Trọn bộ hội thoại', 'Nghe hoặc đóng vai cả 81 hội thoại', P => doneN(P, 'dlg') >= 81],
+  ['role50', 'Diễn viên chuyên nghiệp', 'Đóng vai trong hội thoại 50 lần', P => cn(P, 'roleplay') >= 50],
+  ['talk500', 'Diễn giả', 'Luyện nói 500 lần', P => cn(P, 'speak') >= 500],
+  ['ai50', 'Bạn đồng hành AI', 'Hoàn thành 50 buổi luyện nói với AI', P => cn(P, 'aitalk') >= 50],
+  ['ai100', 'Trăm buổi với AI', 'Hoàn thành 100 buổi luyện nói với AI', P => cn(P, 'aitalk') >= 100],
+  ['ailife', 'Sống trọn tiếng Anh', 'Luyện nói với AI ở 10 tình huống Đời sống', P => aiTopicsN(P, 'life') >= 10],
+  ['aiexam', 'Vào phòng thi', 'Luyện nói với AI ở cả 5 tình huống Thi cử', P => aiTopicsN(P, 'exam') >= 5],
+  ['aiall', 'Mọi tình huống', 'Luyện nói với AI ở cả 30 tình huống của người lớn', P => aiAdultN(P) >= 30],
+  ['pair100', 'Tai siêu thính', 'Luyện 100 lượt cặp âm dễ nhầm', P => cn(P, 'phonpair') >= 100],
+  ['band6', 'Band 6.0+', 'Đạt band 6.0 trở lên ở Reading hoặc Listening', P => Object.values(P.done).some(d => d && d.band >= 6)],
+  ['band75', 'Band 7.5+', 'Đạt band 7.5 trở lên ở Reading hoặc Listening', P => Object.values(P.done).some(d => d && d.band >= 7.5)],
+  ['spall', 'Trọn bộ Part 1', 'Luyện cả 46 chủ đề Speaking 2026 Part 1', P => doneN(P, 's26:p1.') >= 46],
+  ['p2g10', 'Trọn bộ Part 2–3', 'Nói đủ 10 nhóm đề Speaking 2026 Part 2–3', P => doneN(P, 's26:g') >= 10],
+  ['spk10', 'Nói theo chủ đề', 'Luyện xong 10 chủ đề IELTS Speaking', P => doneN(P, 'spk:') >= 10],
+  ['write20', 'Ngòi bút bền bỉ', 'Viết 20 bài từ 100 chữ', P => wordsW(P) >= 20],
+  ['aiw10', 'Mười bài AI chấm', 'Nộp 10 bài Writing cho AI chấm', P => aiwN(P) >= 10],
+  ['cq10', 'Collocation thành thạo', 'Làm xong bài kiểm tra collocation của 10 chủ đề', P => doneN(P, 'cq:') >= 10],
+  ['pf100', 'Trăm ngày hoàn hảo', 'Có 100 ngày xong cả 3 nhiệm vụ', P => Object.keys(P.pf || {}).length >= 100],
+  ['event10', 'Năm trọn lễ hội', 'Nhận 10 huy hiệu sự kiện', P => Object.keys(P.evb || {}).length >= 10],
+  /* trẻ em */
+  ['min20', 'Hai mươi phút chăm chỉ', 'Học thật 20 phút trong một ngày', P => maxOf(P.mins) >= 20],
+  ['fw50', 'Bé thuộc từ ngày lễ', 'Thuộc 50 từ vựng dịp lễ', P => fwN(P) >= 50],
+  ['k50', 'Năm mươi thẻ', 'Bé biết 50 thẻ hình', P => kidKnown(P) >= 50],
+  ['sgk25', 'Học trò chăm chỉ', 'Học xong 25 bài SGK tiểu học', P => doneN(P, 'sgk:') >= 25],
+  ['sgk50', 'Học sinh giỏi', 'Học xong 50 bài SGK tiểu học', P => doneN(P, 'sgk:') >= 50],
+  ['cam2', 'Hai chứng chỉ', 'Hoàn thành 2 cấp Cambridge', P => doneN(P, 'cam:') >= 2],
+  ['kplay100', 'Bé mê vui chơi', 'Chơi 100 lượt ở Khu vui chơi', P => cn(P, 'kplay') >= 100],
+  ['kplay300', 'Vua vui chơi', 'Chơi 300 lượt ở Khu vui chơi', P => cn(P, 'kplay') >= 300],
+  ['count20', 'Bé đếm siêu giỏi', 'Chơi Đếm số 20 lần', P => cn(P, 'kcount') >= 20],
+  ['abc20', 'Bậc thầy chữ cái', 'Chơi Bong bóng chữ cái 20 lần', P => cn(P, 'kbubble') >= 20],
+  ['simon20', 'Tai thính nhất nhà', 'Chơi Bé nghe lệnh 20 lần', P => cn(P, 'ksimon') >= 20],
+  ['puz100', 'Thám tử siêu hạng', 'Chơi Câu đố hình 100 lượt', P => cn(P, 'kpuzzle') >= 100],
+  ['story10', 'Bé đọc nhiều', 'Đọc xong truyện tranh 10 lần', P => cn(P, 'kstory') >= 10],
+  ['song50', 'Ca sĩ nhí nổi tiếng', 'Hát cùng app 50 lần', P => cn(P, 'ksong') >= 50],
+  ['rec50', 'Giọng vàng nhí', 'Ghi âm nói theo 50 lần', P => cn(P, 'krec') >= 50],
+  ['kai20', 'Bé nói chuyện giỏi', 'Trò chuyện xong 20 buổi với bạn AI', P => cn(P, 'aitalk') >= 20],
+  ['kai50', 'Bé nói như gió', 'Trò chuyện xong 50 buổi với bạn AI', P => cn(P, 'aitalk') >= 50],
+  ['tracelow', 'Viết đủ chữ thường', 'Tô đủ 26 chữ thường a–z', P => lowTraced(P) >= 26],
+  ['feed100', 'Chăm thú cưng giỏi', 'Cho thú cưng ăn 100 lần', P => cn(P, 'kpetfeed') >= 100],
+  ['bed100', 'Ngủ ngoan trăm lần', 'Dùng Giờ đi ngủ 100 lần', P => cn(P, 'kbed') >= 100]];
+NEW3.forEach(m => { if (!A.BADGES.some(b => b[0] === m[0])) A.BADGES.push(m); });
+/* thành tựu mới của bản này (để giữ hạng cũ: hạng sàn tính theo thành tựu đã có trước bản này) */
+const ADDED = { adult: new Set(['s21', 's200', 'd50', 'd150', 'd300', 'min60', 'hours3', 'hours30', 'hours100', 'weekend4', 'xp5000', 'xpday50', 'xpday200', 'xpw500', 'xpw1500',
+  'w4000', 'w5000', 'cA1', 'cA2', 'cB1', 'cB2', 'cC1', 'vq10', 'vq50', 'vq100', 'rv300', 'rv3000', 'fix100', 'spec200', 'phr50', 'colo100',
+  'perf10', 'perf50', 'gram25', 'gramall', 'lisall', 'read10', 'cloze10', 'stress6', 'exam10', 'dlgall', 'role50',
+  'talk200', 'talk500', 'ai50', 'ai100', 'ailife', 'aiexam', 'aiall', 'pair100', 'band6', 'band75', 'spall', 'p2g10', 'spk10', 'write20', 'aiw10', 'cq10',
+  'q300', 'pf14', 'pf100', 'daily30', 'daily100', 'game200', 'event10']),
+  kid: new Set(['s21', 'd50', 'min20', 'hours3', 'hours30', 'xp5000', 'xp10000', 'xpday100', 'weekend4', 'q300', 'pf14', 'daily30', 'daily100', 'fw24', 'fw50',
+    'k50', 'sgk25', 'sgk50', 'cam2', 'l250', 'perf10', 'rv100', 'rv300', 'fix100', 'game200', 'kplay100', 'kplay300', 'count20', 'abc20', 'simon20', 'puz100',
+    'story10', 'song50', 'talk200', 'rec50', 'kai20', 'kai50', 'tracelow', 'feed100', 'bed100']) };
+A._achAdded = ADDED;
 
 /* ---------- hai bộ thành tựu riêng: trẻ em (làm được hết trong khu Trẻ em) và người lớn ----------
    [biểu tượng, nhóm, [id…]] · một số thành tựu chung (chuỗi ngày, XP, nhiệm vụ…) có ở cả hai bộ */
 const CAT = {
-  kid: [['🔥', 'Chăm chỉ mỗi ngày', ['first', 's3', 's7', 's14', 's30', 's60', 's100', 'd10', 'd30', 'd100', 'weekend', 'min30', 'hours10', 'xp100', 'xp300', 'xp1000', 'xp3000', 'xpday50']],
-    ['🎯', 'Nhiệm vụ & dịp lễ', ['pf1', 'pf3', 'pf7', 'pf30', 'q30', 'q100', 'daily7', 'freeze', 'event1', 'event4', 'fw12']],
-    ['🃏', 'Thẻ hình & bài học', ['k10', 'kid', 'k100', 'k200', 'k300', 'k500', 'sgk1', 'sgk10', 'cam1', 'cam3', 'l10', 'l50', 'l100', 'perfect', 'place', 'fix20']],
-    ['🎪', 'Vui chơi', ['game', 'game50', 'kplay10', 'kplay50', 'count5', 'abc5', 'simon5', 'puz10', 'puz30', 'stk8', 'stk16', 'color1', 'paint']],
-    ['📖', 'Truyện, bài hát & nói', ['story1', 'books', 'song1', 'songs', 'song20', 'talk', 'talk50', 'rec5', 'rec20', 'kai1', 'kai5', 'kai12']],
-    ['✏️', 'Tập viết, thú cưng & giờ ngủ', ['trace10', 'trace26', 'trace62', 'pet1', 'pet2', 'pet3', 'pet4', 'feed30', 'bed7', 'bed30']],
+  kid: [['🔥', 'Chăm chỉ mỗi ngày', ['first', 's3', 's7', 's14', 's21', 's30', 's60', 's100', 'd10', 'd30', 'd50', 'd100', 'weekend', 'weekend4', 'min20', 'min30', 'hours3', 'hours10', 'hours30', 'xp100', 'xp300', 'xp1000', 'xp3000', 'xp5000', 'xp10000', 'xpday50', 'xpday100']],
+    ['🎯', 'Nhiệm vụ & dịp lễ', ['pf1', 'pf3', 'pf7', 'pf14', 'pf30', 'q30', 'q100', 'q300', 'daily7', 'daily30', 'daily100', 'freeze', 'event1', 'event4', 'fw12', 'fw24', 'fw50']],
+    ['🃏', 'Thẻ hình & bài học', ['k10', 'kid', 'k50', 'k100', 'k200', 'k300', 'k500', 'sgk1', 'sgk10', 'sgk25', 'sgk50', 'cam1', 'cam2', 'cam3', 'l10', 'l50', 'l100', 'l250', 'perfect', 'perf10', 'place', 'rv100', 'rv300', 'fix20', 'fix100']],
+    ['🎪', 'Vui chơi', ['game', 'game50', 'game200', 'kplay10', 'kplay50', 'kplay100', 'kplay300', 'count5', 'count20', 'abc5', 'abc20', 'simon5', 'simon20', 'puz10', 'puz30', 'puz100', 'stk8', 'stk16', 'color1', 'paint']],
+    ['📖', 'Truyện, bài hát & nói', ['story1', 'books', 'story10', 'song1', 'songs', 'song20', 'song50', 'talk', 'talk50', 'talk200', 'rec5', 'rec20', 'rec50', 'kai1', 'kai5', 'kai12', 'kai20', 'kai50']],
+    ['✏️', 'Tập viết, thú cưng & giờ ngủ', ['trace10', 'trace26', 'tracelow', 'trace62', 'pet1', 'pet2', 'pet3', 'pet4', 'feed30', 'feed100', 'bed7', 'bed30', 'bed100']],
     ['🌟', 'Khác', ['explore', 'report']]],
-  adult: [['🔥', 'Bền bỉ', ['first', 's3', 's7', 's14', 's30', 's60', 's100', 's365', 'd10', 'd30', 'd100', 'd200', 'weekend', 'min30', 'hours10', 'owl', 'early']],
-    ['⭐', 'Điểm kinh nghiệm', ['xp300', 'xp1000', 'xp3000', 'xp10000', 'xp20000', 'xpday100']],
-    ['📘', 'Từ vựng', ['w50', 'w100', 'w300', 'w500', 'w1000', 'w2000', 'w3000', 'spec50', 'c1w', 'rv100', 'rv1000', 'fw24', 'fw100', 'fix20']],
-    ['📚', 'Bài học & ngữ pháp', ['l10', 'l50', 'l100', 'l250', 'l500', 'perfect', 'gram10', 'moet10', 'lis10', 'dlg', 'dlg30', 'role10', 'place']],
-    ['🗣', 'Nói & phát âm', ['talk', 'talk50', 'ai1', 'ai5', 'ai20', 'ai10t', 'aiwork', 'phon10', 'phon44', 'pair20']],
-    ['🎯', 'IELTS', ['read', 'ir5', 'il3', 'band65', 'band7', 'band8', 'writer', 'write10', 'aiw', 'sp20']],
-    ['🎮', 'Nhiệm vụ, trò chơi & sự kiện', ['pf1', 'pf3', 'pf7', 'pf30', 'q30', 'q100', 'daily7', 'freeze', 'game', 'game50', 'event1', 'event4', 'zones', 'explore', 'explore40']]]
+  adult: [['🔥', 'Bền bỉ', ['first', 's3', 's7', 's14', 's21', 's30', 's60', 's100', 's200', 's365', 'd10', 'd30', 'd50', 'd100', 'd150', 'd200', 'd300', 'weekend', 'weekend4', 'min30', 'min60', 'hours3', 'hours10', 'hours30', 'hours100', 'owl', 'early']],
+    ['⭐', 'Điểm kinh nghiệm', ['xp300', 'xp1000', 'xp3000', 'xp5000', 'xp10000', 'xp20000', 'xpday50', 'xpday100', 'xpday200', 'xpw500', 'xpw1500']],
+    ['📘', 'Từ vựng', ['w50', 'w100', 'w300', 'w500', 'w1000', 'w2000', 'w3000', 'w4000', 'w5000', 'cA1', 'cA2', 'cB1', 'cB2', 'cC1', 'c1w', 'spec50', 'spec200', 'vq10', 'vq50', 'vq100', 'phr50', 'colo100', 'rv100', 'rv300', 'rv1000', 'rv3000', 'fw24', 'fw100', 'fix20', 'fix100']],
+    ['📚', 'Bài học & ngữ pháp', ['l10', 'l50', 'l100', 'l250', 'l500', 'perfect', 'perf10', 'perf50', 'gram10', 'gram25', 'gramall', 'moet10', 'exam10', 'read10', 'cloze10', 'stress6', 'lis10', 'lisall', 'dlg', 'dlg30', 'dlgall', 'role10', 'role50', 'place']],
+    ['🗣', 'Nói & phát âm', ['talk', 'talk50', 'talk200', 'talk500', 'ai1', 'ai5', 'ai20', 'ai50', 'ai100', 'ai10t', 'ailife', 'aiwork', 'aiexam', 'aiall', 'phon10', 'phon44', 'pair20', 'pair100']],
+    ['🎯', 'IELTS', ['read', 'ir5', 'il3', 'band6', 'band65', 'band7', 'band75', 'band8', 'writer', 'write10', 'write20', 'aiw', 'aiw10', 'sp20', 'spall', 'p2g10', 'spk10', 'cq10']],
+    ['🎮', 'Nhiệm vụ, trò chơi & sự kiện', ['pf1', 'pf3', 'pf7', 'pf14', 'pf30', 'pf100', 'q30', 'q100', 'q300', 'daily7', 'daily30', 'daily100', 'freeze', 'game', 'game50', 'game200', 'event1', 'event4', 'event10', 'zones', 'explore', 'explore40']]]
 };
 let setCache = null, setLen = -1;
 A.achSets = () => {
@@ -170,6 +290,12 @@ const TIERS = {};
   's60 d100 xp10000 w2000 c1w rv1000 fw100 l250 ir5 band7 write10 event4 k300 cam3 stk16 kai12 trace62 bed30',
   's100 s365 d200 xp20000 w3000 l500 band8 pf30 k500 pet4'].forEach((s, i) => s.split(' ').forEach(id => { TIERS[id] = i + 1; }));
 const KID_TIER = { s30: 4, xp3000: 4, s60: 5, event4: 5, min30: 2, perfect: 2, fix20: 3 }; /* với bé, vài thành tựu chung khó hơn một bậc */
+/* 4.1.0-beta.3: độ hiếm của thành tựu mới (dòng 1 → 5: Thường → Thần thoại) */
+['min20', 'hours3 cA1 vq10 perf10 stress6 band6 k50',
+  's21 d50 min60 weekend4 xp5000 xpw500 cA2 cB1 rv300 fix100 phr50 colo100 gram25 read10 cloze10 exam10 ailife aiexam pair100 spk10 cq10 pf14 daily30 count20 abc20 simon20 story10 tracelow sgk25 cam2',
+  'd150 hours30 xpday200 xpw1500 cB2 cC1 vq50 spec200 perf50 gramall lisall dlgall role50 talk200 ai50 band75 spall p2g10 write20 aiw10 q300 daily100 game200 fw50 sgk50 kplay100 puz100 song50 rec50 kai20 feed100',
+  's200 d300 hours100 w4000 w5000 vq100 rv3000 talk500 ai100 aiall pf100 event10 kplay300 kai50 bed100'].forEach((s, i) => s.split(' ').forEach(id => { TIERS[id] = i + 1; }));
+Object.assign(KID_TIER, { s21: 4, d50: 4, hours3: 3, hours30: 5, xp5000: 5, xp10000: 5, xpday100: 3, weekend4: 3, q300: 5, pf14: 4, daily30: 3, daily100: 5, fw24: 4, perf10: 3, rv100: 2, rv300: 3, fix100: 4, l250: 5, game200: 4, talk200: 5 });
 const TIERFX = [0, 0, 0, 1, 2, 4]; /* hiệu ứng huy chương theo bậc: Vàng ánh kim · Bạch kim phát sáng · Kim cương vân chảy */
 A.ATIER = ATIER;
 A.achTier = (id, kid) => { if (kid === undefined) kid = A.achMode() === 'kid'; return (kid && KID_TIER[id]) || TIERS[id] || 2; };
@@ -230,42 +356,157 @@ pg('sp20:20', P => doneN(P, 's26:p1.'));
 pg('write10:10', wordsW);
 pg('pair20:20', P => cn(P, 'phonpair'));
 pg('phon10:10 phon44:44', P => Object.keys(P.phon || {}).length);
+/* 4.1.0-beta.3: thanh tiến độ cho thành tựu mới */
+pg('s21:21 s200:200', P => (P.streak || {}).best || 0);
+pg('d50:50 d150:150 d300:300', P => dayKeys(P).length);
+pg('min20:20 min60:60', P => maxOf(P.mins));
+pg('hours3:3 hours30:30 hours100:100', P => Math.floor(sumOf(P.mins) / 60));
+pg('weekend4:4', weekendN);
+pg('xp5000:5000', P => P.xp || 0);
+pg('xpday200:200', P => maxOf(P.days));
+pg('xpw500:500 xpw1500:1500', weekMaxXP);
+pg('w4000:4000 w5000:5000', P => A.knownCount(P));
+[['cA1', 1, 300], ['cA2', 2, 300], ['cB1', 3, 300], ['cB2', 4, 300], ['cC1', 5, 200]].forEach(([id, lv, n]) => pg(id + ':' + n, P => cefrN(P, lv)));
+pg('vq10:10 vq50:50 vq100:100', P => doneN(P, 'vq:'));
+pg('rv300:300 rv3000:3000', srsN);
+pg('fix100:100', P => cn(P, 'fixed'));
+pg('spec200:200', P => preKnown(P, 'v:4.'));
+pg('phr50:50', P => preKnown(P, 'p:'));
+pg('colo100:100', P => preKnown(P, 'c:'));
+pg('perf10:10 perf50:50', perfN);
+pg('gram25:25 gramall:42', P => doneN(P, 'gram:'));
+pg('lisall:27', P => doneN(P, 'lis:'));
+pg('read10:10', P => doneN(P, 'read:'));
+pg('cloze10:10', P => doneN(P, 'cloze:'));
+pg('stress6:6', P => doneN(P, 'stress:'));
+pg('exam10:10', P => doneN(P, 'exam:'));
+pg('dlgall:81', P => doneN(P, 'dlg'));
+pg('role50:50', P => cn(P, 'roleplay'));
+pg('talk200:200', P => cn(P, 'speak') + cn(P, 'krec'));
+pg('talk500:500', P => cn(P, 'speak'));
+pg('ai50:50 ai100:100 kai20:20 kai50:50', P => cn(P, 'aitalk'));
+pg('ailife:10', P => aiTopicsN(P, 'life'));
+pg('aiexam:5', P => aiTopicsN(P, 'exam'));
+pg('aiall:30', aiAdultN);
+pg('pair100:100', P => cn(P, 'phonpair'));
+pg('spall:46', P => doneN(P, 's26:p1.'));
+pg('p2g10:10', P => doneN(P, 's26:g'));
+pg('spk10:10', P => doneN(P, 'spk:'));
+pg('cq10:10', P => doneN(P, 'cq:'));
+pg('write20:20', wordsW);
+pg('aiw10:10', aiwN);
+pg('q300:300', P => P.qtot || 0);
+pg('pf14:14 pf100:100', P => Object.keys(P.pf || {}).length);
+pg('daily30:30 daily100:100', P => doneN(P, 'daily:'));
+pg('game200:200', P => cn(P, 'game') + cn(P, 'kplay'));
+pg('event10:10', P => Object.keys(P.evb || {}).length);
+pg('fw50:50', fwN);
+pg('k50:50', kidKnown);
+pg('sgk25:25 sgk50:50', P => doneN(P, 'sgk:'));
+pg('cam2:2', P => doneN(P, 'cam:'));
+pg('kplay100:100 kplay300:300', P => cn(P, 'kplay'));
+pg('count20:20', P => cn(P, 'kcount'));
+pg('abc20:20', P => cn(P, 'kbubble'));
+pg('simon20:20', P => cn(P, 'ksimon'));
+pg('puz100:100', P => cn(P, 'kpuzzle'));
+pg('story10:10', P => cn(P, 'kstory'));
+pg('song50:50', P => cn(P, 'ksong'));
+pg('rec50:50', P => cn(P, 'krec'));
+pg('tracelow:26', lowTraced);
+pg('feed100:100', P => cn(P, 'kpetfeed'));
+pg('bed100:100', P => cn(P, 'kbed'));
 /* [đã có, cần] hoặc null nếu thành tựu chỉ có/không (vd. đạt band 7.0) */
 A.achProg = (id, P = A.P()) => { const g = PROG[id]; if (!g) return null; let v = 0; try { v = Math.max(0, +g[0](P) || 0); } catch (e) { } return [Math.min(v, g[1]), g[1]]; };
 
 /* ---------- 4.1.0: 12 hạng chung cho người lớn và trẻ em (bảng A.RANKS và huy hiệu ở v-rank.js) ----------
-   Tân Binh → Sắt → Đồng → Bạc → Vàng → Bạch Kim → Lục Bảo → Kim Cương → Tinh Anh → Cao Thủ → Đại Cao Thủ → Huyền Thoại.
-   Mỗi hạng 3 sao, vào hạng là 0 sao. Tân Binh: mỗi thành tựu = 1 sao, 4 thành tựu lên Sắt. Hạng sau: khoảng giữa hai hạng chia 4 phần
-   (3 mốc sao + mốc lên hạng). Huyền Thoại: 3 sao chia đều tới khi đủ bộ thành tựu. Thành tựu chỉ mở bằng việc học thật. */
+   Tân Binh → Sắt → Đồng → Bạc → Vàng → Bạch Kim → Lục Bảo → Kim Cương → Tinh Anh → Cao Thủ → Đại Cao Thủ → Huyền Thoại. Mỗi hạng 3 sao, vào hạng là 0 sao.
+   4.1.0-beta.3 (bạn duyệt bảng 12 hạng × 3 sao): lên mỗi sao / mỗi hạng cần đủ CẢ HAI điều kiện:
+     1) đủ số thành tựu (người lớn 150, trẻ em 122 thành tựu);
+     2) đủ EXP: 1 EXP cho mỗi phút học thật (không tính treo app) + EXP thưởng từ nhiệm vụ (v-exp.js).
+   Mốc sao: khoảng giữa hai hạng chia 4 phần (3 sao + lên hạng); Huyền Thoại: 3 sao chia đều tới đủ bộ thành tựu và EXP tối đa.
+   Hồ sơ đã có từ trước giữ nguyên hạng cũ làm "hạng sàn" (P.rkFloor), không ai bị tụt hạng. */
 const RK = () => A.RANKS;
 const RKFX = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5];
+const THR = { adult: [0, 4, 10, 17, 25, 34, 44, 56, 69, 83, 98, 115], kid: [0, 4, 9, 15, 22, 29, 37, 46, 56, 67, 79, 93] };
+const EXPT = { adult: [0, 60, 200, 450, 800, 1300, 2000, 3000, 4300, 6000, 8000, 10500], kid: [0, 30, 100, 220, 400, 650, 1000, 1500, 2100, 2900, 3900, 5200] };
+const EXPTOP = { adult: 16000, kid: 8000 };
+const niceE = v => v < 100 ? Math.round(v) : v < 1000 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10;
+const ladC = {};
+/* 48 bậc: { lv 1–12, st 0–3, n: số thành tựu cần, e: EXP cần } */
+const ladder = (mode, total) => {
+  const key = mode + ':' + total; if (ladC[key]) return ladC[key];
+  const T = THR[mode], E = EXPT[mode], L = [];
+  for (let lv = 1; lv <= 12; lv++) {
+    const t = T[lv - 1], e = E[lv - 1], top = lv === 12, d = top ? 3 : 4;
+    const zn = top ? Math.max(3, total - t) : T[lv] - t, ze = (top ? EXPTOP[mode] : E[lv]) - e;
+    for (let st = 0; st <= 3; st++) L.push({ lv, st, n: st ? t + Math.max(st, Math.ceil(st * zn / d)) : t, e: st ? niceE(e + st * ze / d) : e });
+  }
+  return (ladC[key] = L);
+};
+A.rankLadder = (kid, total) => { const m = kid ? 'kid' : 'adult'; return ladder(m, total || A.achSets()[m].length); };
 A.ranksFor = () => RK();
 A.rankMat = (kid, lv) => (RK()[lv - 1] || RK()[0])[5];
-const starMarks = (lv, total) => {
-  const T = RK(), t = T[lv - 1][0], nx = T[lv];
-  if (nx) { const z = nx[0] - t; return [1, 2, 3].map(k => t + Math.max(k, Math.ceil(k * z / 4))); }
-  const z = Math.max(3, total - t); return [1, 2, 3].map(k => t + Math.max(k, Math.ceil(k * z / 3)));
-};
-A.rankStarMarks = starMarks;
+const expOf = P => (A.expOf ? A.expOf(P) : { total: 0, time: 0, mis: 0 });
 A.rankOf = (P = A.P()) => {
-  const T = RK(), set = A.achSet(P), b = (P && P.badges) || {}, kid = A.achMode(P) === 'kid';
-  const n = set.filter(x => b[x[0]]).length, lv = Math.max(1, T.filter(t => n >= t[0]).length), t = T[lv - 1], nx = T[lv];
-  const ts = starMarks(lv, set.length), st = ts.filter(x => n >= x).length, end = nx ? nx[0] : Math.max(ts[2], t[0] + 1);
-  return { n, total: set.length, kid, lv, emo: t[1], tier: t[2], title: t[3], stage: t[4], mat: t[5], mname: t[2], fx: RKFX[lv - 1],
-    into: Math.max(0, n - t[0]), need: end - t[0], left: nx ? nx[0] - n : Math.max(0, ts[2] - n), max: T.length, top: !nx, nx, st, ts, sNext: st < 3 ? ts[st] - n : 0 };
+  const T = RK(), set = A.achSet(P), b = (P && P.badges) || {}, mode = A.achMode(P), kid = mode === 'kid';
+  const n = set.filter(x => b[x[0]]).length, X = expOf(P), exp = X.total, L = ladder(mode, set.length);
+  let s = 0; while (s + 1 < L.length && n >= L[s + 1].n && exp >= L[s + 1].e) s++;
+  const earned = s, fl = Math.min(L.length - 1, ((P && P.rkFloor) || {})[mode] || 0); if (fl > s) s = fl;
+  const cur = L[s], lv = cur.lv, st = cur.st, t = T[lv - 1], nr = T[lv], next = L[s + 1] || null, up = nr ? L[lv * 4] : null;
+  const needN = next ? Math.max(0, next.n - n) : 0, needE = next ? Math.max(0, next.e - exp) : 0;
+  const bn = Math.min(n, cur.n), be = Math.min(exp, cur.e);
+  const fN = next ? Math.max(0, Math.min(1, (n - bn) / Math.max(1, next.n - bn))) : 1, fE = next ? Math.max(0, Math.min(1, (exp - be) / Math.max(1, next.e - be))) : 1;
+  return { n, total: set.length, kid, mode, lv, emo: t[1], tier: t[2], title: t[3], stage: t[4], mat: t[5], mname: t[2], fx: RKFX[lv - 1],
+    step: s, earned, floor: fl, exp, X, cur, next, needN, needE, fN, fE, L,
+    into: Math.round(100 * Math.min(fN, fE)), need: 100,
+    left: up ? Math.max(0, up.n - n) : 0, eLeft: up ? Math.max(0, up.e - exp) : 0,
+    max: T.length, top: !nr, nx: nr ? [up.n, nr[1], nr[2], nr[3], up.e] : null, st,
+    ts: [1, 2, 3].map(k => L[(lv - 1) * 4 + k].n), es: [1, 2, 3].map(k => L[(lv - 1) * 4 + k].e), sNext: st < 3 ? needN : 0 };
 };
-const rkStars = R => `<span class="rkst${R.top && R.st >= 3 ? ' apex' : ''}" aria-label="${R.st} trên 3 sao">${'★'.repeat(R.st)}<i>${'★'.repeat(3 - R.st)}</i></span>`;
-const starTxt = st => '★'.repeat(st) + '☆'.repeat(3 - st);
+/* như HanyuPro: chưa có sao thì không hiện sao trống; Huyền Thoại đủ 3 sao hiện ✦✦✦ */
+const rkStars = R => !R.st ? '' : `<span class="rkst${R.top && R.st >= 3 ? ' apex' : ''}" aria-label="${R.st} trên 3 sao">${R.top && R.st >= 3 ? '✦✦✦' : '★'.repeat(R.st) + `<i>${'★'.repeat(3 - R.st)}</i>`}</span>`;
+const starTxt = st => st ? '★'.repeat(st) + '☆'.repeat(3 - st) : '';
 A.rankStars = rkStars; A.rankStarTxt = starTxt;
-A.rankChip = (R = A.rankOf(), cls = '') => `<span class="rchip rkm-${R.mat}${cls ? ' ' + cls : ''}" title="Hạng ${esc(R.tier)} · ${esc(R.title)} · ${R.n} thành tựu">${A.rankEmblem(R.lv, 20)}<b>${esc(R.tier)}</b>${rkStars(R)}</span>`;
+const fmtE = v => Math.round(v).toLocaleString('vi') + ' EXP';
+A.fmtExp = fmtE;
+A.rankChip = (R = A.rankOf(), cls = '') => `<span class="rchip rkm-${R.mat}${cls ? ' ' + cls : ''}" title="Hạng ${esc(R.tier)} · ${esc(R.title)} · ${R.n} thành tựu · ${fmtE(R.exp)}">${A.rankEmblem(R.lv, 20)}<b>${esc(R.tier)}</b>${rkStars(R)}</span>`;
 /* chữ thuần (trang chủ, menu, ảnh Bảng khen): "🥈 Hạng Bạc ★★☆" */
-A.rankText = (R = A.rankOf()) => `${R.emo} Hạng ${R.tier} ${starTxt(R.st)}`;
-A.rankNext = R => R.top && R.st >= 3 ? (R.kid ? 'Bé đã là Huyền Thoại ★★★, đỉnh cao nhất! 👑' : 'Bạn đã đạt Huyền Thoại ★★★, đỉnh cao nhất 👑')
-  : R.top ? `Còn ${R.sNext} thành tựu nữa lên ${'★'.repeat(R.st + 1)} Huyền Thoại`
-    : R.sNext ? `Còn ${R.sNext} thành tựu nữa lên ${'★'.repeat(R.st + 1)} · ${R.left} nữa lên hạng ${esc(R.nx[2])}`
-      : `Còn ${R.left} thành tựu nữa lên hạng ${esc(R.nx[2])}`;
+A.rankText = (R = A.rankOf()) => `${R.emo} Hạng ${R.tier}${R.st ? ' ' + starTxt(R.st) : ''}`;
+/* điều còn thiếu để lên bậc kế tiếp: thành tựu và / hoặc EXP */
+const lack = (R, nN, nE) => [nN ? `${nN} thành tựu` : '', nE ? fmtE(nE) : ''].filter(Boolean).join(' và ');
+A.rankNext = R => {
+  if (!R.next) return R.kid ? 'Bé đã là Huyền Thoại ✦✦✦, đỉnh cao nhất! 👑' : 'Bạn đã đạt Huyền Thoại ✦✦✦, đỉnh cao nhất 👑';
+  const goal = R.next.st ? `${'★'.repeat(R.next.st)}${R.top ? ' Huyền Thoại' : ''}` : `hạng ${esc(R.nx[2])}`;
+  const miss = lack(R, R.needN, R.needE);
+  return miss ? `Còn ${miss} nữa lên ${goal}` : `Đã đủ điều kiện lên ${goal}`;
+};
+/* hai thanh tiến độ tới bậc kế tiếp: thành tựu và EXP (tính từ mốc hiện tại) */
+A.rankBars = R => {
+  /* chưa đủ: "a/z"; đã đủ: "a ✓" (xanh), di chuột xem mốc cần */
+  const nx = R.next, row = (ic, lab, f, a, z, ok) => `<span class="rk2r${ok ? ' rk2ok' : ''}"><span class="rk2l">${ic} ${lab}</span><span class="apb"><i style="width:${Math.round(100 * f)}%"></i></span><b${z != null ? ` title="Cần ${z}"` : ''}>${a}${ok ? ' ✓' : z != null ? '/' + z : ''}</b></span>`;
+  if (!nx) return `<div class="rk2b">${row('🏅', 'Thành tựu', 1, R.n.toLocaleString('vi'), null, 1)}${row('✨', 'EXP', 1, R.exp.toLocaleString('vi'), null, 1)}</div>`;
+  return `<div class="rk2b">${row('🏅', 'Thành tựu', R.needN ? R.fN : 1, R.n.toLocaleString('vi'), nx.n.toLocaleString('vi'), !R.needN)}${row('✨', 'EXP', R.needE ? R.fE : 1, R.exp.toLocaleString('vi'), nx.e.toLocaleString('vi'), !R.needE)}</div>`;
+};
 /* giữ dạng cũ cho các chỗ đang gọi A.rank() */
-A.rank = () => { const R = A.rankOf(), T = RK(), t = T[R.lv - 1], nx = T[R.lv] || t; return { k: R.lv - 1, n: R.n, lv: R.lv, r: [t[0], R.emo, 'Hạng ' + R.tier, R.title], next: [nx[0], nx[1], 'Hạng ' + nx[2], nx[3]] }; };
+A.rank = () => { const R = A.rankOf(), T = RK(), t = T[R.lv - 1], nx = T[R.lv] || t; return { k: R.lv - 1, n: R.n, lv: R.lv, r: [R.L[(R.lv - 1) * 4].n, R.emo, 'Hạng ' + R.tier, R.title], next: [R.nx ? R.nx[0] : R.total, nx[1], 'Hạng ' + nx[2], nx[3]] }; };
+/* hạng cũ (4.1.0-beta.1–2: chỉ tính thành tựu, mốc 0,4,8,12,17,22,28,34,41,49,58,68 trên 85 / 82 thành tựu) → hạng sàn */
+const OLD_T = [0, 4, 8, 12, 17, 22, 28, 34, 41, 49, 58, 68], OLD_TOT = { adult: 85, kid: 82 };
+const oldStep = (n, mode) => {
+  const lv = Math.max(1, OLD_T.filter(t => n >= t).length), t = OLD_T[lv - 1], nx = OLD_T[lv];
+  const ts = nx != null ? [1, 2, 3].map(k => t + Math.max(k, Math.ceil(k * (nx - t) / 4))) : [1, 2, 3].map(k => t + Math.max(k, Math.ceil(k * Math.max(3, OLD_TOT[mode] - t) / 3)));
+  return (lv - 1) * 4 + ts.filter(x => n >= x).length;
+};
+const rkMigrate = P => {
+  if (!P || !P.badges || (P.flags || {}).rk3) return false;
+  P.flags = P.flags || {}; const sets = A.achSets(), b = P.badges;
+  P.rkFloor = P.rkFloor || {}; P.rkSeen = P.rkSeen || {};
+  ['adult', 'kid'].forEach(m => { const n = sets[m].filter(x => b[x[0]] && !ADDED[m].has(x[0])).length, os = oldStep(n, m); if (os > (P.rkFloor[m] || 0)) P.rkFloor[m] = os; });
+  if (A.expBackfill) A.expBackfill(P);
+  P.flags.rk3 = 1;
+  try { const R = A.rankOf(P); P.rkSeen[R.mode] = Math.max(P.rkSeen[R.mode] || 0, R.step); } catch (e) { }
+  return true;
+};
+A.rankMigrate = rkMigrate;
 /* màn chúc mừng lên cấp: chất liệu mới, sao, khung ảnh được tặng (như HanyuPro) */
 const conf = () => `<div class="rkcf" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--d:${((i * 0.29) % 2.6).toFixed(2)}s;--r:${(i * 47) % 360}deg;--c:${['#ffd43b', '#ff6b6b', '#51cf66', '#339af0', '#cc5de8', '#fff'][i % 6]}"></i>`).join('')}</div>`;
 const rankUp = (R, got) => {
@@ -305,21 +546,33 @@ const migrate = P => {
   P.flags.ach2 = 1; return true;
 };
 A.achMigrate = migrate;
-const migrateAll = () => { try { const st = A.store(); let ch = false; Object.values(st.p || {}).forEach(P => { if (migrate(P)) ch = true; }); if (ch) A.save(); } catch (e) { console.warn(e); } };
+const migrateAll = () => { try { const st = A.store(); let ch = false; Object.values(st.p || {}).forEach(P => { if (migrate(P)) ch = true; if (rkMigrate(P)) ch = true; }); if (ch) A.save(); } catch (e) { console.warn(e); } };
+/* 4.1.0-beta.3: báo lên sao / lên hạng theo bậc đã báo gần nhất (P.rkSeen): lên vì có thành tựu mới hoặc vì vừa đủ EXP (học thêm, xong nhiệm vụ) */
+const rankAnnounce = (P, got) => {
+  let R; try { R = A.rankOf(P); } catch (e) { return false; }
+  P.rkSeen = P.rkSeen || {}; const seen = P.rkSeen[R.mode];
+  if (seen == null) { P.rkSeen[R.mode] = R.step; A.save(); return false; }
+  if (R.step <= seen) return false;
+  const up = R.lv > Math.floor(seen / 4) + 1, nm = (got || []).map(x => x[1]);
+  P.rkSeen[R.mode] = R.step; A.save();
+  try { A.paintTop && A.paintTop(); } catch (e) { }
+  if (up) { try { if (performance.now() < 3000) throw 0; rankUp(R, got || []); } catch (e) { A.toast(`🎉 Lên hạng ${R.emo} ${R.tier}!${nm.length ? ` (${nm.length} thành tựu mới)` : ''}`); } return true; }
+  A.toast(`⭐ Lên ${'★'.repeat(R.st)} · hạng ${R.emo} ${R.tier}${nm.length ? ` (${nm.length === 1 ? nm[0] : nm.length + ' thành tựu mới'})` : ' · đã đủ EXP'}`);
+  return true;
+};
+A.rankCheck = () => { try { const P = A.P(); if (P && P.badges && (P.flags || {}).rk3) rankAnnounce(P, []); } catch (e) { } };
 A.checkBadges = function () {
   const P = A.P(); if (!P || !P.badges) return;
-  if (migrate(P)) A.save();
-  const set = A.achSet(P), R0 = A.rankOf(P), got = [];
+  if (migrate(P) | rkMigrate(P)) A.save();
+  const set = A.achSet(P), got = [];
   set.forEach(x => { if (!P.badges[x[0]]) { let ok = false; try { ok = x[3](P); } catch (e) { } if (ok) { P.badges[x[0]] = A.dayKey(); got.push(x); } } });
-  if (!got.length) return;
-  A.save();
+  if (got.length) { A.save(); try { A.paintTop && A.paintTop(); } catch (e) { } } /* cập nhật chip hạng trên thanh trên */
+  if (rankAnnounce(P, got) || !got.length) return;
   const R = A.rankOf(P), nm = got.map(x => x[1]);
-  try { A.paintTop && A.paintTop(); } catch (e) { } /* cập nhật chip cấp bậc trên thanh trên */
-  /* vừa mở app (≤ 3 giây) thì chỉ báo nhẹ, không bật màn chúc mừng */
-  if (R.lv > R0.lv) { try { if (performance.now() < 3000) throw 0; rankUp(R, got); } catch (e) { A.toast(`🎉 Lên hạng ${R.emo} ${R.tier}! (${nm.length} thành tựu mới)`); } return; }
-  if (R.st > R0.st) return A.toast(`⭐ Lên ${'★'.repeat(R.st)} · hạng ${R.emo} ${R.tier} (${nm.length === 1 ? nm[0] : nm.length + ' thành tựu mới'})`);
-  if (got.length === 1) { const t = ATIER[A.achTier(got[0][0], R.kid)]; return A.toast(`🏅 Thành tựu ${t[1]}: ${nm[0]}`); }
-  A.toast(`🏅 ${nm.length} thành tựu mới: ${nm.slice(0, 3).join(', ')}${nm.length > 3 ? '…' : ''}`);
+  /* đủ thành tựu mà chưa đủ EXP: nói rõ còn thiếu bao nhiêu EXP */
+  const hint = R.next && !R.needN && R.needE ? ` · còn ${fmtE(R.needE)} nữa lên ${R.next.st ? '★'.repeat(R.next.st) : 'hạng ' + R.nx[2]}` : '';
+  if (got.length === 1) { const t = ATIER[A.achTier(got[0][0], R.kid)]; return A.toast(`🏅 Thành tựu ${t[1]}: ${nm[0]}${hint}`); }
+  A.toast(`🏅 ${nm.length} thành tựu mới: ${nm.slice(0, 3).join(', ')}${nm.length > 3 ? '…' : ''}${hint}`);
 };
 
 /* ---------- ảnh đại diện ---------- */
@@ -532,7 +785,7 @@ A.route('taikhoan', async view => {
     <div class="acard-main">
       <input class="acard-name" id="anm" value="${esc(pr.name)}" maxlength="30" aria-label="Tên người học">
       <div class="acard-meta">${A.rankChip(R)}<span class="chip gray">${esc(R.title)}</span>${l ? `<a class="chip gray" href="#hoso">${esc((l.emo || '') + ' ' + l.label)}</a>` : '<a class="chip gray" href="#hoso">Đặt trình độ</a>'}${zn ? `<span class="chip gray">${zn}</span>` : ''}</div>
-      <div class="rbar">${A.bar(R.into, R.need)}<small>${A.rankNext(R)} · ${R.n}/${R.total} thành tựu${R.kid ? ' của bé' : ''}</small></div>
+      <div class="rbar">${A.rankBars(R)}<small>${A.rankNext(R)} · ${R.n}/${R.total} thành tựu${R.kid ? ' của bé' : ''} · ${fmtE(R.exp)} · <a href="#nhiemvu">Kiếm EXP ›</a></small></div>
       <div class="row" style="gap:8px;margin-top:10px"><a class="btn sm soft" href="#badges">🏅 Thành tựu</a><a class="btn sm soft" href="#hoso">🎚 Trình độ & lộ trình</a><button class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button>${A.isAdmin ? '<a class="btn sm soft adm" href="#quantri">🛠 Quản trị viên</a>' : ''}</div>
     </div>
   </section>
@@ -623,13 +876,21 @@ const GO = { first: 'hoc', l10: 'hoc', l50: 'hoc', perfect: 'hoc', s3: 'home', s
   game: 'games', game50: 'games', kplay10: 'kplay', kplay50: 'kplay', song1: 'ksong', songs: 'ksong', story1: 'kstory', books: 'kstory', color1: 'kcolor', paint: 'kcolor', count5: 'kcount', abc5: 'kbubble', simon5: 'ksimon',
   phon10: 'phatam', pair20: 'phatam', daily7: 'daily', gram10: 'gram', lis10: 'lis', read: 'ir', sgk1: 'sgk', sgk10: 'sgk', cam1: 'cam', trace10: 'ktrace', trace26: 'ktrace', pet1: 'kpet', rec5: 'krec', puz10: 'kpuzzle', bed7: 'kbed',
   place: 'placement', explore: 'hoc', zones: 'hoc', event1: 'event', fw12: 'lehoi', writer: 'w2', sp20: 'sp26', stk8: 'ksticker' };
+/* 4.1.0-beta.3: nơi làm thành tựu mới; nhiệm vụ mở trang Nhiệm vụ */
+Object.assign(GO, { pf1: 'nhiemvu', pf3: 'nhiemvu', pf7: 'nhiemvu', pf14: 'nhiemvu', q30: 'nhiemvu', q100: 'nhiemvu', q300: 'nhiemvu', s21: 'nhiemvu', d50: 'nhiemvu', weekend4: 'nhiemvu',
+  min20: 'hoc', min60: 'hoc', hours3: 'hoc', hours10: 'hoc', hours30: 'hoc', xp5000: 'hoc', xpday200: 'hoc', xpw500: 'nhiemvu',
+  cA1: 'newwords', cA2: 'newwords', cB1: 'newwords', cB2: 'newwords', cC1: 'newwords', vq10: 'vocab', vq50: 'vocab', vq100: 'vocab', spec200: 'vocab', phr50: 'phr', colo100: 'colo', cq10: 'colo',
+  rv300: 'review', rv3000: 'review', fix100: 'missdrill', perf10: 'hoc', perf50: 'hoc', gram25: 'gram', gramall: 'gram', lisall: 'lis', read10: 'read', cloze10: 'cloze', stress6: 'stress', exam10: 'exam',
+  dlgall: 'dlg', role50: 'dlg', talk200: 'aitalk', ai50: 'aitalk', ailife: 'aitalk', aiexam: 'aitalk', aiall: 'aitalk', kai20: 'aitalk', pair100: 'phatam', band6: 'ir', band75: 'ir', spall: 'sp26', p2g10: 'sp26', spk10: 'spk',
+  write20: 'w2', aiw10: 'w2', daily30: 'daily', daily100: 'daily', game200: 'games', event10: 'event', k50: 'kids', sgk25: 'sgk', sgk50: 'sgk', cam2: 'cam', kplay100: 'kplay', count20: 'kcount', abc20: 'kbubble',
+  simon20: 'ksimon', puz100: 'kpuzzle', story10: 'kstory', song50: 'ksong', rec50: 'krec', tracelow: 'ktrace', feed100: 'kpet', bed100: 'kbed', fw50: 'lehoi' });
 A.route('badges', async view => {
   A.checkBadges();
   const P = A.P(), R = A.rankOf(), T = RK(), kid = R.kid, cats = A.achCats(), set = A.achSet(), S = A.S(), vw = S.achv === 'cat' ? 'cat' : 'tier';
   const byId = new Map(A.BADGES.map(x => [x[0], x])), catOf = {};
   cats.forEach(c => c[2].forEach(id => { if (!catOf[id]) catOf[id] = c[0]; }));
   const tierOf = id => A.achTier(id, kid), byT = [0, 1, 2, 3, 4, 5].map(t => set.filter(x => tierOf(x[0]) === t).map(x => x[0]));
-  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: kid ? '🏅 Thành tựu & hạng của bé' : '🏅 Thành tựu & hạng', sub: `${R.n}/${R.total} thành tựu · ${R.emo} Hạng ${esc(R.tier)} ${starTxt(R.st)} · hạng ${R.lv}/${R.max}` });
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: kid ? '🏅 Thành tựu & hạng của bé' : '🏅 Thành tựu & hạng', sub: `${R.n}/${R.total} thành tựu · ✨ ${fmtE(R.exp)} · ${R.emo} Hạng ${esc(R.tier)}${R.st ? ' ' + starTxt(R.st) : ''} · hạng ${R.lv}/${R.max}` });
   const card = id => {
     const x = byId.get(id); if (!x) return '';
     const on = P.badges[id], t = tierOf(id), M = ATIER[t], pr = on ? null : A.achProg(id, P), fx = TIERFX[t];
@@ -643,33 +904,38 @@ A.route('badges', async view => {
     ? `<div class="amode kid"><span>🧸</span><div><b>Bộ thành tựu của bé · ${R.total} thành tựu · 5 độ hiếm · 12 hạng</b><small>Tất cả đều làm được trong khu Trẻ em: thẻ hình, truyện, bài hát, trò chơi, tập viết, thú cưng, nói chuyện với bạn AI. Chỉ tính khi bé học thật, mở xem trang không tính.</small></div></div>`
     : `<div class="amode"><span>🎓</span><div><b>Bộ thành tựu người lớn · ${R.total} thành tựu · 5 độ hiếm · 12 hạng</b><small>Chỉ tính khi bạn học thật (học bài, ôn từ, luyện nói, giữ chuỗi ngày…). Mở xem trang, chọn ảnh, đăng nhập không tính. Hồ sơ trẻ em có bộ thành tựu riêng.</small></div></div>`;
   const hero = `<section class="rkhero rkm-${R.mat}"><a class="rkhs" href="#capbac" title="Xem 12 hạng và hiệu ứng" aria-label="Xem 12 hạng và hiệu ứng">${A.rankEmblem(R.lv, 108, { fx: 2 })}</a>
-    <div class="rkhm"><small>Hạng ${R.lv}/${R.max} · chặng ${esc(R.stage)}</small><h2>${esc(R.tier)} ${rkStars(R)}</h2><p class="rktt">${esc(R.title)}</p><div class="rbar">${A.bar(R.into, R.need)}</div><small>${A.rankNext(R)}</small></div>
-    <div class="rkhn"><b>${R.n}</b><small>/${R.total} thành tựu</small></div></section>`;
-  /* lộ trình từng sao của hạng hiện tại: mốc nào đã đạt nhờ thành tựu nào, mốc tiếp theo nên làm gì */
+    <div class="rkhm"><small>Hạng ${R.lv}/${R.max} · chặng ${esc(R.stage)}</small><h2>${esc(R.tier)} ${rkStars(R)}</h2><p class="rktt">${esc(R.title)}</p>${A.rankBars(R)}<small>${A.rankNext(R)}</small></div>
+    <div class="rkhn"><b>${R.n}</b><small>/${R.total} thành tựu</small><a class="rkhe" href="#nhiemvu" title="EXP: giờ học thật + nhiệm vụ"><b>${R.exp.toLocaleString('vi')}</b><small>EXP ›</small></a></div></section>`;
+  /* lộ trình từng sao của hạng hiện tại: mỗi sao cần đủ thành tựu VÀ đủ EXP; mốc nào đã đạt nhờ thành tựu nào, mốc tiếp theo nên làm gì */
   const earned = set.filter(x => P.badges[x[0]]).sort((p, q) => String(P.badges[p[0]]).localeCompare(String(P.badges[q[0]])));
   const pri = START[kid ? 'kid' : 'adult'], pIx = id => { const i = pri.indexOf(id); return i < 0 ? 99 : i; };
   const sug = set.filter(x => !P.badges[x[0]]).map(x => [x, Math.max(0, ratio(x[0])), tierOf(x[0]), pIx(x[0])]).sort((p, q) => q[1] - p[1] || p[2] - q[2] || p[3] - q[3]).map(z => z[0]);
-  const t0 = T[R.lv - 1], nx = T[R.lv], goals = R.ts.map((m, k) => [m, k + 1]);
-  if (nx) goals.push([nx[0], 0]);
-  let si = 0, prev = t0[0];
+  const L = R.L, base = (R.lv - 1) * 4, goals = [1, 2, 3].map(k => [base + k, k]);
+  if (!R.top) goals.push([R.lv * 4, 0]);
+  let si = 0, prevN = L[base].n;
   const sugItem = x => { const g = A.achProg(x[0], P), go = GO[x[0]]; return `<${go ? `a href="#${go}"` : 'div'} class="spx"><b>${esc(x[1])}</b><small>${esc(x[2])}</small>${g ? `<span class="spb"><span class="apb"><i style="width:${Math.round(100 * g[0] / g[1])}%"></i></span><span class="apn">${g[0].toLocaleString('vi')}/${g[1].toLocaleString('vi')}</span></span>` : ''}${go ? '<em>Làm ngay ›</em>' : ''}</${go ? 'a' : 'div'}>`; };
-  const steps = goals.map(([need, k], gi) => {
-    const cnt = need - prev, done = R.n >= need, cur = !done && R.n >= prev; let body;
-    if (done) body = earned.slice(prev, need).map(x => `<span class="spg">✓ ${esc(x[1])}</span>`).join('') || '<span class="spg">✓ Đã đạt</span>';
-    else { const have = Math.max(0, R.n - prev), take = cnt - have, list = sug.slice(si, si + take); si += take;
-      body = `${have ? `<span class="spg">✓ ${have} thành tựu</span>` : ''}${list.map(sugItem).join('')}`; }
-    prev = need;
+  const steps = goals.map(([gi, k]) => {
+    const g = L[gi], done = R.step >= gi, cur = !done && R.step === gi - 1, okN = R.n >= g.n, okE = R.exp >= g.e; let body;
+    if (done) body = earned.slice(prevN, g.n).map(x => `<span class="spg">✓ ${esc(x[1])}</span>`).join('') || '<span class="spg">✓ Đã đạt</span>';
+    else {
+      const have = Math.max(0, Math.min(R.n, g.n) - prevN), take = Math.max(0, g.n - Math.max(R.n, prevN)), list = sug.slice(si, si + take); si += take;
+      const e0 = Math.min(R.exp, L[gi - 1].e), ep = okE ? 100 : Math.round(100 * Math.max(0, Math.min(1, (R.exp - e0) / Math.max(1, g.e - e0)))), rest = Math.max(0, g.e - R.exp);
+      body = `${have && !okN ? `<span class="spg">✓ Đã có ${have}/${g.n - prevN} thành tựu của mốc này</span>` : ''}${list.map(sugItem).join('')}<a href="#nhiemvu" class="spx spxe${okE ? ' ok' : ''}"><b>✨ EXP ${R.exp.toLocaleString('vi')}/${g.e.toLocaleString('vi')}</b><small>${okE ? 'Đã đủ EXP cho mốc này' : `Còn ${fmtE(rest)}: mỗi phút học thật +1 EXP, xong nhiệm vụ được thưởng thêm`}</small><span class="spb"><span class="apb"><i style="width:${ep}%"></i></span></span>${okE ? '' : '<em>Kiếm EXP ›</em>'}</a>`;
+    }
+    prevN = Math.max(prevN, g.n);
     const lab = k ? `${'★'.repeat(k)}<i>${'★'.repeat(3 - k)}</i>` : A.rankEmblem(R.lv + 1, 26);
-    return `<li class="stp ${done ? 'done' : cur ? 'cur' : 'next'}"><span class="spi">${k ? `<span class="rkst">${lab}</span>` : lab}</span><div class="spc"><b>${k ? `Sao ${k}` : `Lên hạng ${esc(nx[2])}`} <small>· ${need} thành tựu${cnt > 1 && !done ? ` (thêm ${cnt})` : ''}</small></b><div class="spa">${body}</div></div></li>`;
+    const chk = done ? '' : `<span class="spq"><i class="${okN ? 'ok' : ''}">${okN ? '✓' : '○'} ${g.n} thành tựu</i><i class="${okE ? 'ok' : ''}">${okE ? '✓' : '○'} ${fmtE(g.e)}</i></span>`;
+    return `<li class="stp ${done ? 'done' : cur ? 'cur' : 'next'}"><span class="spi">${k ? `<span class="rkst">${lab}</span>` : lab}</span><div class="spc"><b>${k ? `Sao ${k}` : `Lên hạng ${esc(R.nx[2])}`} <small>· ${g.n} thành tựu + ${fmtE(g.e)}</small></b>${chk}<div class="spa">${body}</div></div></li>`;
   }).join('');
-  const path = `<section class="spath"><h2 class="hubh">⭐ Lộ trình sao của hạng ${esc(R.tier)}</h2><p class="small mute">${R.lv === 1 ? `Mới bắt đầu là Tân Binh 0 sao. Mỗi thành tựu = 1 sao: 1 thành tựu ★, 2 thành tựu ★★, 3 thành tựu ★★★, thành tựu thứ 4 lên hạng Sắt.` : R.top ? 'Hạng cao nhất: 3 sao chia đều tới khi đủ bộ thành tựu.' : `Hạng ${esc(R.tier)} từ ${t0[0]} đến ${nx[0] - 1} thành tựu, chia 3 mốc sao; đủ ${nx[0]} thành tựu lên hạng ${esc(nx[2])}.`} ${kid ? 'Bé' : 'Bạn'} đang có <b>${R.n}</b> thành tựu.</p><ol class="sps">${steps}</ol></section>`;
+  const tb = R.lv === 1 ? ` Tân Binh: ★ = ${L[1].n} thành tựu + ${L[1].e} EXP, ★★ = ${L[2].n} + ${L[2].e} EXP, ★★★ = ${L[3].n} + ${L[3].e} EXP, lên Sắt = ${L[4].n} thành tựu + ${L[4].e} EXP.` : '';
+  const path = `<section class="spath"><h2 class="hubh">⭐ Lộ trình sao của hạng ${esc(R.tier)}</h2><p class="small mute">Mỗi sao cần đủ <b>cả hai</b>: số thành tựu và EXP. EXP = 1 EXP cho mỗi phút học thật (để treo app, ẩn app, ở trang chủ hay menu thì không tính) + EXP thưởng khi xong <a href="#nhiemvu">nhiệm vụ</a>.${tb} ${kid ? 'Bé' : 'Bạn'} đang có <b>${R.n}</b> thành tựu và <b>${fmtE(R.exp)}</b>.${R.floor > R.earned ? ' Hạng hiện tại được giữ từ bản trước để không ai bị tụt hạng; mốc tiếp theo tính theo điều kiện mới.' : ''}</p><ol class="sps">${steps}</ol></section>`;
   const ladder = `<div class="ranks">${T.map((t, i) => {
-    const lv = i + 1, st = lv < R.lv ? 'ok' : lv === R.lv ? 'cur' : 'lk', n2 = T[lv];
+    const lv = i + 1, st = lv < R.lv ? 'ok' : lv === R.lv ? 'cur' : 'lk', g = L[i * 4];
     const fr = FRAMES.filter(f => f[0] !== 'none' && frLv(f, kid) === lv);
-    const sv = lv === R.lv ? rkStars(R) : lv < R.lv ? '<span class="rkst">★★★</span>' : '<span class="rkst"><i>★★★</i></span>';
-    return `<div class="rk rkm-${t[5]} ${st}"><em class="rkstg">${esc(t[4])}</em>${A.rankEmblem(lv, 58, { fx: lv === R.lv ? 2 : lv < R.lv ? 1 : 0, lock: lv > R.lv })}<span class="rkn">${esc(t[2])}</span>${sv}<small>Hạng ${lv} · ${n2 ? `${t[0]}–${n2[0] - 1}` : `từ ${t[0]}`} thành tựu</small>${fr.length ? `<small class="rkf">🎁 Khung ${fr.map(f => esc(f[1])).join(', ')}</small>` : ''}${lv === R.lv ? `<b class="rkme">${kid ? 'Bé ở đây' : 'Bạn ở đây'}</b>` : ''}</div>`;
+    const sv = lv === R.lv ? rkStars(R) : lv < R.lv ? '<span class="rkst">★★★</span>' : '';
+    return `<div class="rk rkm-${t[5]} ${st}"><em class="rkstg">${esc(t[4])}</em>${A.rankEmblem(lv, 58, { fx: lv === R.lv ? 2 : lv < R.lv ? 1 : 0, lock: lv > R.lv })}<span class="rkn">${esc(t[2])}</span>${sv}<small>Hạng ${lv} · ${lv === 1 ? 'người mới bắt đầu' : `từ ${g.n} thành tựu + ${fmtE(g.e)}`}</small>${fr.length ? `<small class="rkf">🎁 Khung ${fr.map(f => esc(f[1])).join(', ')}</small>` : ''}${lv === R.lv ? `<b class="rkme">${kid ? 'Bé ở đây' : 'Bạn ở đây'}</b>` : ''}</div>`;
   }).join('')}</div>`;
-  const exp = `Hạng tính theo số thành tựu ${kid ? 'bé' : 'bạn'} mở được. Vào hạng mới là 0 sao, mỗi hạng có 3 sao ★. Tân Binh: mỗi thành tựu = 1 sao, 4 thành tựu lên Sắt; hạng càng cao càng cần nhiều thành tựu hơn cho mỗi sao, huy hiệu càng lộng lẫy (ánh kim → hào quang → tia sáng → lửa → sấm sét → vòng tinh tú). Mỗi hạng tặng một khung ảnh.`;
+  const exp = `Hạng tính theo hai điều kiện: số thành tựu ${kid ? 'bé' : 'bạn'} mở được và EXP (giờ học thật + nhiệm vụ). Vào hạng mới là 0 sao, mỗi hạng có 3 sao ★; đủ 3 sao và đủ điều kiện kế tiếp là lên hạng. Hạng càng cao càng cần nhiều thành tựu và EXP hơn, huy hiệu càng lộng lẫy (ánh kim → hào quang → tia sáng → lửa → sấm sét → vòng tinh tú). Mỗi hạng tặng một khung ảnh.`;
   const sum = `<div class="atsum" role="group" aria-label="Thành tựu theo độ hiếm">${[1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t], g = L.filter(id => P.badges[id]).length; return `<button type="button" class="atc at${t} rkm-${M[2]}${L.length && g === L.length ? ' full' : ''}" data-tj="${t}" title="${M[1]}: ${M[3]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em></button>`; }).join('')}</div>`;
   const secT = [1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t]; if (!L.length) return ''; const g = L.filter(id => P.badges[id]).length;
     return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}"><h2 class="ath"><b class="atb mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em><small>${M[3]}</small></h2><div class="achs">${sortIds(L).map(card).join('')}</div></section>`; }).join('');

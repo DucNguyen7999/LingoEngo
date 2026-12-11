@@ -53,9 +53,12 @@ const qDone = k => quests(k).filter(q => q[5] >= q[3]).length;
 function checkQuests() {
   const P = A.P(), k = today(), c = cd(k); P.pf = P.pf || {};
   const qs = quests(k); if (qs[2][0] === 'les') c.les = qs[2][5];
-  let fin = null; qs.forEach(q => { if (q[5] >= q[3] && !c['q_' + q[0]]) { c['q_' + q[0]] = 1; P.qtot = (P.qtot || 0) + 1; fin = q; } });
-  if (qs.every(q => q[5] >= q[3]) && !P.pf[k]) { P.pf[k] = 1; oXP.call(A, 20); A.toast('⭐ Ngày hoàn hảo! Xong cả 3 nhiệm vụ: +20 XP'); try { A.confetti && A.confetti(document.body); } catch (e) { } }
-  else if (fin) { const n = qs.filter(q => q[5] >= q[3]).length; setTimeout(() => A.toast(`✅ Xong nhiệm vụ: ${fin[2]} (${n}/3)`), 700); }
+  /* 4.1.0-beta.3: mỗi nhiệm vụ xong +10 EXP, ngày hoàn hảo thêm +20 EXP (EXP để lên sao, v-exp.js) */
+  const EQ = (A.EXP_RULE || {}).q || 10, EPF = (A.EXP_RULE || {}).pf || 20, eg = n => (A.expGive ? A.expGive(n, P) : 0);
+  let fin = null; qs.forEach(q => { if (q[5] >= q[3] && !c['q_' + q[0]]) { c['q_' + q[0]] = 1; P.qtot = (P.qtot || 0) + 1; eg(EQ); fin = q; } });
+  if (qs.every(q => q[5] >= q[3]) && !P.pf[k]) { P.pf[k] = 1; eg(EPF); oXP.call(A, 20); A.toast(`⭐ Ngày hoàn hảo! Xong cả 3 nhiệm vụ: +20 XP · +${EQ + EPF} EXP`); try { A.confetti && A.confetti(document.body); } catch (e) { } }
+  else if (fin) { const n = qs.filter(q => q[5] >= q[3]).length; setTimeout(() => A.toast(`✅ Xong nhiệm vụ: ${fin[2]} (${n}/3) · +${EQ} EXP`), 700); }
+  if (fin) A.save();
   A.checkBadges && A.checkBadges();
 }
 /* 4.0.0-beta.10: khu Nhiệm vụ nổi bật hơn: đầu thẻ màu có vòng tiến độ và hộp quà, mỗi nhiệm vụ một màu, thanh tiến độ có sọc chạy,
@@ -68,19 +71,19 @@ const popNew = qs => { const c = cd(), seen = c.qseen = c.qseen || [], out = new
 A.questN = () => qState().n;
 A.questCard = () => {
   const { qs, n } = qState(), pop = popNew(qs), won = n >= 3;
-  return `<section class="qx${won ? ' won' : ''}" id="nhiemvu"><div class="qxh"><span class="qxr" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span>
-    <span class="qxht"><b>🎯 Nhiệm vụ hôm nay</b><small>${won ? '⭐ Ngày hoàn hảo! Đã nhận +20 XP' : `Xong cả 3 = ⭐ Ngày hoàn hảo +20 XP · còn ${leftToday()}`}</small></span>
+  return `<section class="qx${won ? ' won' : ''}" id="nvday"><div class="qxh"><span class="qxr" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span>
+    <span class="qxht"><b>🎯 Nhiệm vụ hôm nay</b><small>${won ? '⭐ Ngày hoàn hảo! Đã nhận +20 XP và +20 EXP' : `Mỗi nhiệm vụ +10 EXP · xong cả 3 = ⭐ Ngày hoàn hảo +20 XP +20 EXP · còn ${leftToday()}`}</small></span>
     <span class="qxg${n === 2 ? ' near' : ''}" aria-hidden="true">${won ? '🏆' : '🎁'}</span></div>
     <div class="qxl">${qs.map(([id, ic, tx, need, href, v], i) => { const ok = v >= need, vv = Math.min(v, need), pc = Math.round(100 * vv / need);
-      return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? 'Xong ✓' : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
+      return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? '+10 EXP ✓' : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
 };
 A.questStrip = () => {
   const { qs, n } = qState(), won = n >= 3;
-  return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#progress" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? 'Đã xong cả 3 · +20 XP' : `Xong cả 3: ⭐ +20 XP · còn ${leftToday()}`}</small></span></a>
+  return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#nhiemvu" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? 'Đã xong cả 3 · +20 XP · +50 EXP' : `Mỗi nhiệm vụ +10 EXP · còn ${leftToday()}`}</small></span></a>
     <div class="qxsl">${qs.map(([id, ic, tx, need, href, v], i) => { const ok = v >= need, vv = Math.min(v, need); return `<a class="qxc c${i}${ok ? ' ok' : ''}" href="${href}" title="${esc(tx)}"><span aria-hidden="true">${ok ? '✓' : ic}</span><b>${esc(id === 'xp' ? need + ' XP' : QSHORT[id] || tx)}</b><small>${ok ? 'Xong' : `${vv}/${need}`}</small><em style="width:${Math.round(100 * vv / need)}%"></em></a>`; }).join('')}</div></section>`;
 };
-/* bấm dải nhiệm vụ trên trang chủ → mở Tiến độ và cuộn tới thẻ nhiệm vụ */
-document.addEventListener('click', e => { const a = e.target.closest('[data-qx]'); if (!a) return; e.preventDefault(); A.go('progress'); setTimeout(() => { const q = document.getElementById('nhiemvu'); q && q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 450); });
+/* bấm dải nhiệm vụ trên trang chủ → mở trang Nhiệm vụ & EXP (4.1.0-beta.3) */
+document.addEventListener('click', e => { const a = e.target.closest('[data-qx]'); if (!a) return; e.preventDefault(); A.go('nhiemvu'); });
 /* 4.0.0-beta.10: lịch học theo tháng (thay "5 tuần gần nhất"): xem tháng trước / sau, bấm một ngày để xem ngày đó học gì */
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], DOWL = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const festMain = y => { const m = {}; try { (A.FESTS || []).forEach(f => { const w = f[3](y); if (w) m[w[2]] = f[1]; }); } catch (e) { } return m; };

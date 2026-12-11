@@ -6,20 +6,20 @@
 'use strict';
 const A = window.App, esc = A.esc || (s => String(s));
 
-/* [số thành tựu để vào hạng, emoji (cho chữ thuần: thông báo, ảnh Bảng khen), tên hạng, danh hiệu, chặng, chất liệu] */
+/* [số thành tựu để vào hạng (bộ người lớn; mốc thật theo từng bộ + EXP ở v-acct.js A.rankLadder), emoji (cho chữ thuần: thông báo, ảnh Bảng khen), tên hạng, danh hiệu, chặng, chất liệu] */
 const RANKS = [
   [0, '🔰', 'Tân Binh', 'Bước Đầu Hành Trình', 'Khởi đầu', 'wood'],
   [4, '⚙️', 'Sắt', 'Sắt Thép Tôi Luyện', 'Khởi đầu', 'iron'],
-  [8, '🥉', 'Đồng', 'Đồng Kiên Cường', 'Khởi đầu', 'bronze'],
-  [12, '🥈', 'Bạc', 'Bạc Lấp Lánh', 'Vững bước', 'silver'],
-  [17, '🥇', 'Vàng', 'Vàng Rực Rỡ', 'Vững bước', 'gold'],
-  [22, '💠', 'Bạch Kim', 'Bạch Kim Vĩnh Cửu', 'Vững bước', 'plat'],
-  [28, '❇️', 'Lục Bảo', 'Lục Bảo Huyền Bí', 'Bứt phá', 'emerald'],
-  [34, '💎', 'Kim Cương', 'Kim Cương Bất Diệt', 'Bứt phá', 'diamond'],
-  [41, '⚜️', 'Tinh Anh', 'Tinh Anh Vô Song', 'Bứt phá', 'elite'],
-  [49, '🔥', 'Cao Thủ', 'Cao Thủ Thượng Thừa', 'Tinh hoa', 'master'],
-  [58, '⚡', 'Đại Cao Thủ', 'Đại Cao Thủ Vô Địch', 'Tinh hoa', 'grand'],
-  [68, '👑', 'Huyền Thoại', 'Huyền Thoại Bất Tử', 'Tinh hoa', 'legend']];
+  [10, '🥉', 'Đồng', 'Đồng Kiên Cường', 'Khởi đầu', 'bronze'],
+  [17, '🥈', 'Bạc', 'Bạc Lấp Lánh', 'Vững bước', 'silver'],
+  [25, '🥇', 'Vàng', 'Vàng Rực Rỡ', 'Vững bước', 'gold'],
+  [34, '💠', 'Bạch Kim', 'Bạch Kim Vĩnh Cửu', 'Vững bước', 'plat'],
+  [44, '❇️', 'Lục Bảo', 'Lục Bảo Huyền Bí', 'Bứt phá', 'emerald'],
+  [56, '💎', 'Kim Cương', 'Kim Cương Bất Diệt', 'Bứt phá', 'diamond'],
+  [69, '⚜️', 'Tinh Anh', 'Tinh Anh Vô Song', 'Bứt phá', 'elite'],
+  [83, '🔥', 'Cao Thủ', 'Cao Thủ Thượng Thừa', 'Tinh hoa', 'master'],
+  [98, '⚡', 'Đại Cao Thủ', 'Đại Cao Thủ Vô Địch', 'Tinh hoa', 'grand'],
+  [115, '👑', 'Huyền Thoại', 'Huyền Thoại Bất Tử', 'Tinh hoa', 'legend']];
 /* hiệu ứng của từng hạng (bản đầy đủ) — mô tả hiện ở trang 12 hạng */
 const FXN = ['Huy hiệu gỗ mộc mạc, mầm non đang lớn', 'Thép tôi có đinh tán, ánh kim lướt qua', 'Khiên đồng hai vạch, vòng nguyệt quế, toả ấm',
   'Đôi cánh bạc nhỏ, hào quang trắng, lấp lánh', 'Khiên vương miện vàng, hồng ngọc, tia sáng xoay', 'Pha lê bạch kim, cánh lớn, hào quang xanh ngọc',
@@ -232,11 +232,12 @@ A.rankName = lv => (RANKS[Math.max(1, Math.min(12, lv | 0 || 1)) - 1] || RANKS[0
 /* ---------- trang 12 hạng & hiệu ứng (#capbac) ---------- */
 A.route('capbac', async view => {
   const R = A.rankOf ? A.rankOf() : { lv: 1, n: 0, total: 0 }, kid = !!R.kid;
-  const b = A.page(view, { crumbs: [['home', 'Hôm nay'], ['badges', 'Thành tựu & hạng']], title: '🏆 12 hạng của Lingo Engo', sub: `Hạng dựa trên số thành tựu ${kid ? 'của bé' : 'bạn'} mở được · mỗi hạng 3 sao · hạng càng cao huy hiệu càng lộng lẫy` });
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay'], ['badges', 'Thành tựu & hạng']], title: '🏆 12 hạng của Lingo Engo', sub: `Hạng dựa trên thành tựu ${kid ? 'của bé' : 'bạn'} mở được và EXP (giờ học thật + nhiệm vụ) · mỗi hạng 3 sao · hạng càng cao huy hiệu càng lộng lẫy` });
+  const LD = A.rankLadder ? A.rankLadder(kid) : null;
   b.innerHTML = `<div class="rkgal">${STAGES.map((st, si) => `<section class="rkgs"><h2 class="hubh rkgh">${['🌱', '🛡', '🚀', '👑'][si]} Chặng ${si + 1} · ${esc(st[0])}<small>${esc(st[1])}</small></h2><div class="rkgg">${RANKS.slice(si * 3, si * 3 + 3).map((r, k) => {
     const lv = si * 3 + k + 1, cur = lv === R.lv, got = lv <= R.lv, nx = RANKS[lv];
-    return `<article class="rkgc rkm-${r[5]}${cur ? ' cur' : ''}${got ? '' : ' lk'}"><div class="rkgv">${A.rankEmblem(lv, 132, { fx: 2 })}</div><b class="rkgn">${esc(r[2])}</b><span class="rkgt">${esc(r[3])}</span><small>Hạng ${lv}/12 · ${nx ? `${r[0]}–${nx[0] - 1}` : `từ ${r[0]}`} thành tựu</small><small class="rkgf">✨ ${esc(FXN[lv - 1])}</small>${cur ? `<em class="rkme">${kid ? 'Bé ở đây' : 'Bạn ở đây'}</em>` : got ? '<em class="rkgok">✓ Đã đạt</em>' : ''}</article>`;
+    return `<article class="rkgc rkm-${r[5]}${cur ? ' cur' : ''}${got ? '' : ' lk'}"><div class="rkgv">${A.rankEmblem(lv, 132, { fx: 2 })}</div><b class="rkgn">${esc(r[2])}</b><span class="rkgt">${esc(r[3])}</span><small>Hạng ${lv}/12 · ${lv === 1 ? 'người mới bắt đầu' : LD ? `từ ${LD[(lv - 1) * 4].n} thành tựu + ${LD[(lv - 1) * 4].e.toLocaleString('vi')} EXP` : `từ ${r[0]} thành tựu`}</small><small class="rkgf">✨ ${esc(FXN[lv - 1])}</small>${cur ? `<em class="rkme">${kid ? 'Bé ở đây' : 'Bạn ở đây'}</em>` : got ? '<em class="rkgok">✓ Đã đạt</em>' : ''}</article>`;
   }).join('')}</div></section>`).join('')}</div>
-  <p class="small mute rkgnote">Hạng tính theo số thành tựu mở được bằng việc học thật: học bài, ôn từ, luyện nói, giữ chuỗi ngày… Mở app, xem trang, chọn ảnh hay đăng nhập không tính. <a href="#badges">Xem thành tựu của ${kid ? 'bé' : 'bạn'} ›</a></p>`;
+  <p class="small mute rkgnote">Mỗi sao, mỗi hạng cần đủ cả hai: thành tựu mở bằng việc học thật (học bài, ôn từ, luyện nói, giữ chuỗi ngày…) và EXP (1 EXP cho mỗi phút học thật, cộng EXP thưởng khi xong nhiệm vụ). Mở app, xem trang, chọn ảnh, đăng nhập hay để treo app không tính. <a href="#badges">Xem thành tựu của ${kid ? 'bé' : 'bạn'} ›</a> · <a href="#nhiemvu">Nhiệm vụ & EXP ›</a></p>`;
 });
 })();

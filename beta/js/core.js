@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '4.1.0', build: '261211.4', channel: window.LE_CHANNEL || '' };
+const App = window.App = { routes: {}, ver: '4.1.0', build: '261211.5', channel: window.LE_CHANNEL || '' };
 if (App.channel) App.ver += '-' + App.channel + '.' + (window.LE_BETA || 1);
 const D = window.D = window.D || {};
 
@@ -341,6 +341,10 @@ App.say = function (text, opt = {}) {
     return t.speak(text, { voice, language: 'en', rate: clamp((opt.rate || 1) * App.S().rate, 0.7, 1.5) }).catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) return sy(); });
   });
 };
+/* 4.1.0: biết app đang đọc tiếng Anh (nghe bài, nghe hội thoại cũng là học thật, dù không chạm màn hình) */
+{ const say0 = App.say; let sayN = 0, sayT = 0;
+  App.say = function () { sayN++; sayT = Date.now(); let p; try { p = say0.apply(this, arguments); } catch (e) { sayN = Math.max(0, sayN - 1); throw e; } Promise.resolve(p).catch(() => { }).then(() => { sayN = Math.max(0, sayN - 1); sayT = Date.now(); }); return p; };
+  App.isSpeaking = () => { try { if (SY && SY.speaking) return true; } catch (e) { } return (sayN > 0 && Date.now() - sayT < 120000) || Date.now() - sayT < 4000; }; }
 /* đọc nhiều câu nối tiếp (hội thoại, bài nghe) */
 App.sayLines = async function (lines, onLine, token) {
   App.stop(); const me = token || {}; App._sayTok = me;

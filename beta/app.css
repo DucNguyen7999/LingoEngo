@@ -1369,3 +1369,54 @@ a.spx:hover{border-style:solid;border-color:color-mix(in srgb,var(--z,#2563eb) 4
 .rkgnote{margin-top:4px}
 .hubh.rkgh{display:block}
 .rkgh small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--mute)}
+
+/* 4.1.0: nhãn cấp CEFR của từng từ (Từ vựng, tra cứu trong kho từ) — đặc: theo danh sách chuẩn; viền + ≈: ước tính */
+.cefrtag{display:inline-block;margin:0 6px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:800;line-height:18px;vertical-align:2px;color:#fff;background:var(--cc,#2563eb);letter-spacing:.02em}
+.cefrtag.est{background:transparent;color:light-dark(var(--cc,#2563eb),#dbe4f3);border:1px solid var(--cc,#2563eb);line-height:16px;font-weight:700}
+/* 4.1.0: bài kiểm tra trình độ mới */
+.plq{font-size:20px;line-height:1.5;margin:12px 0 6px;font-weight:600}
+.plq .plgap{display:inline-block;min-width:4.5em;border-bottom:3px solid var(--brand,#2563eb);color:transparent;line-height:1.1}
+.plvn{margin:0 0 4px;color:var(--mute,#64748b);font-size:15px}
+.plbrk{display:grid;gap:6px;margin-top:12px;max-width:520px}
+.plbrk .plrow{display:grid;grid-template-columns:34px 1fr 64px;gap:8px;align-items:center;font-size:14px}
+.plbrk .plrow span{text-align:right;color:var(--mute,#64748b)}
+.plbrk .plrow.ok span{color:#16a34a;font-weight:700}
+.plold{margin-bottom:12px}
+/* 4.1.0-beta.3: hai điều kiện lên sao (thành tựu + EXP) và trang Nhiệm vụ & EXP */
+.rk2b{display:flex;flex-direction:column;gap:5px;margin:8px 0 6px;max-width:420px}
+.rk2r{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12.5px}
+.rk2r .rk2l{font-weight:700;color:var(--ink);white-space:nowrap}
+.rk2r .apb{max-width:none;height:8px}
+.rk2r>b{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk2r.rk2ok>b{color:light-dark(#047857,#34d399)}.rk2r.rk2ok .apb i{background:linear-gradient(90deg,#059669,#34d399)}
+.rkhn .rkhe{display:block;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.rkhn .rkhe b{font-size:22px;color:light-dark(#b45309,#fcd34d)}
+.spq{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.spq i{font-style:normal;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--mute)}
+.spq i.ok{background:light-dark(#dcfce7,color-mix(in srgb,#16a34a 22%,transparent));color:light-dark(#15803d,#86efac)}
+.spx.spxe{border-style:solid;border-color:light-dark(#fcd34d,color-mix(in srgb,#f59e0b 45%,transparent));background:light-dark(#fffbeb,color-mix(in srgb,#f59e0b 10%,var(--paper)))}
+.spx.spxe .apb i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.spx.spxe.ok{border-color:light-dark(#86efac,color-mix(in srgb,#16a34a 45%,transparent));background:light-dark(#f0fdf4,color-mix(in srgb,#16a34a 10%,var(--paper)))}
+.nvexp{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.2fr);gap:14px 18px;align-items:center;padding:16px 18px;margin-bottom:14px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px -22px rgba(49,46,129,.5)}
+.nvx1{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:120px;padding:10px 14px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#b45309,#f59e0b 55%,#fbbf24);text-align:center}
+.nvx1 b{font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums}.nvx1 small{font-size:12px;opacity:.95;font-weight:700;color:#fff}
+.nvx2{display:flex;flex-direction:column;gap:6px;font-size:14px}.nvx2 em{font-style:normal;font-weight:800;color:light-dark(#b45309,#fcd34d);white-space:nowrap}
+.nvx3{display:flex;flex-direction:column;gap:2px;min-width:0}.nvx3 small{color:var(--mute);font-size:12.5px}.nvx3 .nvrk{text-decoration:none;align-self:flex-start}
+@media (max-width:760px){.nvexp{grid-template-columns:auto minmax(0,1fr)}.nvx3{grid-column:1/-1}}
+@media (max-width:420px){.nvexp{grid-template-columns:1fr}.nvx1{padding:12px 14px}.nvx1 b{font-size:38px}}
+.nvwk,.nvhist{margin-top:14px;border-radius:22px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.nvwk .nvwh{color:#fff;background:linear-gradient(120deg,#065f46,#0f766e 48%,#0e7490)}.nvwk.won .nvwh{background:linear-gradient(120deg,#92400e,#b45309 45%,#a16207)}
+.nvwh{display:flex;align-items:center;gap:12px;padding:14px 16px}.nvwh>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.nvwh b{font-size:17px}.nvwh small{font-size:12.5px;opacity:.92;color:#fff}
+.nvhist .nvwh{border-bottom:1px solid var(--line)}.nvhist .nvwh small{color:var(--mute);opacity:1}
+.nvwl{display:flex;flex-direction:column;gap:8px;padding:12px}
+.nvwi{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:light-dark(#f8fafc,color-mix(in srgb,#fff 4%,transparent));border:1px solid var(--line);color:inherit;text-decoration:none}
+.nvwe{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:light-dark(#ccfbf1,color-mix(in srgb,#14b8a6 22%,transparent));color:light-dark(#0f766e,#5eead4);font-weight:800}
+.nvwt{display:flex;flex-direction:column;gap:7px;min-width:0}.nvwt b{font-size:14.5px;line-height:1.3}.nvwt .apb{max-width:none;height:9px}.nvwt .apb i{background:linear-gradient(90deg,#14b8a6,#06b6d4)}
+.nvwn{font-weight:800;font-size:13.5px;white-space:nowrap;color:light-dark(#0f766e,#5eead4)}
+.nvwi.ok{background:light-dark(#f0fdf4,color-mix(in srgb,#16a34a 12%,transparent))}.nvwi.ok .nvwe{background:#16a34a;color:#fff}.nvwi.ok .nvwn{color:light-dark(#15803d,#86efac)}
+.nvbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;padding:14px 16px 12px;height:170px}
+.nvbars>div{display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;min-width:0}
+.nvbc{flex:1;width:100%;max-width:34px;display:flex;flex-direction:column-reverse;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.nvbc i{display:block;width:100%}.nvbc i.nvt{background:linear-gradient(0deg,#0d9488,#22d3ee)}.nvbc i.nvq{background:linear-gradient(0deg,#d97706,#fbbf24)}
+.nvbars b{font-size:12px;min-height:15px}.nvbars small{font-size:11.5px;color:var(--mute)}
+.nvhow{margin-top:14px}.nvhow ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.5}

@@ -26,6 +26,30 @@ const FAM = [
 A.vocabFam = FAM;
 const famOf = (li, ti) => FAM.find(f => f.t.some(([a, b]) => a === li && b === ti));
 const lvChip = li => `<span class="chip" style="background:${LVL[li][1]};color:#fff">${LVL[li][0]}</span>`;
+/* 4.1.0: cấp CEFR thật của từng từ (data/cefr.js: CEFR-J Wordlist 1.5 + Octanove C1/C2; từ không có trong danh sách thì ước tính).
+   Chủ đề hiện cấp theo từ bên trong (vd. "A2–B1"); lọc "Theo cấp độ" và từ mới mỗi ngày dùng cấp thật này. Mã tiến độ v:<cấp>.<chủ đề>.<từ> giữ nguyên. */
+const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], CEFR_C = ['#16a34a', '#0891b2', '#2563eb', '#7c3aed', '#be123c', '#9d174d'];
+const CEFR_NAME = ['A1 · Cơ bản', 'A2 · Sơ cấp', 'B1 · Trung cấp', 'B2 · Trung cấp cao', 'C1 · Nâng cao', 'C2 · Thành thạo'];
+A.CEFR = CEFR;
+A.cefrOf = (li, ti, wi) => { const s = D.cefr && D.cefr.v[li] && D.cefr.v[li][ti], ch = s ? s[wi] : ''; if (!ch) return null; const d = '123456'.indexOf(ch); return d >= 0 ? { lv: d + 1, rel: true } : { lv: 'abcdef'.indexOf(ch) + 1, rel: false }; };
+A.cefrKey = id => { const m = /^v:(\d+)\.(\d+)\.(\d+)$/.exec(id); return m ? A.cefrOf(+m[1], +m[2], +m[3]) : null; };
+const tlvC = {};
+/* cấp của chủ đề: [thấp (tứ phân vị 1), giữa (trung vị), cao (tứ phân vị 3)] theo cấp của các từ */
+A.topicCefr = (li, ti) => {
+  const k = li + '.' + ti; if (tlvC[k]) return tlvC[k];
+  const s = D.cefr && D.cefr.v[li] && D.cefr.v[li][ti]; if (!s) return null;
+  const a = [...s].map(ch => { const d = '123456'.indexOf(ch); return d >= 0 ? d + 1 : 'abcdef'.indexOf(ch) + 1; }).filter(x => x > 0).sort((x, y) => x - y);
+  if (!a.length) return null; const q = f => a[Math.min(a.length - 1, Math.floor(f * a.length))];
+  return (tlvC[k] = [q(0.25), q(0.5), q(0.75)]);
+};
+/* cấp hiển thị gộp C2 vào C1 (app có 5 cấp A1 → C1) */
+const tMid = (li, ti) => { const c = A.topicCefr(li, ti); return c ? Math.min(5, c[1]) : [1, 2, 3, 4, 4, 5][li]; };
+const tChip = (li, ti) => {
+  const c = A.topicCefr(li, ti); if (!c) return lvChip(li);
+  const lo = Math.min(5, c[0]), hi = Math.min(5, c[2]), mid = Math.min(5, c[1]), txt = lo === hi ? CEFR[mid - 1] : CEFR[lo - 1] + '–' + CEFR[hi - 1];
+  return `${li === 4 ? lvChip(4) + ' ' : ''}<span class="chip" style="background:${CEFR_C[mid - 1]};color:#fff" title="Cấp CEFR của các từ trong chủ đề">${txt}</span>`;
+};
+A.cefrTag = (li, ti, wi) => { const c = A.cefrOf(li, ti, wi); return c ? `<span class="cefrtag${c.rel ? '' : ' est'}" style="--cc:${CEFR_C[c.lv - 1]}" title="${c.rel ? 'Cấp CEFR theo danh sách chuẩn' : 'Cấp CEFR ước tính'}">${c.rel ? '' : '≈'}${CEFR[c.lv - 1]}</span>` : ''; };
 const vCards = (li, ti) => D.vocab.levels[li].t[ti].w.map((w, i) => ({ id: `v:${li}.${ti}.${i}`, w: w[0], ipa: w[1], vn: w[3], ex: w[6], exvn: w[7], pos: w[2], df: w[4] }));
 const isLearned = id => { const P = A.P(); return (P.srs[id] || [])[3] >= 1 || !!P.known[id]; };
 const learnedIn = (li, ti) => D.vocab.levels[li].t[ti].w.filter((w, i) => isLearned(`v:${li}.${ti}.${i}`)).length;
@@ -37,10 +61,10 @@ function vocabIndex() {
 }
 function topicCard(li, ti) {
   const t = D.vocab.levels[li].t[ti], n = learnedIn(li, ti), d = A.P().done[`vq:${li}.${ti}`];
-  return `<a class="card" href="#vocab-${li}-${ti}"><span class="tab" style="background:${LVL[li][1]}"></span><div class="row" style="justify-content:space-between">${lvChip(li)}${d ? `<span class="chip ok">${d.best}/${d.total}</span>` : ''}</div><h3>${esc(t.vn)}</h3><span class="en">${esc(t.en)}</span><div class="foot">${A.bar(n, t.w.length)}<span>${n}/${t.w.length}</span></div></a>`;
+  return `<a class="card" href="#vocab-${li}-${ti}"><span class="tab" style="background:${LVL[li][1]}"></span><div class="row" style="justify-content:space-between"><span>${tChip(li, ti)}</span>${d ? `<span class="chip ok">${d.best}/${d.total}</span>` : ''}</div><h3>${esc(t.vn)}</h3><span class="en">${esc(t.en)}</span><div class="foot">${A.bar(n, t.w.length)}<span>${n}/${t.w.length}</span></div></a>`;
 }
 A.route('vocab', async (view, args) => {
-  await A.need('vocab'); const L = D.vocab.levels;
+  await A.need('vocab', 'cefr'); const L = D.vocab.levels;
   if (args.length >= 2) return vocabTopic(view, +args[0], +args[1], args[2]);
   const st = A.store(); const S = st.vtool = Object.assign({ lv: -1, view: 'fam', q: '' }, st.vtool || {});
   if (args[0] != null && /^\d+$/.test(args[0])) { S.lv = +args[0]; S.view = 'fam'; }
@@ -53,19 +77,28 @@ A.route('vocab', async (view, args) => {
       <div class="row" style="margin-top:10px"><div class="seg" id="vl"><button data-l="-1" aria-pressed="${S.lv < 0}">Mọi cấp</button>${LVL_ORDER.map(li => `<button data-l="${li}" aria-pressed="${S.lv === li}">${LVL[li][0] === 'CN' ? 'Chuyên ngành' : LVL[li][0]}</button>`).join('')}</div>
       <div class="seg" id="vv"><button data-v="fam" aria-pressed="${S.view === 'fam'}">Theo chủ đề</button><button data-v="lvl" aria-pressed="${S.view === 'lvl'}">Theo cấp độ</button></div></div></div>
     <div id="vr"></div><div id="vt"></div>`;
-  const okLv = li => S.lv < 0 || S.lv === li;
+  /* 4.1.0: nút lọc A1…C1 lọc theo cấp CEFR thật của chủ đề; "Chuyên ngành" vẫn là nhóm từ chuyên ngành */
+  const LVW = { 0: 1, 1: 2, 2: 3, 3: 4, 5: 5 };
+  const okT = (li, ti) => S.lv < 0 || (S.lv === 4 ? li === 4 : li !== 4 && tMid(li, ti) === LVW[S.lv]);
+  const okLv = li => S.lv < 0 || L[li].t.some((t, ti) => okT(li, ti));
   const drawTopics = () => {
     const out = $('#vt', b), last = st.last && /^vocab-\d+-\d+$/.test(st.last.h) ? st.last : null;
     let h = last ? `<div class="note row" style="justify-content:space-between">Học tiếp: <b>${esc(last.t)}</b><a class="btn sm" href="#${esc(last.h)}">Mở</a></div>` : '';
     if (S.view === 'fam') {
-      h += `<div class="jump">${FAM.map(f => { const ts = f.t.filter(([li]) => okLv(li)); return ts.length ? `<a class="chip gray" href="#vf-${f.id}" data-jump="${f.id}" style="min-height:34px">${f.ico} ${esc(f.vn)} · ${ts.length}</a>` : ''; }).join('')}</div>`;
+      h += `<div class="jump">${FAM.map(f => { const ts = f.t.filter(([li, ti]) => okT(li, ti)); return ts.length ? `<a class="chip gray" href="#vf-${f.id}" data-jump="${f.id}" style="min-height:34px">${f.ico} ${esc(f.vn)} · ${ts.length}</a>` : ''; }).join('')}</div>`;
       h += FAM.map(f => {
-        const ts = f.t.filter(([li]) => okLv(li)).sort((a, c) => LVL_ORDER.indexOf(a[0]) - LVL_ORDER.indexOf(c[0]) || a[1] - c[1]); if (!ts.length) return '';
+        const ts = f.t.filter(([li, ti]) => okT(li, ti)).sort((a, c) => (a[0] === 4) - (c[0] === 4) || tMid(a[0], a[1]) - tMid(c[0], c[1]) || LVL_ORDER.indexOf(a[0]) - LVL_ORDER.indexOf(c[0]) || a[1] - c[1]); if (!ts.length) return '';
         const nw = ts.reduce((s, [li, ti]) => s + L[li].t[ti].w.length, 0), nl = ts.reduce((s, [li, ti]) => s + learnedIn(li, ti), 0);
         return `<section id="vf-${f.id}" class="vfam" style="scroll-margin-top:200px"><header class="vfh"><span class="vfi">${f.ico}</span><div class="vft"><h2>${esc(f.vn)}</h2><span>${esc(f.en)} · ${ts.length} chủ đề · ${nw} từ</span></div><div class="vfp">${A.bar(nl, nw)}<b>${nl}/${nw}</b></div></header><div class="grid vgrid">${ts.map(([li, ti]) => topicCard(li, ti)).join('')}</div></section>`;
       }).join('');
     } else {
-      h += LVL_ORDER.filter(okLv).map(li => `<section class="vfam"><header class="vfh"><span class="vfi">${lvChip(li)}</span><div class="vft"><h2>${esc(LVL_NAME[li])}</h2><span>${esc(L[li].en)} · ${L[li].t.length} chủ đề</span></div></header><div class="grid vgrid">${L[li].t.map((t, ti) => topicCard(li, ti)).join('')}</div></section>`).join('');
+      /* nhóm theo cấp CEFR thật của chủ đề (A1 → C1), rồi nhóm Chuyên ngành */
+      const all = []; L.forEach((l, li) => l.t.forEach((t, ti) => all.push([li, ti])));
+      h += [1, 2, 3, 4, 5, 0].map(c => {
+        const ts = all.filter(([li, ti]) => (c ? li !== 4 && tMid(li, ti) === c : li === 4) && okT(li, ti)); if (!ts.length) return '';
+        const nw = ts.reduce((s, [li, ti]) => s + L[li].t[ti].w.length, 0);
+        return `<section class="vfam"><header class="vfh"><span class="vfi">${c ? `<span class="chip" style="background:${CEFR_C[c - 1]};color:#fff">${CEFR[c - 1]}</span>` : lvChip(4)}</span><div class="vft"><h2>${esc(c ? CEFR_NAME[c - 1] : LVL_NAME[4])}</h2><span>${ts.length} chủ đề · ${nw} từ</span></div></header><div class="grid vgrid">${ts.map(([li, ti]) => topicCard(li, ti)).join('')}</div></section>`;
+      }).join('');
     }
     out.innerHTML = h;
   };
@@ -76,7 +109,7 @@ A.route('vocab', async (view, args) => {
     vocabIndex().forEach(x => { if (!okLv(x.li)) return; let v = 0; if (x.en === q) v = 100; else if (x.en.startsWith(q)) v = 80; else if (re.test(x.en)) v = 60; else if (x.en.includes(q)) v = 40; else if (re.test(x.vn)) v = 35; else if (x.vn.includes(q)) v = 20; else if (q.length > 3 && x.more.includes(q)) v = 8; if (v) sc.push([v - x.en.length / 100, x]); });
     sc.sort((a, c) => c[0] - a[0]); $('#vt', b).hidden = true;
     out.innerHTML = `<div class="row" style="justify-content:space-between;margin:12px 0"><b>${sc.length} từ${S.lv >= 0 ? ' · ' + esc(LVL_NAME[S.lv]) : ''}${sc.length > 60 ? ' · hiện 60 từ đầu' : ''}</b><button class="btn sm ghost" id="vclr">Xoá tìm kiếm · xem chủ đề</button></div>` +
-      (sc.length ? `<div class="words">${sc.slice(0, 60).map(([, x]) => { const w = x.w, id = `v:${x.li}.${x.ti}.${x.i}`, t = L[x.li].t[x.ti]; return `<div class="wrow">${A.spk(w[0])}<div><span class="w">${esc(w[0])}</span><span class="pos">${esc(w[2])} ${esc(w[1])}</span><div class="vn">${esc(w[3])}</div>${w[4] ? `<div class="ex">${esc(w[4])}</div>` : ''}${w[6] ? `<div class="ex"><b>${esc(w[6])}</b> — ${esc(w[7])}</div>` : ''}<div class="row" style="margin-top:6px">${lvChip(x.li)}<a class="chip gray" href="#vocab-${x.li}-${x.ti}">${esc(famOf(x.li, x.ti).ico)} ${esc(t.vn)} ›</a></div></div>${knownBtnV(id)}</div>`; }).join('')}</div>`
+      (sc.length ? `<div class="words">${sc.slice(0, 60).map(([, x]) => { const w = x.w, id = `v:${x.li}.${x.ti}.${x.i}`, t = L[x.li].t[x.ti]; return `<div class="wrow">${A.spk(w[0])}<div><span class="w">${esc(w[0])}</span>${A.cefrTag(x.li, x.ti, x.i)}<span class="pos">${esc(w[2])} ${esc(w[1])}</span><div class="vn">${esc(w[3])}</div>${w[4] ? `<div class="ex">${esc(w[4])}</div>` : ''}${w[6] ? `<div class="ex"><b>${esc(w[6])}</b> — ${esc(w[7])}</div>` : ''}<div class="row" style="margin-top:6px">${lvChip(x.li)}<a class="chip gray" href="#vocab-${x.li}-${x.ti}">${esc(famOf(x.li, x.ti).ico)} ${esc(t.vn)} ›</a></div></div>${knownBtnV(id)}</div>`; }).join('')}</div>`
         : '<div class="empty">Không tìm thấy trong kho từ vựng. Thử gõ ngắn hơn, gõ không dấu, hoặc chọn "Mọi cấp". Muốn tìm cả câu, mẫu câu, collocation: dùng <a href="#search">Tra cứu</a>.</div>');
     const c = $('#vclr', b); if (c) c.onclick = () => { $('#vq', b).value = ''; drawSearch(); };
   };
@@ -101,13 +134,14 @@ function vocabTopic(view, li, ti, mode) {
   A.remember(`vocab-${li}-${ti}`, t.vn);
   const cs = vCards(li, ti);
   const fam = famOf(li, ti);
-  const b = A.page(view, { crumbs: CR.concat([['vocab', 'Từ vựng'], ['vocab-g' + fam.id, fam.ico + ' ' + fam.vn]]), title: t.vn, sub: `${t.en} · ${t.w.length} từ · cấp ${LVL_NAME[li]}`,
+  const tc = A.topicCefr(li, ti), tcl = tc ? (Math.min(5, tc[0]) === Math.min(5, tc[2]) ? CEFR[Math.min(5, tc[1]) - 1] : CEFR[Math.min(5, tc[0]) - 1] + '–' + CEFR[Math.min(5, tc[2]) - 1]) : '';
+  const b = A.page(view, { crumbs: CR.concat([['vocab', 'Từ vựng'], ['vocab-g' + fam.id, fam.ico + ' ' + fam.vn]]), title: t.vn, sub: `${t.en} · ${t.w.length} từ · ${li === 4 ? 'chuyên ngành · ' : ''}cấp ${tcl || LVL_NAME[li]}`,
     actions: `<button class="btn" data-m="cards">${A.ic('review')} Học thẻ</button><button class="btn soft" data-m="quiz">Luyện tập 10 câu</button><button class="btn soft" data-m="dict">🎧 Nghe – gõ</button><button class="btn ghost" data-m="game">${A.ic('game')} Chơi</button>` });
   let hide = false;
   const list = () => {
     const P = A.P();
     b.innerHTML = `<div class="row" style="margin-bottom:10px"><div class="seg" id="hv"><button aria-pressed="${!hide}" data-h="0">Hiện nghĩa</button><button aria-pressed="${hide}" data-h="1">Che nghĩa (tự kiểm tra)</button></div><span class="mute">Bấm 🔊 để nghe · 🎙 để nói thử</span></div>
-    <div class="words">${t.w.map((w, i) => { const s = P.srs[`v:${li}.${ti}.${i}`]; return `<div class="wrow">${A.spk(w[0])}<div><span class="w">${esc(w[0])}</span><span class="pos">${esc(w[2])} ${esc(w[1])}</span>
+    <div class="words">${t.w.map((w, i) => { const s = P.srs[`v:${li}.${ti}.${i}`]; return `<div class="wrow">${A.spk(w[0])}<div><span class="w">${esc(w[0])}</span>${A.cefrTag(li, ti, i)}<span class="pos">${esc(w[2])} ${esc(w[1])}</span>
       <div class="vn" ${hide ? 'style="filter:blur(6px)" onclick="this.style.filter=\'\'"' : ''}>${esc(w[3])}</div>${w[4] ? `<div class="ex">${esc(w[4])}${w[5] ? ' · ≈ ' + esc(w[5]) : ''}</div>` : ''}
       ${w[6] ? `<div class="ex"><b>${esc(w[6])}</b> ${A.spk(w[6])}</div><div class="ex">${esc(w[7])}</div>` : ''}${w[8] ? `<div class="ex">💡 ${esc(w[8])}</div>` : ''}<div class="said" data-o="${i}"></div></div>
       <div class="row" style="flex-direction:column;align-items:flex-end">${knownBtnV(`v:${li}.${ti}.${i}`)}<button class="spk" data-mic="${i}" aria-label="Nói thử ${esc(w[0])}">${A.ic('mic')}</button></div></div>`; }).join('')}</div>
