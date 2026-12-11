@@ -3,6 +3,7 @@
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
 ## Có gì mới ở 4.0.0 (10/12/2026, build 261210.12)
+- 🎨 Icon mới cho 4.0: bong bóng kính mờ trong suốt, có viền sáng, độ dày và bóng đổ; chữ LE rõ hơn ở cỡ nhỏ. Dùng cho logo trong app, màn hình chính iPhone, Android, máy tính và ảnh xem trước khi chia sẻ link. Trên iPhone, icon đã thêm ra màn hình chính không tự đổi: xoá icon cũ rồi thêm lại.
 - 🧹 Sắp xếp lại toàn bộ app cho gọn: menu còn 4 nhóm Hôm nay · Học · Luyện tập · Của tôi (14 mục thay vì 22), chỉ hiện khu bạn đăng ký. Không bỏ nội dung nào.
 - 🏠 Trang chủ "Hôm nay" chỉ còn 5 khối: lời chào và mục tiêu, 3 bước hôm nay (Từ mới → Ôn tập → Thử thách, nút chính tự nhảy tới bước kế tiếp), sự kiện, khu học, luyện thêm. Ngắn hơn một nửa trên điện thoại.
 - 📚 Trang mới Học và Luyện tập gom các mục rời; mỗi khu chia nhóm rõ ràng; trang IELTS thu gọn bảng band, cấu trúc đề, lộ trình thành mục bấm mở (ngắn còn 1/3).

@@ -15,7 +15,7 @@ async function deskInit() {
     if (!dk) { A.installState = 'unavailable'; A.deskApi = 'none'; reDraw(); return; }
     A.deskApi = 'ok';
     const inWin = !!(dk.app && dk.app.dock);
-    if (inWin) { const url = await toDataURL('icons/icon-256.png'); if (url) dk.app.dock.setIcon(url).catch(() => { }); }
+    if (inWin) { const url = await toDataURL('icons/le4-256.png'); if (url) dk.app.dock.setIcon(url).catch(() => { }); }
     const st = dk.install ? await dk.install.state().catch(() => 'unavailable') : 'unavailable';
     A.installState = st === 'available' ? 'available' : inWin ? 'inapp' : st;
   } catch (e) { A.installState = 'unavailable'; }
@@ -56,7 +56,7 @@ const OSK = isIOS ? 'ios' : isAnd ? 'and' : isWin ? 'win' : isMac ? 'mac' : 'win
 const ICON = { ios: ['icons/icon-full-1024.png', 'LingoEngo-icon-1024.png'], and: ['icons/icon-android-512.png', 'LingoEngo-icon-512.png'] };
 /* 4.0.0: trang Cài app dùng đường dẫn website (GitHub Pages), không dùng link Claude artifact */
 /* bản beta có icon riêng (dải chữ BETA), chỉ có trong thư mục beta/ */
-const APPICON = window.LE_CHANNEL === 'beta' ? 'icons/beta-192.png' : 'icons/icon-192.png';
+const APPICON = window.LE_CHANNEL === 'beta' ? 'icons/le4-beta-192.png' : 'icons/le4-192.png';
 const WEBURL = window.LE_CHANNEL ? 'https://ducnguyen7999.github.io/LingoEngo/' + window.LE_CHANNEL + '/' : 'https://ducnguyen7999.github.io/LingoEngo/';
 const ONWEB = HOSTED && /github\.io$/.test(location.hostname);
 const where = () => STANDALONE ? ['ok', '✓ Bạn đang dùng Lingo Engo dạng app trên máy này.']

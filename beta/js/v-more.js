@@ -343,7 +343,7 @@ setInterval(() => {
     if (now.getHours() * 60 + now.getMinutes() < h * 60 + m || S.remindLast === k || A.todayXP() >= S.goal) return;
     S.remindLast = k; A.save(true, true);
     const msg = `Hôm nay bạn mới có ${A.todayXP()}/${S.goal} XP. Học thêm 10 phút nhé!`;
-    if ('Notification' in window && Notification.permission === 'granted') new Notification('Lingo Engo · đến giờ học', { body: msg, icon: 'icons/icon-192.png' });
+    if ('Notification' in window && Notification.permission === 'granted') new Notification('Lingo Engo · đến giờ học', { body: msg, icon: 'icons/le4-192.png' });
     else A.toast('⏰ ' + msg);
   } catch (e) { }
 }, 60000);
