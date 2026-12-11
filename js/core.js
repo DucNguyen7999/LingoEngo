@@ -2,7 +2,8 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '3.9.2', build: '261210.8' };
+const App = window.App = { routes: {}, ver: '4.0.0', build: '261211.1', channel: window.LE_CHANNEL || '' };
+if (App.channel) App.ver += '-' + App.channel + '.' + (window.LE_BETA || 1);
 const D = window.D = window.D || {};
 
 /* ---------- tiện ích ---------- */
@@ -68,15 +69,16 @@ App.needKids = () => App.need('kids', 'camx', ...IMGK).then(r => { const K = D.k
 App.src = f => { for (const k of IMGK) if (D[k] && D[k][f]) return D[k][f]; return 'img/' + f; };
 
 /* ---------- lưu trữ (localStorage, có dự phòng trong bộ nhớ) ---------- */
-const KEY = 'thta.v1';
+/* 4.0.0: kênh beta (window.LE_CHANNEL='beta') dùng kho riêng 'thta.beta.v1' + IndexedDB riêng; lần đầu chép (chỉ đọc) tiến độ bản chính. KHÔNG bao giờ ghi vào 'thta.v1' từ bản beta. */
+const KEY = App.channel ? 'thta.' + App.channel + '.v1' : 'thta.v1';
 let mem = null, canStore = true;
 function readStore() {
-  try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { canStore = false; return null; }
+  try { let s = localStorage.getItem(KEY); if (!s && App.channel) { s = localStorage.getItem('thta.v1'); if (s) App.seededFromMain = true; } return s ? JSON.parse(s) : null; } catch (e) { canStore = false; return null; }
 }
 /* 3.8.0: bản sao thứ hai trong IndexedDB (cùng máy). localStorage hỏng / đầy / bị xoá riêng thì vẫn còn bản này. */
 const IDB = (() => {
   let dbp = null;
-  const open = () => dbp || (dbp = new Promise((ok, no) => { try { const r = indexedDB.open('lingoengo', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }));
+  const open = () => dbp || (dbp = new Promise((ok, no) => { try { const r = indexedDB.open(App.channel ? 'lingoengo-' + App.channel : 'lingoengo', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }));
   const tx = (mode, fn) => open().then(db => new Promise((ok, no) => { const t = db.transaction('kv', mode), st = t.objectStore('kv'), q = fn(st); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }));
   return { get: k => tx('readonly', st => st.get(k)).catch(() => null), put: (k, v) => tx('readwrite', st => st.put(v, k)).catch(() => null) };
 })();
@@ -425,8 +427,14 @@ App.prepAI = async function () {
   try { if (window.claude && window.claude.use) sampleCap = await window.claude.use('sample'); } catch (e) { sampleCap = null; }
   return sampleCap;
 };
-App.aiKind = () => sampleCap ? 'claude' : (App.S().apiKey ? 'key' : null);
+/* 4.0.0-beta.6: thứ tự nguồn AI: Claude (khi mở trong claude.ai) → khoá API Anthropic người dùng tự dán → Gemini miễn phí qua Firebase (bản website, cần đăng nhập). */
+App.aiKind = () => sampleCap ? 'claude' : (App.S().apiKey ? 'key' : (App.fire && App.fire.on && App.fire.ai ? 'gemini' : null));
+App.aiMsg = e => ({ need_login: 'Đăng nhập (Google hoặc email) để dùng AI miễn phí nhé', quota_day: `Hôm nay máy này đã dùng hết ${(App.fire && App.fire.aiDay) || 40} lượt AI miễn phí, mai quay lại nhé`, quota: 'AI miễn phí đang quá đông người dùng, thử lại sau khoảng 1 phút', off: 'AI miễn phí tạm thời chưa dùng được, thử lại sau nhé', net: 'Không kết nối được AI (mất mạng?)', nokey: 'Chưa có khoá API' })[(e && (e.code || e.message)) || ''] || ('AI chưa trả lời được' + (e && e.message ? ' (' + String(e.message).slice(0, 120) + ')' : ''));
+App.aiFail = e => { const m = App.aiMsg(e); if (e && e.code === 'need_login' && App.fireLogin) App.fireLogin(); App.toast(m); return m; };
+App.aiNote = () => App.aiKind() !== 'gemini' ? '' : `<div class="note aino">🤖 Mỗi máy có <b>${App.fire.aiDay} lượt dùng AI miễn phí</b> mỗi ngày${App.fire.user ? ` · hôm nay còn <b>${App.fire.aiLeft()}</b> lượt` : ''}.</div>`;
+window.addEventListener('le-fire-user', () => document.querySelectorAll('.aino').forEach(el => { el.outerHTML = App.aiNote(); }));
 App.ask = async function (prompt, onText) {
+  if (!sampleCap && !App.S().apiKey && App.aiKind() === 'gemini') { const t = await App.fire.ai(prompt, { json: /ONLY with JSON/i.test(prompt) }); onText && onText(t); return t; }
   if (sampleCap) {
     const r = await sampleCap(prompt, { modelTier: 'default', onText: onText ? ({ text }) => onText(text) : undefined });
     return r.text;
@@ -473,7 +481,7 @@ App.boot = function () {
   let framed = true; try { framed = window.top !== window.self; } catch (e) { }
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !framed && !/claude|anthropic/.test(location.hostname)) {
     /* 3.8.2: tự cập nhật — hỏi bản mới khi mở app, khi quay lại app và mỗi 30 phút; có bản mới thì tải lại (lúc app đang ẩn thì tải lại ngay, đang học thì hiện nút) */
-    const hadCtl = !!navigator.serviceWorker.controller;
+    const ctl0 = navigator.serviceWorker.controller, hadCtl = !!ctl0 && ctl0.scriptURL === new URL('sw.js', location.href).href; /* 4.0.0: trang beta lần đầu do SW bản chính điều khiển → không báo "bản mới" */
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
       const chk = () => reg.update().catch(() => { });
       setInterval(chk, 30 * 60 * 1000);

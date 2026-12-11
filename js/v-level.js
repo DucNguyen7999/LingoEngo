@@ -62,19 +62,25 @@ A.route('hoso', async view => {
   const P = A.P(), pr = A.prof(), l = A.myLevel(), S = A.S();
   const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '👤 Hồ sơ & trình độ', sub: 'Mỗi người học có trình độ riêng. App dựa vào đây để chọn từ mới mỗi ngày, thử thách, trò chơi, bài luyện nói và lộ trình gợi ý.' });
   const opt = L => `<button class="lvopt${l && l.kid === L.kid && l.idx === L.idx ? ' on' : ''}" data-k="${L.kid ? 1 : 0}" data-i="${L.idx}"><span>${L.emo}</span><b>${esc(L.label)}</b><small>${esc(L.sub)}</small></button>`;
-  b.innerHTML = `<div class="panel"><div class="row"><span class="who" style="background:${esc(pr.color)};display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;font-size:20px">${esc((pr.name.trim()[0] || '?').toUpperCase())}</span><label style="flex:1">Tên người học <input id="pn" value="${esc(pr.name)}" maxlength="30"></label>${S.multi ? '<button class="btn ghost" id="sw">Đổi người học</button>' : ''}</div>
-    <p style="margin:10px 0 0">Trình độ hiện tại: <b>${l ? esc(l.emo + ' ' + l.label) : 'chưa đặt'}</b>${P.place ? ` · bài kiểm tra ngày ${new Date(P.place.at).toLocaleDateString('vi')}: ${esc(P.place.lv)}` : ''}</p></div>
-    <div class="sec lvsec"><h2>Chọn trình độ</h2><a class="btn soft" href="#placement-new">🧭 Kiểm tra để app tự xếp</a></div>
+  /* 4.0.0-beta.15: thẻ hồ sơ gọn trên điện thoại (ô tên không còn nằm dưới nút), ô tick cùng hàng với chữ, chọn trình độ / tick không nhảy lên đầu trang */
+  const nP = A.profiles ? A.profiles().length : 1;
+  const avt = A.avatar ? A.avatar(pr, 56) : `<span class="who" style="background:${esc(pr.color)};display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;font-size:22px">${esc((pr.name.trim()[0] || '?').toUpperCase())}</span>`;
+  b.innerHTML = `<div class="panel pfc"><div class="pfrow">${avt}<label class="pfname"><span>Tên người học</span><input type="text" id="pn" value="${esc(pr.name)}" maxlength="30" autocomplete="off" enterkeyhint="done"></label><button type="button" class="btn ghost sm pfsw" id="sw">👥 Đổi / thêm người học${nP > 1 ? `<span class="pfn" title="${nP} người học trên máy này">${nP}</span>` : ''}</button></div>
+    <p class="pflv"><span>Trình độ hiện tại</span><b>${l ? esc(l.emo + ' ' + l.label) : 'Chưa đặt'}</b>${P.place ? `<small>Bài kiểm tra ngày ${new Date(P.place.at).toLocaleDateString('vi')}: ${esc(P.place.lv)}</small>` : ''}</p></div>
+    <div class="sec lvsec"><h2>Chọn trình độ</h2><a class="btn soft sm" href="#placement-new">🧭 Kiểm tra để app tự xếp</a></div>
     <h3 style="margin:6px 0">🧸 Trẻ em (Mầm & Nhí → Cambridge)</h3><div class="lvgrid">${A.LEVELS.filter(x => x.kid).map(opt).join('')}</div>
     <h3 style="margin:14px 0 6px">🎓 Học sinh lớn, người đi làm (CEFR)</h3><div class="lvgrid">${A.LEVELS.filter(x => !x.kid).map(opt).join('')}</div>
-    <div class="panel" style="margin-top:14px"><div class="row"><label>Số từ mới mỗi ngày <select id="nw">${[5, 8, 10, 15, 20].map(n => `<option${(l ? l.nw : 10) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-    ${l && l.kid ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="spec"${l && l.spec ? ' checked' : ''}> Thêm từ chuyên ngành (xây dựng, văn phòng…)</label>`}</div></div>
+    <div class="panel pfset" style="margin-top:14px"><label class="pfopt"><span><b>Số từ mới mỗi ngày</b><small>Chọn theo trình độ ở trên</small></span><select id="nw">${[5, 8, 10, 15, 20].map(n => `<option${(l ? l.nw : 10) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${l && l.kid ? '' : `<label class="pfchk"><input type="checkbox" id="spec"${l && l.spec ? ' checked' : ''}><span><b>Thêm từ chuyên ngành</b><small>Xây dựng, văn phòng… trộn vào từ mới mỗi ngày</small></span></label>`}</div>
     ${l ? `<div class="sec"><h2>Lộ trình cho trình độ này</h2></div><ol class="plan">${(A.planFor(l) || []).map(([h, t], k) => `<li><a href="#${h}"><span class="pn">${k + 1}</span>${esc(t)}<span class="mute">›</span></a></li>`).join('')}</ol>` : ''}`;
+  /* vẽ lại trang mà giữ nguyên chỗ đang cuộn */
+  const keep = () => { A._noScroll = true; const y = scrollY; return A.render().then(() => scrollTo(0, y)); };
   $('#pn', b).onchange = e => { const n = e.target.value.trim(); if (n) { A.renameProfile ? A.renameProfile(pr.id, n) : (pr.name = n); A.save(); A.paintTop(); A.toast('Đã đổi tên'); } };
-  if ($('#sw', b)) $('#sw', b).onclick = () => A.profileBox();
-  $$('.lvopt', b).forEach(x => x.onclick = () => { P.lvl = Object.assign({}, P.lvl, { kid: x.dataset.k === '1', idx: +x.dataset.i }); if (P.lvl.kid) delete P.lvl.spec; A.save(); A.toast('Đã đặt trình độ: ' + A.myLevel().label); A.render(); });
+  $('#pn', b).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+  $('#sw', b).onclick = () => A.profileBox();
+  $$('.lvopt', b).forEach(x => x.onclick = () => { P.lvl = Object.assign({}, P.lvl, { kid: x.dataset.k === '1', idx: +x.dataset.i }); if (P.lvl.kid) delete P.lvl.spec; A.save(); A.toast('Đã đặt trình độ: ' + A.myLevel().label); keep(); });
   $('#nw', b).onchange = e => { P.lvl = Object.assign({ kid: false, idx: 1 }, P.lvl, { nw: +e.target.value }); A.save(); A.toast('Mỗi ngày ' + e.target.value + ' từ mới (áp dụng từ ngày mai nếu hôm nay đã chọn từ)'); };
-  if ($('#spec', b)) $('#spec', b).onchange = e => { P.lvl = Object.assign({ kid: false, idx: 1 }, P.lvl, { spec: e.target.checked }); A.save(); A.render(); };
+  if ($('#spec', b)) $('#spec', b).onchange = e => { P.lvl = Object.assign({ kid: false, idx: 1 }, P.lvl, { spec: e.target.checked }); A.save(); A.toast(e.target.checked ? 'Đã thêm từ chuyên ngành vào từ mới mỗi ngày' : 'Đã bỏ từ chuyên ngành'); };
 });
 
 /* nút người học ở góc phải → hồ sơ */
