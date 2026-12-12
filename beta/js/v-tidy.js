@@ -200,7 +200,7 @@ A.render = async function () {
       if (k) k.insertAdjacentHTML('afterend', `<div class="hq2 prq">${A.questCard()}<section class="quests calbox"><div class="qh"><b>📅 Lịch học</b><span class="mute">🔥 ${A.streak()} ngày liên tiếp · dài nhất ${P.streak.best || 0} · 🧊 ${(P.freeze || {}).held || 0} lượt đóng băng</span></div>${A.calendar ? A.calendar() : A.heatmap(35)}</section></div>`);
     }
     if (n === 'progress' && v && !$('.ibpart', v)) {
-      const h = $$('.sec h2', v).find(x => /Theo từng phần/.test(x.textContent)), sec = h && h.closest('.sec'), nx = sec && sec.nextElementSibling;
+      const h = $$('.sec h2', v).find(x => /Theo từng phần|By section/.test(x.textContent)), sec = h && h.closest('.sec'), nx = sec && sec.nextElementSibling;
       if (sec && nx) { const d = document.createElement('details'); d.className = 'ib ibpart'; d.innerHTML = '<summary>Theo từng phần (mọi khu)</summary>'; sec.before(d); d.appendChild(nx); sec.remove(); }
     }
     if (n === 'info' && v && !$('.ibstat', v)) {

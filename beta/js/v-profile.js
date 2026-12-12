@@ -81,7 +81,7 @@ function filterPage(name) {
   if (kid) hideLinks(v);
   if (name === 'home') {
     hideLinks($('.zones', v)); $$('.jump .jz', v).forEach(j => { const z = ALL.find(k => j.classList.contains('jz-' + k)); j.classList.toggle('zhid', !!z && !A.zoneOn(z)); }); hideLinks($('.grid.sm', v));
-    $$('.deck .fc', v).forEach(fc => { const t = (fc.querySelector('i') || {}).textContent || ''; const z = /Trẻ/.test(t) ? 'kids' : /IELTS/.test(t) ? 'ielts' : 'gen'; fc.classList.toggle('zhid', !A.zoneOn(z)); });
+    $$('.deck .fc', v).forEach(fc => { const t = (fc.querySelector('i') || {}).textContent || ''; const z = /Trẻ|Kids/.test(t) ? 'kids' : /IELTS/.test(t) ? 'ielts' : 'gen'; fc.classList.toggle('zhid', !A.zoneOn(z)); });
     const zn = $('.zones', v); if (zn && !$('.zedit', v)) zn.insertAdjacentHTML('afterend', kid ? `<p class="zedit mute">🧸 Hồ sơ trẻ em: chỉ hiện khu Trẻ em · <a href="#hoso">bố mẹ xem hồ sơ</a></p>` : `<p class="zedit mute">Khu học của bạn: ${A.myZones().map(z => ZONES.find(x => x[0] === z)[2]).join(' · ')} · <a href="#dangky">đổi khu học</a></p>`);
   }
   if (name === 'map') $$('.mapz', v).forEach(s => { const z = ALL.find(k => s.classList.contains('mz-' + k)); s.classList.toggle('zhid', !!z && !A.zoneOn(z)); });
@@ -123,7 +123,7 @@ A.render = async function () {
     if ((A.current || {}).name === 'hoso') {
       const v = $('#view'), pnl = $('.pb > .panel', v), kid = A.isKid();
       /* hồ sơ trẻ em: chỉ chọn trình độ trẻ em (trình độ người lớn sẽ làm bé lạc sang từ vựng người lớn) */
-      if (kid) $$('h3', v).forEach(h => { if (/Học sinh lớn/.test(h.textContent)) { const g = h.nextElementSibling; if (g && g.classList.contains('lvgrid')) g.remove(); h.outerHTML = '<p class="small mute" style="margin:12px 0 0">Hồ sơ trẻ em chỉ có trình độ trẻ em. Muốn học như người lớn, hãy đổi "Ai sẽ học" trong <a href="#dangky">Cập nhật hồ sơ</a>.</p>'; } }); if (pnl && !$('.zbox', v)) pnl.insertAdjacentHTML('afterend', `<div class="panel zbox"><div class="zhd"><b>Khu học của hồ sơ này</b><a class="btn soft sm" href="#dangky">${kid ? 'Đổi hồ sơ' : 'Đổi khu học'}</a></div><div class="zchips">${A.myZones().map(z => { const Z = ZONES.find(x => x[0] === z); return `<span class="chip">${Z[1]} ${esc(Z[2])}</span>`; }).join('')}</div>${kid ? '<p class="small mute" style="margin:6px 0 0">Hồ sơ trẻ em chỉ có khu Trẻ em: Phổ thông và IELTS được ẩn để bé không bị phân tâm. Muốn mở, hãy đổi "Ai sẽ học" sang người lớn.</p>' : ''}</div>`);
+      if (kid) $$('h3', v).forEach(h => { if (/Học sinh lớn|Older students/.test(h.textContent)) { const g = h.nextElementSibling; if (g && g.classList.contains('lvgrid')) g.remove(); h.outerHTML = '<p class="small mute" style="margin:12px 0 0">Hồ sơ trẻ em chỉ có trình độ trẻ em. Muốn học như người lớn, hãy đổi "Ai sẽ học" trong <a href="#dangky">Cập nhật hồ sơ</a>.</p>'; } }); if (pnl && !$('.zbox', v)) pnl.insertAdjacentHTML('afterend', `<div class="panel zbox"><div class="zhd"><b>Khu học của hồ sơ này</b><a class="btn soft sm" href="#dangky">${kid ? 'Đổi hồ sơ' : 'Đổi khu học'}</a></div><div class="zchips">${A.myZones().map(z => { const Z = ZONES.find(x => x[0] === z); return `<span class="chip">${Z[1]} ${esc(Z[2])}</span>`; }).join('')}</div>${kid ? '<p class="small mute" style="margin:6px 0 0">Hồ sơ trẻ em chỉ có khu Trẻ em: Phổ thông và IELTS được ẩn để bé không bị phân tâm. Muốn mở, hãy đổi "Ai sẽ học" sang người lớn.</p>' : ''}</div>`);
     }
   } catch (e) { }
   return r;

@@ -1002,7 +1002,7 @@ A.render = async function () {
   try {
     const n = (A.current || {}).name, v = $('#view');
     if (n === 'caidat' && v && !$('.toacct', v)) {
-      $$('.sec', v).forEach(s => { const t = s.textContent; if (/Người học|được lưu ở đâu|Sao lưu & chuyển máy/.test(t)) { const nx = s.nextElementSibling; if (nx && nx.classList.contains('panel')) nx.remove(); s.remove(); } });
+      $$('.sec', v).forEach(s => { const t = s.textContent; if (/Người học|được lưu ở đâu|Sao lưu & chuyển máy|^\s*Learner\s*$|Where is your progress saved|Backup & move device/.test(t)) { const nx = s.nextElementSibling; if (nx && nx.classList.contains('panel')) nx.remove(); s.remove(); } });
       $$('.firebox', v).forEach(x => x.remove());
       /* 4.0.0-beta.15: Cài đặt là tab riêng; Tài khoản mở từ ảnh đại diện. Dòng này chỉ đường và mở đúng menu ảnh đại diện (không dẫn thẳng tới trang Tài khoản để hai lối không trùng nhau) */
       const pb = $('.pb', v); if (pb) { pb.insertAdjacentHTML('afterbegin', `<button type="button" class="toacct" id="toAcct">${A.avatar(A.prof(), 40)}<div><b>Hồ sơ người học · ${esc(A.prof().name)}</b><small>Trình độ, huy hiệu, hạng, khung, đăng nhập & đồng bộ, sao lưu, người học: bấm ảnh đại diện ở góc trên bên phải</small></div><span aria-hidden="true">›</span></button>`); $('#toAcct', pb).onclick = () => A.acctMenu(); }
