@@ -2,7 +2,10 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.1.0 (12/12/2026, build 261212.2)
+## Có gì mới ở 4.1.0 (12/12/2026, build 261212.3)
+- 🎉 Sự kiện gọn lại: trang chủ chỉ còn một thanh nhỏ (khoảng 55px: biểu tượng dịp, tên dịp, đếm ngược, lời chào, 🎯 số nhiệm vụ đã xong). Ai muốn làm nhiệm vụ sự kiện thì bấm vào thanh là tới trang sự kiện. Bỏ nút thu gọn và 5 nút chơi nhanh trên trang chủ; sự kiện vẫn không tắt được.
+- 🎨 Trong thời gian sự kiện, cả app đổi theo dịp lễ: màu nút chính, tab đang chọn, tiêu đề mục, thanh trên và thanh tab dưới, nền app nhuốm màu của dịp (khi bạn chưa chọn màu nền riêng). Màu chữ trên nút luôn đủ tương phản. Hết dịp lễ là app về màu cũ.
+- 🏠 Trang sự kiện có nút "🏠 Trang chủ" ngay trên đầu trang và nút "Về trang chủ" ở cuối trang. Nhiệm vụ sự kiện đưa lên ngay dưới đầu trang, sau đó là 6 hoạt động, khu chơi và từ của ngày. Hiệu ứng rơi (tuyết, hoa…) hiện cả ở trang sự kiện.
 - 📱 Gọn cho điện thoại: thẻ sự kiện trên trang chủ thấp còn khoảng 200px (trước gần 490px), nên nút "Học từ mới" hiện ngay trên màn hình đầu. Thẻ chỉ còn tên dịp và đếm ngược, lời chào, 5 nút chơi nhanh và thanh nhiệm vụ; lời nhắn và từ của ngày chuyển vào trang sự kiện (màn hình rộng vẫn hiện trên thẻ). Thu gọn còn một dải thấp.
 - 🎮 Trang sự kiện sắp lại cho điện thoại: 6 hoạt động đưa lên ngay dưới đầu trang (3 ô một hàng), trò đang chơi hiện ngay dưới các ô (mở trang là trang trí), nhiệm vụ sự kiện xuống cuối; thêm hàng "từ của ngày" vuốt ngang, bấm để nghe.
 - 🎯 Trang Nhiệm vụ & EXP gom 3 loại nhiệm vụ vào một thanh chọn Hôm nay · Tuần · Sự kiện (có số đã xong), số liệu hôm nay và tuần này thành 3 ô; trang ngắn còn khoảng 2/3. Thẻ nhiệm vụ gọn hơn trên điện thoại (cả ở trang Tiến độ).

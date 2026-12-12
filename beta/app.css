@@ -1676,3 +1676,16 @@ button.nvwi{font:inherit;text-align:left;width:100%;cursor:pointer}
 @media (max-width:420px){.nvtab>span{display:none}.nvtab small{padding:1px 6px}}
 .hd h1 .h1e{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:400}
 html.fest[data-ft] .hd h1 .h1e{-webkit-text-fill-color:initial;color:#000;background:none;text-shadow:none;animation:none}
+/* 4.1.0-beta.6: sự kiện gọn lại — trang chủ chỉ một thanh bấm vào trang sự kiện; trong dịp lễ cả app đổi màu theo dịp */
+a.fminib,a.fminib:hover{text-decoration:none;color:#fff}
+a.fminib:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:14px}
+.fban.fbar1{margin-bottom:14px}
+html.fest body,html.fest body[class*=zone-]{--z:var(--fz,var(--blue));--zi:var(--fzi,var(--blue-ink))}
+html.fest:not([style*="--canvas"]) body{background:radial-gradient(140% 55% at 50% 0%,color-mix(in srgb,var(--fa) 13%,transparent),transparent 72%) fixed,radial-gradient(90% 40% at 100% 100%,color-mix(in srgb,var(--fb) 9%,transparent),transparent 70%) fixed,var(--canvas)}
+html.fest .top{background-color:color-mix(in srgb,color-mix(in srgb,var(--fa) 11%,var(--canvas)) 88%,transparent);box-shadow:inset 0 -3px 0 var(--fa)}
+html.fest .tabs{border-color:color-mix(in srgb,var(--fa) 38%,var(--line));background:color-mix(in srgb,color-mix(in srgb,var(--fa) 7%,var(--card)) 86%,transparent)}
+html.fest .hd h2,html.fest .hubh{color:var(--zi)}
+.skhome{display:flex;justify-content:center;margin:18px 0 6px}
+.skhome .btn{min-width:min(100%,320px)}
+.skh .skhh{position:absolute;top:10px;right:10px;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.4);color:#fff;font-weight:800;font-size:13px;text-decoration:none}
+.skh .skhh:hover{background:rgba(0,0,0,.38)}

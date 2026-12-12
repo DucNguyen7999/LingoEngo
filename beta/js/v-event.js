@@ -206,7 +206,8 @@ A.evGift = (k, after) => {
 /* vẽ lại trang hiện tại, giữ chỗ cuộn */
 const refresh = () => { const y = scrollY; A._noScroll = true; Promise.resolve(A.render()).then(() => scrollTo(0, y)).catch(() => { }); };
 
-/* ---------- trang sự kiện ---------- */
+/* ---------- trang sự kiện ----------
+   4.1.0-beta.6: thứ tự gọn: đầu trang (có nút 🏠 Trang chủ) → nhiệm vụ sự kiện → 6 hoạt động → khu chơi → từ của ngày → nút Về trang chủ */
 const mCard = (c, opts = {}) => {
   const L = missions(c), n = L.filter(m => m.ok).length, s = st(c), all = !!s.r.all, lk = look(c.k);
   const sub = !c.live ? `Chưa tới thời gian sự kiện${c.start ? ` (bắt đầu ${vnD(c.start)})` : ''}: nhiệm vụ và EXP tính khi sự kiện bắt đầu`
@@ -437,14 +438,15 @@ A.route('sukien', async (view, args) => {
     ...(lh ? [['quiz', '🎯', 'Đố nhanh', '10 câu']] : [])];
   const msg = A.festMsg ? A.festMsg(k) : '';
   let wd = A.festWordsToday ? A.festWordsToday(k, 6) : []; if (!wd.length) wd = W.slice(0, 6);
-  b.innerHTML = `<section class="skh" style="${L.vars}"><div class="skhx" aria-hidden="true">${tw}</div>
+  b.innerHTML = `<section class="skh" style="${L.vars}"><div class="skhx" aria-hidden="true">${tw}</div><a class="skhh" href="#home">🏠 Trang chủ</a>
       <div class="skht"><small>${esc(f[2])}${c.start ? ` · ${vnD(c.start)}${c.end ? ' – ' + vnD(c.end) : ''}` : ''}</small><b class="skhi" lang="en">${esc(L.hi)}</b>
       ${msg ? `<span class="skhm">${esc(msg)}</span>` : ''}<span class="skcd2">${esc(cdText(c))}</span><span class="skhs">${esc(statusLine(c))}</span></div><span class="skhe" aria-hidden="true">${sc[1]}</span></section>
-    ${wd.length ? `<div class="skwd" role="group" aria-label="Từ của ngày (bấm để nghe)">${wd.map(w => `<button type="button" class="skwc" data-say="${esc(w[0])}"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join('')}</div>` : ''}
+    ${mCard(c)}
     <div class="ska" role="group" aria-label="Hoạt động sự kiện">${tiles.map(([a, e, t, s]) => `<button type="button" class="skab${a === 'deco' ? ' on' : ''}" data-act="${a}"${a === 'deco' ? ' aria-pressed="true"' : ''}><span class="skai" aria-hidden="true">${e}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>
     <div id="skz" class="skz">${sceneHTML(c)}</div>
-    ${mCard(c)}
-    <p class="small mute skft">${lh ? `<a href="#lehoi-${esc(k)}">📚 Xem đủ ${W.length} từ của dịp này</a> · ` : ''}<a href="#event">🎊 Sự kiện khác</a> · Nhiệm vụ sự kiện: mỗi nhiệm vụ +${EV.m} EXP, xong cả 4 thêm +${EV.all} EXP và huy hiệu giới hạn (tính vào thành tựu huy hiệu sự kiện).</p>`;
+    ${wd.length ? `<div class="skwd" role="group" aria-label="Từ của ngày (bấm để nghe)">${wd.map(w => `<button type="button" class="skwc" data-say="${esc(w[0])}"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join('')}</div>` : ''}
+    <p class="small mute skft">${lh ? `<a href="#lehoi-${esc(k)}">📚 Xem đủ ${W.length} từ của dịp này</a> · ` : ''}<a href="#event">🎊 Sự kiện khác</a> · Nhiệm vụ sự kiện: mỗi nhiệm vụ +${EV.m} EXP, xong cả 4 thêm +${EV.all} EXP và huy hiệu giới hạn (tính vào thành tựu huy hiệu sự kiện).</p>
+    <div class="skhome"><a class="btn" href="#home">🏠 Về trang chủ</a></div>`;
   bindMissions(c, view); bindScene(c, $('#skz', b));
   b.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t) run(c, view, t.dataset.act); });
   if (act) setTimeout(() => run(c, view, act === 'gift' ? 'gift' : act), 120);
