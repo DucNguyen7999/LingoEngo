@@ -1402,7 +1402,7 @@ a.spx:hover{border-style:solid;border-color:color-mix(in srgb,var(--z,#2563eb) 4
 .nvx1 b{font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums}.nvx1 small{font-size:12px;opacity:.95;font-weight:700;color:#fff}
 .nvx2{display:flex;flex-direction:column;gap:6px;font-size:14px}.nvx2 em{font-style:normal;font-weight:800;color:light-dark(#b45309,#fcd34d);white-space:nowrap}
 .nvx3{display:flex;flex-direction:column;gap:2px;min-width:0}.nvx3 small{color:var(--mute);font-size:12.5px}.nvx3 .nvrk{text-decoration:none;align-self:flex-start}
-@media (max-width:760px){.nvexp{grid-template-columns:auto minmax(0,1fr)}.nvx3{grid-column:1/-1}}
+@media (max-width:760px){.nvexp{grid-template-columns:minmax(0,1fr)}.nvx3{grid-column:1/-1}}/* 4.1.0-beta.8: điện thoại lớn (iPhone Plus/Pro Max 430px) từng bóp 3 ô thống kê thành cột hẹp cạnh thẻ Tổng EXP */
 @media (max-width:420px){.nvexp{grid-template-columns:1fr}.nvx1{padding:12px 14px}.nvx1 b{font-size:38px}}
 .nvwk,.nvhist{margin-top:14px;border-radius:22px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
 .nvwk .nvwh{color:#fff;background:linear-gradient(120deg,#065f46,#0f766e 48%,#0e7490)}.nvwk.won .nvwh{background:linear-gradient(120deg,#92400e,#b45309 45%,#a16207)}
@@ -1673,7 +1673,7 @@ button.nvwi{font:inherit;text-align:left;width:100%;cursor:pointer}
 .nvx2g i{font-style:normal;font-size:12px;color:var(--mute)}
 .nvx2g b{white-space:normal;line-height:1.2}
 @media (max-width:520px){.skhs{display:none}}
-@media (max-width:420px){.nvtab>span{display:none}.nvtab small{padding:1px 6px}}
+@media (max-width:480px){.nvtab>span{display:none}.nvtab small{padding:1px 6px}}
 .hd h1 .h1e{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:400}
 html.fest[data-ft] .hd h1 .h1e{-webkit-text-fill-color:initial;color:#000;background:none;text-shadow:none;animation:none}
 /* 4.1.0-beta.6: sự kiện gọn lại — trang chủ chỉ một thanh bấm vào trang sự kiện; trong dịp lễ cả app đổi màu theo dịp */
@@ -1855,3 +1855,10 @@ html.fest .hd h2,html.fest .hubh{color:var(--zi)}
 }
 @media (max-width:370px){.lp-pt>b{font-size:15.5px}.lp-kn b{font-size:14.5px}.lp-tc>small{display:none}}
 @media (prefers-reduced-motion:reduce){.lp-hero::before{animation:none}}
+
+/* 4.1.0-beta.8: biểu đồ XP 14 ngày trên điện thoại — nhãn chỉ còn số ngày (trước "29/11" đè nhau), khoảng ngày ghi cạnh tiêu đề, có lời nhắc khi chưa có XP */
+.sec .drng{margin-left:8px;font-size:12.5px;font-weight:700;color:var(--mute)}
+.days{position:relative}
+.days.dnone{height:84px}
+.dempty{position:absolute;left:8px;right:8px;top:50%;transform:translateY(-60%);margin:0;text-align:center;font-size:13.5px;line-height:1.4;color:var(--mute)}
+.dlab span{white-space:nowrap}

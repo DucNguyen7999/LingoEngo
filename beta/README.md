@@ -2,7 +2,10 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.1.0 (12/12/2026, build 261212.4)
+## Có gì mới ở 4.1.0 (12/12/2026, build 261212.5)
+- 🔧 Sửa trang Nhiệm vụ & EXP trên iPhone màn hình lớn (Plus, Pro Max): 3 ô "Hôm nay đã học · Nhiệm vụ · Tuần này" không còn bị bóp thành cột hẹp cạnh thẻ Tổng EXP; thẻ Tổng EXP nằm trên, 3 ô thành một hàng ngang bên dưới. Thanh chọn Hôm nay · Tuần · Sự kiện hiện đủ chữ, không còn "Hôm …", "Sự ki…".
+- 📊 Biểu đồ "XP 14 ngày qua" ở trang Tiến độ: nhãn ngày trên điện thoại không còn đè lên nhau (dưới cột chỉ ghi số ngày, khoảng ngày ghi cạnh tiêu đề); chưa có XP thì có dòng nhắc thay vì khoảng trống.
+- 🔎 Chữ gợi ý trong ô tra cứu ở thanh trên ngắn lại ("Tra từ, câu…") để không bị cắt trên điện thoại.
 - 🧑‍🎓 Trang "Hồ sơ người học" làm lại (bấm ảnh đại diện › Hồ sơ người học, trước là "Tài khoản"), như hồ sơ người chơi và ưu tiên điện thoại. Thẻ người học trên cùng có ảnh + khung đang đeo, tên, hạng + sao, danh hiệu và 4 ô ghi rõ: 🎓 Trình độ (A1…C1 hoặc Mầm & Nhí…Flyers), 🏅 Huy hiệu (số thành tựu đã mở), 🛡 Hạng (sao, hạng n/12) và 🖼 Khung (số khung đã mở, khung đang đeo). Bấm một ô là tới phần đó.
 - 🎯 Khối "Chinh phục tiếp theo": mốc kế tiếp (sao hay lên hạng), còn thiếu bao nhiêu thành tựu và EXP (2 thanh tiến độ), EXP còn thiếu đổi ra số phút học, thành tựu gần đạt nhất, phần thưởng (khung mới khi lên hạng) và nút làm ngay.
 - 🗺️ "Hành trình chinh phục": 12 hạng xếp thành một đường vuốt ngang, hạng đã qua ghi "Đã chinh phục", hạng hiện tại sáng lên với "Bạn ở đây" và sao, hạng sau ghi cần bao nhiêu thành tựu + EXP và tặng khung nào; thêm % chặng đường tới Huyền Thoại (bậc n/48).
