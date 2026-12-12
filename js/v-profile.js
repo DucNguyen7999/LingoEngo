@@ -4,7 +4,7 @@
 const A = window.App, { esc, $, $$ } = A;
 const ZONES = [
   ['kids', '🧸', 'Trẻ em', 'Bé 1–12 tuổi: Cambridge Starters → Flyers, thẻ hình, truyện, bài hát, trò chơi'],
-  ['gen', '🎓', 'Phổ thông & Đi làm', 'Học sinh lớn, người đi làm: 4.400 từ A1–C1, câu hay dùng, hội thoại, ngữ pháp, chuyên ngành'],
+  ['gen', '🎓', 'Phổ thông & Đi làm', 'Học sinh lớn, người đi làm: 5.699 từ A1–C1, câu hay dùng, hội thoại, ngữ pháp, chuyên ngành'],
   ['ielts', '🎯', 'IELTS Academic', 'Luyện thi IELTS: Speaking 2026, Reading, Listening, Writing Task 1 & 2']];
 const ALL = ZONES.map(z => z[0]);
 A.ZONES = ZONES;
@@ -24,7 +24,7 @@ A.route('dangky', async view => {
   const P = A.P(), pr = A.prof(), first = !P.reg, l0 = P.lvl || (P.place ? { kid: P.place.kid, idx: Math.max(0, P.place.idx) } : null);
   let who = l0 ? (l0.kid ? 'kid' : (P.zones || []).includes('ielts') ? 'ielts' : 'adult') : '', lvl = l0 ? { kid: !!l0.kid, idx: l0.idx } : null, test = false;
   let zones = P.zones && P.zones.length ? [...P.zones] : null, nameDraft = pr.name, band = P.band || (who === 'ielts' ? '6.5' : '');
-  const b = A.page(view, { crumbs: first ? [] : [['home', 'Trang chủ'], ['hoso', 'Hồ sơ']], title: first ? '👋 Chào mừng đến Lingo Engo' : '👤 Cập nhật hồ sơ học', sub: first ? 'Tạo hồ sơ học của bạn trong 1 phút. App sẽ chỉ hiện các khu học, từ vựng và thử thách hợp với bạn. Có thể đổi lại bất cứ lúc nào trong Hồ sơ.' : 'Đổi tên, đối tượng, trình độ và các khu học hiện trên app.' });
+  const b = A.page(view, { crumbs: first ? [] : [['home', 'Trang chủ'], ['hoso', 'Trình độ']], title: first ? '👋 Chào mừng đến Lingo Engo' : '👤 Cập nhật hồ sơ học', sub: first ? 'Tạo hồ sơ học của bạn trong 1 phút. App sẽ chỉ hiện các khu học, từ vựng và thử thách hợp với bạn. Có thể đổi lại bất cứ lúc nào trong Hồ sơ.' : 'Đổi tên, đối tượng, trình độ và các khu học hiện trên app.' });
   const draw = () => {
     const zs = zones || suggest(who, lvl), lv = A.LEVELS.filter(x => who ? x.kid === (who === 'kid') : true);
     b.innerHTML = `<form id="rg" class="reg">
@@ -33,7 +33,7 @@ A.route('dangky', async view => {
         ${[['kid', '🧸', 'Bé dưới 12 tuổi', 'Bố mẹ học cùng con'], ['adult', '🎓', 'Học sinh lớn, người đi làm', 'Giao tiếp, công việc, thi cử'], ['ielts', '🎯', 'Luyện thi IELTS', 'Mục tiêu band điểm']].map(([k, e, t, s]) => `<button type="button" class="lvopt${who === k ? ' on' : ''}" data-who="${k}"><span>${e}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div></section>
       ${who ? `<section class="rstep"><h2><span class="rn">3</span>Trình độ hiện tại</h2><div class="lvgrid">${lv.map(L => `<button type="button" class="lvopt${!test && lvl && lvl.kid === L.kid && lvl.idx === L.idx ? ' on' : ''}" data-k="${L.kid ? 1 : 0}" data-i="${L.idx}"><span>${L.emo}</span><b>${esc(L.label)}</b><small>${esc(L.sub)}</small></button>`).join('')}
         <button type="button" class="lvopt${test ? ' on' : ''}" data-test="1"><span>🧭</span><b>Chưa biết</b><small>Làm bài kiểm tra 10 phút ngay sau khi đăng ký</small></button></div></section>
-      ${who === 'kid' ? `<section class="rstep"><h2><span class="rn">4</span>Khu học</h2><div class="zkid"><span class="ze">🧸</span><div><b>Chỉ khu Trẻ em</b><small>Hồ sơ trẻ em chỉ hiện khu Trẻ em, thành tựu và 10 cấp bậc của bé, chủ đề nói với AI dành cho bé. Phổ thông và IELTS được ẩn để bé không bị phân tâm hay bấm nhầm.</small></div></div></section>` : `
+      ${who === 'kid' ? `<section class="rstep"><h2><span class="rn">4</span>Khu học</h2><div class="zkid"><span class="ze">🧸</span><div><b>Chỉ khu Trẻ em</b><small>Hồ sơ trẻ em chỉ hiện khu Trẻ em, thành tựu và hạng của bé, chủ đề nói với AI dành cho bé. Phổ thông và IELTS được ẩn để bé không bị phân tâm hay bấm nhầm.</small></div></div></section>` : `
       <section class="rstep"><h2><span class="rn">4</span>Khu học muốn dùng</h2><p class="mute" style="margin:-4px 0 10px">Chọn 1 khu hoặc nhiều khu. Khu không chọn sẽ được ẩn khỏi menu và trang chủ của hồ sơ này.</p>
         <div class="zpick">${ZONES.map(([k, e, t, s]) => `<label class="zp zp-${k}${zs.includes(k) ? ' on' : ''}"><input type="checkbox" value="${k}"${zs.includes(k) ? ' checked' : ''}><span class="ze">${e}</span><span><b>${t}</b><small>${s}</small></span></label>`).join('')}</div>
         <div class="row" style="margin-top:10px"><button type="button" class="btn sm ghost" id="zall">Chọn tất cả</button></div>

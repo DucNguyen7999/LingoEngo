@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 const A = window.App, D = window.D, { esc, $, $$ } = A;
-const ZN = { kids: ['🧸', 'Trẻ em', 'kids', 'Bé 1–12 tuổi · Cambridge Starters → Flyers · SGK lớp 1–5'], gen: ['🎓', 'Phổ thông & Đi làm', 'book', '4.400 từ A1–C1 · giao tiếp · ngữ pháp · đọc nghe'], ielts: ['🎯', 'IELTS Academic', 'target', '4 kỹ năng · đề 2026 · máy tính band'] };
+const ZN = { kids: ['🧸', 'Trẻ em', 'kids', 'Bé 1–12 tuổi · Cambridge Starters → Flyers · SGK lớp 1–5'], gen: ['🎓', 'Phổ thông & Đi làm', 'book', '5.699 từ A1–C1 · giao tiếp · ngữ pháp · đọc nghe'], ielts: ['🎯', 'IELTS Academic', 'target', '4 kỹ năng · đề 2026 · máy tính band'] };
 const zones = () => (A.myZones ? A.myZones() : ['kids', 'gen', 'ielts']);
 const zon = z => zones().includes(z);
 const kidLv = () => { try { if (A.isKid) return A.isKid(); const l = A.myLevel && A.myLevel(); return !!(l && l.kid); } catch (e) { return false; } };
@@ -26,7 +26,7 @@ const groupOf = name => {
 /* 4.0.0-beta.15: tab 5 là Cài đặt (trước là "Tôi" → Tài khoản, trùng với ảnh đại diện). Tài khoản, Hồ sơ, Quản trị viên mở từ ảnh đại diện:
    ở các trang này không tab nào sáng, ảnh đại diện góc trên sáng viền. */
 const ACCT = ['taikhoan', 'quantri'];
-const tabOf = name => { const g = groupOf(name); return ['kids', 'gen', 'ielts', 'hoc', 'vocab', 'search'].includes(g) ? 'hoc' : ['luyen', 'aitalk', 'review'].includes(g) ? 'luyen' : ['progress', 'parent'].includes(g) ? 'progress' : g === 'caidat' ? 'caidat' : ACCT.includes(g) ? '' : 'home'; };
+const tabOf = name => { const g = groupOf(name); return ['kids', 'gen', 'ielts', 'hoc', 'vocab', 'search'].includes(g) ? 'hoc' : ['luyen', 'aitalk', 'review'].includes(g) ? 'luyen' : ['progress', 'parent', 'nhiemvu'].includes(g) ? 'progress' : g === 'caidat' ? 'caidat' : ACCT.includes(g) ? '' : 'home'; };
 
 /* 4.0.0-beta.9: cuối menu gọn: 1 thẻ tài khoản (ảnh, tên, email hoặc cấp bậc, trạng thái đồng bộ) + 1 hàng Thông tin · Cài app + bản quyền */
 /* 4.0.0-beta.10: bỏ mục menu "Tài khoản" (trùng thẻ này); thẻ sáng lên khi đang ở trang Tài khoản */
@@ -36,8 +36,8 @@ A.sideAcct = (g = groupOf((A.current || {}).name || 'home')) => {
   let sub = '', st = '';
   if (u) { sub = esc(u.email || 'Đã đăng nhập'); st = `<span class="sst ok" title="Đã đăng nhập, tiến độ tự đồng bộ">${A.ic('cloudok')}</span>`; }
   else if (f.on) { sub = 'Chưa đăng nhập'; st = `<span class="sst" title="Chưa đăng nhập, tiến độ chỉ lưu trên máy này">${A.ic('cloud')}</span>`; }
-  else { try { const r = A.rankOf(); sub = `${r.emo} Cấp ${r.lv} · ${esc(r.tier)}`; } catch (e) { sub = 'Tài khoản'; } }
-  return `<a class="sacct" href="#taikhoan"${g === 'taikhoan' ? ' aria-current="page"' : ''} title="Tài khoản${u ? ' · ' + esc(u.email || '') : ''}">${A.avatar ? A.avatar(pr, 34) : ''}<span class="stx"><b>${esc(pr.name || 'Tài khoản')}</b><small>${sub}</small></span>${st}</a>`;
+  else { try { sub = esc(A.rankText()); } catch (e) { sub = 'Tài khoản'; } }
+  return `<a class="sacct" href="#taikhoan"${g === 'taikhoan' ? ' aria-current="page"' : ''} title="Hồ sơ người học${u ? ' · ' + esc(u.email || '') : ''}">${A.avatar ? A.avatar(pr, 34) : ''}<span class="stx"><b>${esc(pr.name || 'Tài khoản')}</b><small>${sub}</small></span>${st}</a>`;
 };
 window.addEventListener('le-fire-user', () => document.querySelectorAll('#side .sacct').forEach(el => { el.outerHTML = A.sideAcct(); }));
 A.paintNav = function (name) {
@@ -47,7 +47,7 @@ A.paintNav = function (name) {
     ...['kids', 'gen', 'ielts'].filter(zon).map(k => [k, ZN[k][1], ZN[k][2]]),
     ...(zon('gen') ? [['vocab', 'Từ vựng theo chủ đề', 'book']] : []), ['search', 'Tra cứu', 'search'], ['hoc', 'Tất cả mục học', 'map'],
     ['sep', 'Luyện tập'], ['luyen', 'Luyện tập & trò chơi', 'game'], ['aitalk', 'Luyện nói với AI', 'chat'],
-    ['sep', 'Của tôi'], ['progress', 'Tiến độ & thành tích', 'chart'], ...(A.hasKidProfile && A.hasKidProfile() ? [['parent', 'Phụ huynh', 'kids']] : []), ['caidat', 'Cài đặt', 'gear']];
+    ['sep', 'Của tôi'], ['nhiemvu', 'Nhiệm vụ & EXP', 'target'], ['progress', 'Tiến độ & thành tích', 'chart'], ...(A.hasKidProfile && A.hasKidProfile() ? [['parent', 'Phụ huynh', 'kids']] : []), ['caidat', 'Cài đặt', 'gear']];
   $('#side').innerHTML = S.map(([k, t, i]) => k === 'sep' ? `<div class="sep">${t}</div>` : `<a href="#${k}"${k === g ? ' aria-current="page"' : ''}>${A.ic(i)}${t}</a>`).join('') + `<div class="sidecr">${A.sideAcct(g)}<div class="slinks"><a href="#info">${A.ic('info')}Thông tin</a><a href="#caiapp">${A.ic('inst')}Cài app</a></div><p class="scopy">© 2026 Duc Nguyen. All rights reserved.</p></div>`;
   const T = [['home', 'Hôm nay', 'home'], ['hoc', 'Học', 'book'], ['luyen', 'Luyện tập', 'game'], ['progress', 'Tiến độ', 'chart'], ['caidat', 'Cài đặt', 'gear']], t = tabOf(name);
   $('#tabs').innerHTML = T.map(([k, tt, i]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${A.ic(i)}${tt}</a>`).join('');
@@ -112,7 +112,7 @@ A.route('home', async view => {
   const today = `<section class="today"><div class="qh"><b>Hôm nay của bạn</b></div>
     <div class="tsteps">${steps.map(([h, e, t, s, ok], i) => `<a class="tstep${ok ? ' ok' : ''}${next && next[0] === h ? ' nx' : ''}" href="#${h}"><span class="tn">${ok ? '✓' : i + 1}</span><span class="te">${e}</span><div><b>${t}</b><small>${esc(s)}</small></div></a>`).join('')}</div></section>
     ${A.questStrip ? A.questStrip() : ''}
-    ${fest ? '' : (A.eventBanner ? A.eventBanner() : '')}<i class="hq2" style="display:none"></i><i class="lvbar" style="display:none"></i>`;
+    ${(fest || (A.evHome && A.evHome())) ? '' : (A.eventBanner ? A.eventBanner() : '')}<i class="hq2" style="display:none"></i><i class="lvbar" style="display:none"></i>`;
   hero.insertAdjacentHTML('afterend', today);
   /* bỏ các khối trùng: đi nhanh tới, nhanh tay hôm nay; hàng ô nhỏ chỉ giữ Từ của ngày + AI + Trò chơi */
   $$('.sec', view).forEach(s => { const n = s.nextElementSibling; if (n && (n.classList.contains('jump') || n.classList.contains('grid'))) n.remove(); s.remove(); });
@@ -136,7 +136,7 @@ function statsTable() {
   const R = [['🧸 Trẻ em', [['Bé 1–6 tuổi (thẻ)', C.kids], ['Thiếu nhi 7–10 (thẻ)', C.jr], ['SGK lớp 1–5 (mục)', C.sgk], ['Cambridge Starters · Movers · Flyers', C.cam + ' cấp'], ['Truyện tranh · bài hát', '4 · 6']]],
     ['🎓 Phổ thông & Đi làm', [['Từ vựng A1–C1', C.words.toLocaleString('vi') + ' từ · ' + C.topics + ' chủ đề'], ['Câu hay dùng', C.phr], ['Hội thoại', C.dlg], ['Ngữ pháp · SGK 3–12 · bài tập', `${C.gram} · ${C.moet} · ${C.exam}`], ['Đọc · điền từ · nghe · phát âm', `${C.read} · ${C.cloze} · ${C.lis} · ${C.stress}`]]],
     ['🎯 IELTS Academic', [['Reading · Listening (đề)', `${C.ir} · ${C.il}`], ['Writing Task 1 · Task 2', `${C.w1} · ${C.w2}`], ['Speaking 2026 (nhóm · Part 1)', `${C.sp26} · ${C.p1}`], ['Speaking theo chủ đề · collocation', `${C.spk} · ${C.colo}`]]],
-    ['🧰 Chung', [['Tra cứu', C.search.toLocaleString('vi') + ' mục'], ['Luyện nói với AI', A.AISCEN ? `${A.AISCEN.length} tình huống (${A.AISCEN.filter(s => s[6] === 'kid').length} cho trẻ em)` : '42 tình huống'], ['Thành tựu', A.achSets ? `${A.achSets().adult.length} người lớn · ${A.achSets().kid.length} trẻ em` : (A.BADGES || []).length], ['Cấp bậc', A.RANKS_ADULT ? `${A.RANKS_ADULT.length} cấp người lớn · ${A.RANKS_KID.length} cấp trẻ em` : '10 cấp']]]];
+    ['🧰 Chung', [['Tra cứu', C.search.toLocaleString('vi') + ' mục'], ['Luyện nói với AI', A.AISCEN ? `${A.AISCEN.length} tình huống (${A.AISCEN.filter(s => s[6] === 'kid').length} cho trẻ em)` : '42 tình huống'], ['Thành tựu', A.achSets ? `${A.achSets().adult.length} người lớn · ${A.achSets().kid.length} trẻ em` : (A.BADGES || []).length], ['Hạng', `${(A.RANKS || []).length} hạng: Tân Binh → Huyền Thoại`]]]];
   return `<div class="scroll"><table class="stack stat"><tbody>${R.map(([g, L]) => `<tr class="sg"><th colspan="2">${g}</th></tr>${L.map(([t, n]) => `<tr><td>${esc(t)}</td><td class="num">${esc(String(n))}</td></tr>`).join('')}`).join('')}</tbody></table></div>`;
 }
 A.statsTable = statsTable;
@@ -151,6 +151,8 @@ A.goBack = () => {
 const oPage = A.page;
 A.page = function (view) {
   const b = oPage.apply(this, arguments);
+  /* 4.1.0-beta.5: biểu tượng đầu tiêu đề tách riêng, để giao diện lễ (chữ tô màu chuyển sắc) không biến biểu tượng thành mảng màu */
+  try { const h1 = $('.hd h1', view), t = h1 ? h1.textContent : ''; const m = t.match(/^((?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*))\s*/u); if (m && h1.children.length === 0) h1.innerHTML = `<span class="h1e" aria-hidden="true">${m[1]}</span> ${esc(t.slice(m[0].length))}`; } catch (e) { }
   try {
     const n = (A.current || {}).name;
     if (n && !ROOTS.includes(n)) {

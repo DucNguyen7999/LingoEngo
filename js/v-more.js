@@ -9,61 +9,166 @@ const progTop = (i, n) => `<div class="prog-top" style="max-width:560px;margin:0
 /* ---------- ghi lại từ hay sai + thời gian học ---------- */
 A.miss = (w, vn, src) => { if (!w) return; const P = A.P(); P.miss = P.miss || {}; const m = P.miss[w] || { vn: vn || '', n: 0, src: src || '' }; m.n++; m.at = Date.now(); if (vn) m.vn = vn; P.miss[w] = m; A.save(); };
 A.hit = w => { const P = A.P(); if (P.miss && P.miss[w]) { P.miss[w].n = Math.max(0, P.miss[w].n - 1); if (!P.miss[w].n) delete P.miss[w]; A.save(); } };
-let lastAct = Date.now();
-['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+/* 4.1.0: các trang không phải học (trang chủ, menu, cài đặt, tài khoản, thành tựu…): không tính phút học, không tính "mục đã học" */
+A.NOSTUDY = new Set(['home', 'hoc', 'luyen', 'progress', 'caidat', 'taikhoan', 'hoso', 'info', 'caiapp', 'badges', 'capbac', 'rank', 'goals', 'quantri', 'dangky', 'parent', 'kidonly', 'duyet', 'search', 'placement', 'kreport', 'map', 'kids', 'gen', 'ielts',
+  /* 4.1.0-beta.3: xem bộ sưu tập, in phiếu, chăm thú cưng, danh sách trang học ngoài app, trang nhiệm vụ: không phải học */
+  'ksticker', 'kprint', 'kpet', 'online', 'nhiemvu']);
+/* 4.1.0-beta.3: đếm "giờ học thật" (cũng là EXP: 1 phút học thật = 1 EXP). Chỉ đếm khi cả 4 điều kiện cùng đúng:
+   1) app đang hiện trước mặt (không ẩn, không chuyển sang app / tab khác, cửa sổ đang được chọn);
+   2) đang ở một trang học (trang chủ, menu, cài đặt, tài khoản, thành tựu… không tính);
+   3) có thao tác trong 60 giây gần nhất (chạm, bấm, gõ, cuộn, rê chuột) HOẶC app đang đọc tiếng Anh (nghe bài, nghe hội thoại);
+   4) hôm nay chưa quá 6 giờ.
+   Treo app, để máy đó rồi đi chỗ khác: sau 1 phút là dừng đếm. Mỗi lần đếm 15 giây. */
+let lastAct = 0, dirty = 0;
+const STUDY_TICK = 15000, STUDY_IDLE = 60000, STUDY_CAP = 360;
+const act = () => { lastAct = Date.now(); };
+['pointerdown', 'keydown', 'touchstart', 'wheel', 'input', 'scroll'].forEach(ev => addEventListener(ev, act, { passive: true, capture: true }));
+let mmT = 0; addEventListener('mousemove', () => { const t = Date.now(); if (t - mmT > 2000) { mmT = t; lastAct = t; } }, { passive: true });
+A.studyNow = () => {
+  try {
+    if (document.hidden || !A.P || A.NOSTUDY.has((A.current || {}).name || 'home')) return false;
+    if (document.hasFocus && !document.hasFocus()) return false;
+    return Date.now() - lastAct <= STUDY_IDLE || !!(A.isSpeaking && A.isSpeaking());
+  } catch (e) { return false; }
+};
 setInterval(() => {
-  if (document.hidden || Date.now() - lastAct > 90000 || !A.P) return;
-  try { const P = A.P(); P.mins = P.mins || {}; const k = A.dayKey(); P.mins[k] = Math.round(((P.mins[k] || 0) + 0.5) * 10) / 10; } catch (e) { }
-}, 30000);
+  if (!A.studyNow()) return;
+  try {
+    const P = A.P(); P.mins = P.mins || {}; const k = A.dayKey(), m = P.mins[k] || 0; if (m >= STUDY_CAP) return;
+    P.mins[k] = Math.round((m + STUDY_TICK / 60000) * 100) / 100;
+    if (++dirty >= 4) { dirty = 0; A.save(); }
+    A.studyTick && A.studyTick();
+  } catch (e) { }
+}, STUDY_TICK);
+addEventListener('pagehide', () => { if (dirty) { dirty = 0; try { A.save(true); } catch (e) { } } });
 const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const weekDays = () => { const s = weekStart(); return Array.from({ length: 7 }, (_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return A.dayKey(d); }); };
 A.weekXP = (P = A.P()) => weekDays().reduce((n, k) => n + (P.days[k] || 0), 0);
 A.weekKey = () => A.dayKey(weekStart());
 
-/* ---------- kiểm tra trình độ ---------- */
-const pool = lv => { const out = []; (D.vocab.levels[lv] || { t: [] }).t.forEach(t => t.w.forEach(w => { if (w[0] && w[3]) out.push({ w: w[0], vn: w[3] }); })); return out; };
+/* ---------- kiểm tra trình độ ----------
+   4.1.0: làm lại cho đúng trình độ (trước đây người biết tiếng Anh cơ bản hay bị xếp C1 ≈ IELTS 7.0).
+   Nguyên nhân cũ: từ của "cấp C1" lấy theo kho từ (khoảng 2/3 số từ ở đó thật ra chỉ A1–B2), mỗi cấp chỉ 4 câu, câu nghe chỉ cần nhận mặt chữ,
+   đáp án nhiễu khác từ loại nên dễ loại trừ.
+   Bài mới: mỗi cấp A1 → C1 có 6 câu: 2 câu nghĩa của từ, 1 câu nghe rồi chọn nghĩa, 1 câu chọn từ điền vào câu (có câu tiếng Việt để không mơ hồ),
+   2 câu ngữ pháp. Từ lấy theo cấp CEFR chuẩn (data/cefr.js: CEFR-J + Octanove), đáp án nhiễu cùng cấp, cùng từ loại.
+   Điểm có trừ đoán mò: k = (đúng − sai/3) / số câu; "Mình chưa biết" không bị trừ. k ≥ 0,75 → qua cấp; k < 0,4 → dừng;
+   lưng chừng → thêm 4 câu (2 nghĩa, 1 điền từ, 1 ngữ pháp) và qua nếu k ≥ 0,6 (riêng C1: 0,8 và 0,65). Kết quả = cấp cao nhất qua liên tiếp. */
+const PLACE_V = 2, BASE = ['mean', 'gram', 'listen', 'mean', 'gap', 'gram'], EXT = ['mean', 'gap', 'gram', 'mean'];
+const posK = p => (String(p || '').toLowerCase().match(/[a-z]+/) || [''])[0];
+const shortVn = s => { s = String(s || '').trim(); return s.length > 70 ? s.slice(0, 68).replace(/[\s,;]+\S*$/, '') + '…' : s; };
+let tB = null;
+const tbank = () => {
+  if (tB) return tB; const out = [[], [], [], [], [], []];
+  D.vocab.levels.forEach((L, li) => li !== 4 && L.t.forEach((t, ti) => t.w.forEach((w, wi) => { /* bỏ từ chuyên ngành */
+    const c = A.cefrOf && A.cefrOf(li, ti, wi); if (!c || !c.rel || !w[0] || !w[3]) return;
+    const en = String(w[0]).trim(); if (!/^[a-z][a-z'-]*[a-z]$/.test(en) || en.length < 3) return; /* từ đơn viết thường (bỏ cụm từ, tên riêng) */
+    if (A.norm(w[3]).includes(A.norm(en))) return; /* bỏ từ mượn: app, email, video… */
+    out[Math.min(5, c.lv)].push({ w: en, vn: String(w[3]), pos: posK(w[2]), ex: String(w[6] || ''), exvn: String(w[7] || '') });
+  })));
+  return (tB = out);
+};
+const reW = w => new RegExp('\\b' + w.replace(/[-'.]/g, m => '\\' + m) + '\\b', 'i');
+const gapOf = x => { if (!x.ex || x.ex.length > 150 || !x.exvn) return null; const m = reW(x.w).exec(x.ex); return m ? x.ex.slice(0, m.index) + '_____' + x.ex.slice(m.index + m[0].length) : null; };
+/* đáp án nhiễu: cùng cấp, ưu tiên cùng từ loại, không trùng nghĩa / không trùng từ */
+const distract = (pool, x, n, key, bad) => {
+  const seen = new Set([A.norm(key(x))]), out = [];
+  for (const y of [...A.shuffle(pool.filter(y => y.pos === x.pos)), ...A.shuffle(pool.filter(y => y.pos !== x.pos))]) {
+    if (y === x || y.w === x.w) continue; const k = A.norm(key(y)); if (!k || seen.has(k) || (bad && bad(y))) continue;
+    seen.add(k); out.push(y); if (out.length >= n) break;
+  }
+  return out;
+};
+const mkItems = (L, plan, used) => {
+  const P = tbank()[L] || [], G = ((D.cefr && D.cefr.g) || []).filter(g => g[0] === L), out = [];
+  for (let kind of plan) {
+    if (kind === 'gram') {
+      const g = A.shuffle(G.filter(g => !used.has('g:' + g[1])))[0];
+      if (g) { used.add('g:' + g[1]); out.push({ kind, q: g[1], opts: A.shuffle(g[2].map((t, k) => ({ t, ok: k === g[3] }))) }); continue; }
+      kind = 'mean';
+    }
+    let x = null;
+    for (const y of A.shuffle(P)) { if (used.has(y.w)) continue; if (kind === 'gap' && !gapOf(y)) continue; x = y; break; }
+    if (!x && kind === 'gap') { kind = 'mean'; for (const y of A.shuffle(P)) if (!used.has(y.w)) { x = y; break; } }
+    if (!x) continue; used.add(x.w);
+    if (kind === 'gap') {
+      const sent = gapOf(x), d = distract(P, x, 3, y => y.w, y => reW(y.w).test(x.ex));
+      out.push({ kind, w: x.w, vn: x.vn, q: sent, hint: x.exvn, opts: A.shuffle([{ t: x.w, ok: true }, ...d.map(y => ({ t: y.w, ok: false }))]) });
+    } else {
+      if (kind === 'listen' && !(A.hasTTS && A.hasTTS())) kind = 'mean';
+      const d = distract(P, x, 3, y => shortVn(y.vn));
+      out.push({ kind, w: x.w, vn: x.vn, opts: A.shuffle([{ t: shortVn(x.vn), ok: true }, ...d.map(y => ({ t: shortVn(y.vn), ok: false }))]) });
+    }
+  }
+  return out;
+};
 A.route('placement', async (view, args) => {
-  await A.need('core', 'vocab'); const P = A.P();
-  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🧭 Kiểm tra trình độ', sub: 'Khoảng 10 phút. App đo vốn từ và khả năng nghe, rồi gợi ý lộ trình học phù hợp. Làm lại bất cứ lúc nào.' });
+  await A.need('core', 'vocab', 'cefr'); const P = A.P();
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🧭 Kiểm tra trình độ', sub: 'Khoảng 10–15 phút. App đo vốn từ, khả năng nghe và ngữ pháp, rồi gợi ý lộ trình học phù hợp. Làm lại bất cứ lúc nào.' });
   if (P.place && args[0] !== 'new') return showPlan(b, P.place);
-  b.innerHTML = `<div class="grid sm">${A.isKid && A.isKid() ? '' : '<button class="card" data-k="adult"><span class="tab"></span><h3>🎓 Học sinh từ lớp 6, người lớn</h3><span class="en">20 câu, từ A1 đến C1, có câu nghe. Dừng sớm khi câu hỏi quá khó.</span></button>'}<button class="card" data-k="kid" style="--z:var(--pink)"><span class="tab"></span><h3>🧸 Trẻ em dưới 11 tuổi</h3><span class="en">12 câu nghe và chọn hình, bố mẹ ngồi cùng bé.</span></button></div>`;
+  b.innerHTML = `<div class="grid sm">${A.isKid && A.isKid() ? '' : '<button class="card" data-k="adult"><span class="tab"></span><h3>🎓 Học sinh từ lớp 6, người lớn</h3><span class="en">Từ A1 đến C1: nghĩa của từ, nghe, điền từ vào câu và ngữ pháp. Dừng khi tới cấp quá khó. Câu nào không biết thì chọn “Mình chưa biết”, đừng đoán.</span></button>'}<button class="card" data-k="kid" style="--z:var(--pink)"><span class="tab"></span><h3>🧸 Trẻ em dưới 11 tuổi</h3><span class="en">15 câu nghe và chọn hình, bố mẹ ngồi cùng bé.</span></button></div>`;
   b.onclick = e => { const x = e.target.closest('[data-k]'); if (!x) return; b.onclick = null; x.dataset.k === 'kid' ? kidTest(b) : adultTest(b); };
 });
+const KIND = { mean: 'Chọn nghĩa đúng của từ', listen: 'Nghe rồi chọn nghĩa đúng', gap: 'Chọn từ đúng điền vào chỗ trống', gram: 'Ngữ pháp: chọn đáp án đúng' };
 function adultTest(b) {
-  const qs = []; LV.forEach((l, i) => { const pl = pool(A.VL[i]); A.pick(pl, 4).forEach((x, k) => qs.push({ ...x, lv: i, kind: k === 3 ? 'listen' : 'mean', opts: A.shuffle([x, ...A.pick(pl.filter(y => y.vn !== x.vn && y.w !== x.w), 3)]) })); });
-  const right = [0, 0, 0, 0, 0]; let i = 0;
+  const used = new Set(), per = [null, 1, 2, 3, 4, 5].map(() => ({ n: 0, c: 0, w: 0 }));
+  let L = 1, ext = false, qs = mkItems(1, BASE, used), i = 0;
+  const kOf = s => s.n ? (s.c - s.w / 3) / s.n : 0;
   const finish = () => {
-    let lv = -1; for (let k = 0; k < 5; k++) { if (right[k] >= 3) lv = k; else break; }
-    const score = right.reduce((a, c) => a + c, 0), place = { kid: false, lv: lv < 0 ? 'Pre-A1' : LV[lv], idx: lv, score, of: 20, at: Date.now() };
+    let lv = -1; for (let k = 1; k <= 5; k++) { if (per[k].pass) lv = k - 1; else break; }
+    const sum = f => per.slice(1).reduce((a, s) => a + s[f], 0);
+    const place = { kid: false, lv: lv < 0 ? 'Pre-A1' : LV[lv], idx: lv, score: sum('c'), of: sum('n'), at: Date.now(), v: PLACE_V, per: per.slice(1).filter(s => s.n).map(s => [s.n, s.c, s.w, s.pass ? 1 : 0]) };
+    A.P().placeD = Math.max(A.P().placeD || 0, Object.keys(A.P().days || {}).length); /* 4.1.0: thành tựu "Biết mình biết ta" cần làm bài khi đã học từ 7 ngày */
     A.P().place = place; A.P().lvl = Object.assign({}, A.P().lvl, { kid: false, idx: Math.max(0, lv) }); A.addXP(20); A.save(); showPlan(b, place, true);
   };
-  const draw = () => {
-    if (i >= qs.length) return finish();
-    const q = qs[i];
-    if (i % 4 === 0 && i > 0 && right[q.lv - 1] < 2) return finish();
-    b.innerHTML = `${progTop(i, 20)}<div class="dq"><span class="chip">Cấp ${LV[q.lv]} · ${q.kind === 'listen' ? 'Nghe và chọn từ' : 'Chọn nghĩa đúng'}</span>${q.kind === 'listen' ? `<div style="margin:12px 0"><button class="btn" data-say="${esc(q.w)}" style="min-height:56px">${A.ic('speaker')} Nghe</button></div>` : `<h2>${esc(q.w)}</h2>`}</div><div class="dopts">${q.opts.map(o => `<button class="opt" data-w="${esc(o.w)}">${esc(q.kind === 'listen' ? o.w : o.vn)}</button>`).join('')}<button class="opt" data-w="">Mình chưa biết</button></div>`;
-    if (q.kind === 'listen') setTimeout(() => A.say(q.w), 250);
-    $('.dopts', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; const ok = x.dataset.w === q.w; if (ok) right[q.lv]++; else A.miss(q.w, q.vn, 'placement'); i++; draw(); };
+  const next = () => {
+    if (i < qs.length) return draw();
+    const s = per[L], k = kOf(s);
+    const hi = L === 5 ? 0.8 : 0.75, lo = L === 5 ? 0.65 : 0.6; /* C1 chặt hơn một chút: kết quả C1 (≈ IELTS 7.0+) phải thật chắc */
+    if (!ext && k >= 0.4 && k < hi) { ext = true; qs = mkItems(L, EXT, used); i = 0; if (qs.length) return draw(); }
+    s.pass = ext ? k >= lo : k >= hi;
+    if (!s.pass || L === 5) return finish();
+    L++; ext = false; qs = mkItems(L, BASE, used); i = 0; next();
   };
-  draw();
+  const blank = t => esc(t).replace(/_{3,}/, '<b class="plgap">_____</b>');
+  const draw = () => {
+    const q = qs[i];
+    const head = `<div class="prog-top" style="max-width:560px;margin:0 auto 12px"><span>Cấp ${LV[L - 1]}${ext ? ' · thêm' : ''} · câu ${i + 1}/${qs.length}</span>${A.bar(L - 1 + i / qs.length, 5)}</div>`;
+    const body = q.kind === 'mean' ? `<h2>${esc(q.w)}</h2>`
+      : q.kind === 'listen' ? `<div style="margin:12px 0"><button class="btn" data-say="${esc(q.w)}" style="min-height:56px">${A.ic('speaker')} Nghe lại</button></div>`
+      : q.kind === 'gap' ? `<p class="plq">${blank(q.q)}</p><p class="plvn">${esc(q.hint)}</p>`
+      : `<p class="plq">${blank(q.q)}</p>`;
+    b.innerHTML = `${head}<div class="dq"><span class="chip">${KIND[q.kind]}</span>${body}</div><div class="dopts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('')}<button class="opt" data-k="-1">Mình chưa biết</button></div>`;
+    if (q.kind === 'listen') setTimeout(() => A.say(q.w), 250);
+    b._q = q; b._L = L; /* cho bài test tự động */
+    $('.dopts', b).onclick = e => {
+      const x = e.target.closest('button'); if (!x) return; const k = +x.dataset.k, s = per[L], ok = k >= 0 && q.opts[k].ok;
+      s.n++; if (ok) s.c++; else if (k >= 0) s.w++;
+      if (!ok && q.w) A.miss(q.w, q.vn, 'placement');
+      i++; next();
+    };
+  };
+  next();
 }
 async function kidTest(b) {
   await A.needKids();
   const items = []; D.kids.stages.forEach(S => S.blocks.forEach(bk => { if (bk.kind === 'G') bk.items.forEach(x => items.push({ w: x.word, emo: x.emo, img: D.kids.img['k1:' + x.word], lv: 0 })); }));
   D.kids.cam.forEach((c, ci) => c.words.forEach(w => { if (w[3]) items.push({ w: w[1], emo: w[3], lv: ci }); }));
   const by = k => items.filter(x => x.lv === k && /^[a-z]+$/i.test(x.w));
-  const qs = [...A.pick(by(0), 4), ...A.pick(by(1), 4), ...A.pick(by(2), 4)]; let i = 0; const right = [0, 0, 0];
+  /* 4.1.0: 5 câu mỗi cấp (trước là 4), qua cấp khi đúng từ 4/5 và phải qua cả cấp dưới */
+  const N = 5, qs = [...A.pick(by(0), N), ...A.pick(by(1), N), ...A.pick(by(2), N)]; let i = 0; const right = [0, 0, 0];
   const pic = x => x.img ? `<img src="${A.src(x.img)}" alt="">` : `<div class="emo">${esc(x.emo)}</div>`;
   const draw = () => {
     if (i >= qs.length) {
-      const lvi = right[2] >= 3 && right[1] >= 3 ? 2 : right[1] >= 3 && right[0] >= 3 ? 1 : 0;
-      const place = { kid: true, lv: ['Starters', 'Movers', 'Flyers'][lvi], idx: lvi, score: right[0] + right[1] + right[2], of: 12, at: Date.now() };
+      const lvi = right[0] >= 4 && right[1] >= 4 ? (right[2] >= 4 ? 2 : 1) : 0;
+      const place = { kid: true, lv: ['Starters', 'Movers', 'Flyers'][lvi], idx: lvi, score: right[0] + right[1] + right[2], of: qs.length, at: Date.now(), v: PLACE_V };
+      A.P().placeD = Math.max(A.P().placeD || 0, Object.keys(A.P().days || {}).length);
       A.P().place = place; A.P().lvl = Object.assign({}, A.P().lvl, { kid: true, idx: lvi }); A.addXP(15); A.save(); return showPlan(b, place, true);
     }
     const q = qs[i], opts = A.shuffle([q, ...A.pick(items.filter(x => x.w !== q.w && x.emo !== q.emo), 3)]);
-    b.innerHTML = `${progTop(i, 12)}<div style="text-align:center"><button class="btn" data-say="${esc(q.w)}" style="min-height:56px">${A.ic('speaker')} Nghe lại</button></div><div class="choose" style="margin-top:14px">${opts.map(o => `<button data-w="${esc(o.w)}">${pic(o)}</button>`).join('')}</div>`;
+    b.innerHTML = `${progTop(i, qs.length)}<div style="text-align:center"><button class="btn" data-say="${esc(q.w)}" style="min-height:56px">${A.ic('speaker')} Nghe lại</button></div><div class="choose" style="margin-top:14px">${opts.map(o => `<button data-w="${esc(o.w)}">${pic(o)}</button>`).join('')}</div>`;
     setTimeout(() => A.say(q.w), 250);
-    $('.choose', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.w === q.w) right[Math.floor(i / 4)]++; else A.miss(q.w, '', 'placement'); i++; draw(); };
+    $('.choose', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.w === q.w) right[Math.floor(i / N)]++; else A.miss(q.w, '', 'placement'); i++; draw(); };
   };
   draw();
 }
@@ -82,7 +187,10 @@ A.planFor = l => l ? (l.kid ? PLANS.kid[l.idx] : PLANS.adult[Math.max(0, l.idx)]
 function showPlan(b, pl, fresh) {
   const list = pl.kid ? PLANS.kid[pl.idx] : PLANS.adult[Math.max(0, pl.idx)];
   const desc = pl.kid ? `Bé hợp với cấp <b>${esc(pl.lv)}</b> của Cambridge.` : pl.idx < 0 ? 'Bạn nên bắt đầu từ nền tảng <b>A1</b>.' : `Trình độ ước tính của bạn: <b>${esc(pl.lv)}</b> (thang CEFR).`;
-  b.innerHTML = `<div class="result" style="text-align:left"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="chip">${fresh ? 'Kết quả mới' : 'Kết quả ngày ' + new Date(pl.at).toLocaleDateString('vi')}</span><h2 style="margin:8px 0 4px">${desc}</h2><p class="mute" style="margin:0">Đúng ${pl.score}/${pl.of} câu. Đây là ước tính nhanh qua vốn từ và nghe, chưa thay cho bài thi thật.</p></div><div class="lvbig">${esc(pl.lv)}</div></div></div>
+  /* 4.1.0: điểm từng cấp (đã trừ đoán mò) + nhắc làm lại nếu kết quả làm bằng bài cũ (bài cũ hay xếp quá cao) */
+  const brk = pl.per ? `<div class="plbrk">${pl.per.map(([n, c, w, ok], k) => { const p = Math.max(0, Math.round(100 * (c - w / 3) / n)); return `<div class="plrow${ok ? ' ok' : ''}"><b>${LV[k]}</b>${A.bar(p, 100)}<span>${ok ? '✓' : '✗'} ${p}%</span></div>`; }).join('')}</div><p class="small mute" style="margin:6px 0 0">Điểm mỗi cấp đã trừ phần đoán mò, chọn “Mình chưa biết” thì không bị trừ. Qua một cấp cần nắm khoảng 2/3 câu của cấp đó.</p>` : '';
+  const old = !pl.kid && !pl.v ? `<div class="note plold">⚠️ Kết quả này làm bằng bài kiểm tra cũ, thường cao hơn trình độ thật. Bài mới (4.1.0) đo theo danh sách từ CEFR chuẩn, có nghe và ngữ pháp. <a href="#placement-new">Làm lại bài mới</a></div>` : '';
+  b.innerHTML = `${old}<div class="result" style="text-align:left"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="chip">${fresh ? 'Kết quả mới' : 'Kết quả ngày ' + new Date(pl.at).toLocaleDateString('vi')}</span><h2 style="margin:8px 0 4px">${desc}</h2><p class="mute" style="margin:0">Đúng ${pl.score}/${pl.of} câu. Đây là ước tính nhanh qua ${pl.kid || !pl.v ? 'vốn từ và nghe' : 'vốn từ, nghe và ngữ pháp'}, chưa thay cho bài thi thật${pl.kid ? '' : '. Muốn biết band IELTS, hãy làm đề Reading và Listening ở khu IELTS'}.</p></div><div class="lvbig">${esc(pl.lv)}</div></div>${brk}</div>
   <div class="sec"><h2>Lộ trình gợi ý cho bạn</h2></div><ol class="plan">${list.map(([h, t], k) => `<li><a href="#${h}"><span class="pn">${k + 1}</span>${esc(t)}<span class="mute">›</span></a></li>`).join('')}</ol>
   <div class="row" style="margin-top:14px"><a class="btn" href="#${list[0][0]}">Bắt đầu bước 1</a><a class="btn ghost" href="#placement-new">Làm lại bài kiểm tra</a></div>`;
   if (fresh) A.confetti && A.confetti(b);

@@ -11,9 +11,20 @@ A.count = (k, n = 1) => { try { const c = cd(); c[k] = (c[k] || 0) + n; } catch 
 const oRate = A.srsRate;
 A.srsRate = function (id, g) { try { const c = cd(); c.srs = (c.srs || 0) + 1; } catch (e) { } return oRate.apply(this, arguments); };
 const oXP = A.addXP;
+/* 4.1.0: chỉ ghi nhận khi thật sự học (có XP) và không phải lúc đăng ký / làm bài kiểm tra trình độ:
+   Cú đêm / Chim sớm, khu đã học trong ngày (thành tựu Đa năng), mục đã học (Nhà thám hiểm, Khám phá toàn app) */
+const ONBOARD = new Set(['dangky', 'placement']);
 A.addXP = function (n, why) {
   const r = oXP.apply(this, arguments);
-  try { const h = new Date().getHours(), P = A.P(); P.flags = P.flags || {}; if (h >= 22 || h < 4) P.flags.owl = 1; if (h >= 4 && h < 7) P.flags.early = 1; checkQuests(); } catch (e) { }
+  try {
+    const P = A.P(), nm = (A.current || {}).name || '';
+    if (+n > 0 && !ONBOARD.has(nm)) {
+      const h = new Date().getHours(); P.flags = P.flags || {}; if (h >= 22 || h < 4) P.flags.owl = 1; if (h >= 4 && h < 7) P.flags.early = 1;
+      const z = A.zoneOf(nm); if (z) { const c = cd(); c[{ kids: 'xk', gen: 'xg', ielts: 'xi' }[z]] = 1; }
+      if (nm && !(A.NOSTUDY && A.NOSTUDY.has(nm))) { P.seenX = P.seenX || {}; if (!P.seenX[nm]) P.seenX[nm] = today(); }
+    }
+    checkQuests();
+  } catch (e) { }
   return r;
 };
 
@@ -42,9 +53,12 @@ const qDone = k => quests(k).filter(q => q[5] >= q[3]).length;
 function checkQuests() {
   const P = A.P(), k = today(), c = cd(k); P.pf = P.pf || {};
   const qs = quests(k); if (qs[2][0] === 'les') c.les = qs[2][5];
-  let fin = null; qs.forEach(q => { if (q[5] >= q[3] && !c['q_' + q[0]]) { c['q_' + q[0]] = 1; P.qtot = (P.qtot || 0) + 1; fin = q; } });
-  if (qs.every(q => q[5] >= q[3]) && !P.pf[k]) { P.pf[k] = 1; oXP.call(A, 20); A.toast('⭐ Ngày hoàn hảo! Xong cả 3 nhiệm vụ: +20 XP'); try { A.confetti && A.confetti(document.body); } catch (e) { } }
-  else if (fin) { const n = qs.filter(q => q[5] >= q[3]).length; setTimeout(() => A.toast(`✅ Xong nhiệm vụ: ${fin[2]} (${n}/3)`), 700); }
+  /* 4.1.0-beta.3: mỗi nhiệm vụ xong +10 EXP, ngày hoàn hảo thêm +20 EXP (EXP để lên sao, v-exp.js) */
+  const EQ = (A.EXP_RULE || {}).q || 10, EPF = (A.EXP_RULE || {}).pf || 20, eg = n => (A.expGive ? A.expGive(n, P) : 0);
+  let fin = null; qs.forEach(q => { if (q[5] >= q[3] && !c['q_' + q[0]]) { c['q_' + q[0]] = 1; P.qtot = (P.qtot || 0) + 1; eg(EQ); fin = q; } });
+  if (qs.every(q => q[5] >= q[3]) && !P.pf[k]) { P.pf[k] = 1; eg(EPF); oXP.call(A, 20); A.toast(`⭐ Ngày hoàn hảo! Xong cả 3 nhiệm vụ: +20 XP · +${EQ + EPF} EXP`); try { A.confetti && A.confetti(document.body); } catch (e) { } }
+  else if (fin) { const n = qs.filter(q => q[5] >= q[3]).length; setTimeout(() => A.toast(`✅ Xong nhiệm vụ: ${fin[2]} (${n}/3) · +${EQ} EXP`), 700); }
+  if (fin) A.save();
   A.checkBadges && A.checkBadges();
 }
 /* 4.0.0-beta.10: khu Nhiệm vụ nổi bật hơn: đầu thẻ màu có vòng tiến độ và hộp quà, mỗi nhiệm vụ một màu, thanh tiến độ có sọc chạy,
@@ -57,19 +71,20 @@ const popNew = qs => { const c = cd(), seen = c.qseen = c.qseen || [], out = new
 A.questN = () => qState().n;
 A.questCard = () => {
   const { qs, n } = qState(), pop = popNew(qs), won = n >= 3;
-  return `<section class="qx${won ? ' won' : ''}" id="nhiemvu"><div class="qxh"><span class="qxr" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span>
-    <span class="qxht"><b>🎯 Nhiệm vụ hôm nay</b><small>${won ? '⭐ Ngày hoàn hảo! Đã nhận +20 XP' : `Xong cả 3 = ⭐ Ngày hoàn hảo +20 XP · còn ${leftToday()}`}</small></span>
+  return `<section class="qx${won ? ' won' : ''}" id="nvday"><div class="qxh"><span class="qxr" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span>
+    <span class="qxht"><b>🎯 Nhiệm vụ hôm nay</b><small>${won ? '⭐ Ngày hoàn hảo! Đã nhận +20 XP và +20 EXP' : `Mỗi nhiệm vụ +10 EXP · xong cả 3 = ⭐ Ngày hoàn hảo +20 XP +20 EXP · còn ${leftToday()}`}</small></span>
     <span class="qxg${n === 2 ? ' near' : ''}" aria-hidden="true">${won ? '🏆' : '🎁'}</span></div>
     <div class="qxl">${qs.map(([id, ic, tx, need, href, v], i) => { const ok = v >= need, vv = Math.min(v, need), pc = Math.round(100 * vv / need);
-      return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? 'Xong ✓' : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
+      return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? '+10 EXP ✓' : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
 };
+A.questN = () => qState().n;
 A.questStrip = () => {
   const { qs, n } = qState(), won = n >= 3;
-  return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#progress" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? 'Đã xong cả 3 · +20 XP' : `Xong cả 3: ⭐ +20 XP · còn ${leftToday()}`}</small></span></a>
+  return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#nhiemvu" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? 'Đã xong cả 3 · +20 XP · +50 EXP' : `Mỗi nhiệm vụ +10 EXP · còn ${leftToday()}`}</small></span></a>
     <div class="qxsl">${qs.map(([id, ic, tx, need, href, v], i) => { const ok = v >= need, vv = Math.min(v, need); return `<a class="qxc c${i}${ok ? ' ok' : ''}" href="${href}" title="${esc(tx)}"><span aria-hidden="true">${ok ? '✓' : ic}</span><b>${esc(id === 'xp' ? need + ' XP' : QSHORT[id] || tx)}</b><small>${ok ? 'Xong' : `${vv}/${need}`}</small><em style="width:${Math.round(100 * vv / need)}%"></em></a>`; }).join('')}</div></section>`;
 };
-/* bấm dải nhiệm vụ trên trang chủ → mở Tiến độ và cuộn tới thẻ nhiệm vụ */
-document.addEventListener('click', e => { const a = e.target.closest('[data-qx]'); if (!a) return; e.preventDefault(); A.go('progress'); setTimeout(() => { const q = document.getElementById('nhiemvu'); q && q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 450); });
+/* bấm dải nhiệm vụ trên trang chủ → mở trang Nhiệm vụ & EXP (4.1.0-beta.3) */
+document.addEventListener('click', e => { const a = e.target.closest('[data-qx]'); if (!a) return; e.preventDefault(); A.go('nhiemvu'); });
 /* 4.0.0-beta.10: lịch học theo tháng (thay "5 tuần gần nhất"): xem tháng trước / sau, bấm một ngày để xem ngày đó học gì */
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], DOWL = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const festMain = y => { const m = {}; try { (A.FESTS || []).forEach(f => { const w = f[3](y); if (w) m[w[2]] = f[1]; }); } catch (e) { } return m; };
@@ -149,6 +164,8 @@ const evList = () => { const td = today(), y = new Date().getFullYear(), out = [
   EVENTS.forEach(([k, ic, n, sub, fn, ws]) => [y, y + 1].forEach(yy => fn(yy).forEach(([a, b]) => { const year = +a.slice(0, 4); out.push({ k, ic, n, sub, a, b, id: `ev_${k}_${year}`, year, words: ws.split(';').map(x => x.split('|')), on: td >= a && td <= b, future: td < a }); })));
   const seen = new Set(); return out.filter(e => !seen.has(e.id) && seen.add(e.id)).sort((p, q) => p.a.localeCompare(q.a)); };
 A.activeEvents = () => evList().filter(e => e.on);
+/* 4.1.0-beta.4: lần diễn ra kế tiếp của một sự kiện theo mùa (trang hoạt động sự kiện, v-event.js) */
+A.eventNext = k => evList().find(e => e.k === k && (e.on || e.future)) || null;
 /* 4.0.0-beta.10: từ của sự kiện cho băng chào lễ */
 A.eventWords = k => { const e = EVENTS.find(x => x[0] === k); return e ? e[5].split(';').map(x => x.split('|')) : []; };
 const evState = id => { const P = A.P(); P.ev = P.ev || {}; return P.ev[id] = P.ev[id] || { quiz: 0, days: [] }; };
@@ -165,7 +182,7 @@ A.route('event', async (view, args) => {
     const on = all.filter(x => x.on), next = all.filter(x => x.future).slice(0, 6), got = Object.keys(P.evb || {});
     b.innerHTML = `${on.length ? `<div class="sec"><h2>Đang diễn ra</h2></div>${A.eventBanner()}` : '<p class="mute">Hiện chưa có sự kiện nào.</p>'}
       <div class="sec"><h2>Sắp tới</h2></div><div class="grid sm">${next.map(x => `<a class="card" href="#event-${x.k}"><span class="tab"></span><h3>${x.ic} ${esc(x.n)}</h3><span class="en">${dm(x.a)}/${x.a.slice(0, 4)} – ${dm(x.b)}/${x.b.slice(0, 4)} · ${esc(x.sub)}</span></a>`).join('')}</div>
-      <div class="sec"><h2>Huy hiệu sự kiện của bạn</h2></div>${got.length ? `<div class="evbadges">${got.map(id => { const [, k, y] = id.split('_'), E = EVENTS.find(z => z[0] === k); return `<div class="evbg"><span>${E ? E[1] : '🏅'}</span><b>${esc(E ? E[2] : k)}</b><small>${y}</small></div>`; }).join('')}</div>` : '<p class="mute">Chưa có huy hiệu sự kiện nào.</p>'}`;
+      <div class="sec"><h2>Huy hiệu sự kiện của bạn</h2></div>${got.length ? `<div class="evbadges">${got.map(id => { const [, k, y] = id.split('_'), E = EVENTS.find(z => z[0] === k), F = A.evBadgeInfo ? A.evBadgeInfo(id) : null; return `<div class="evbg"><span>${F ? F.ic : E ? E[1] : '🏅'}</span><b>${esc(F ? F.n : E ? E[2] : k)}</b><small>${y}</small></div>`; }).join('')}</div>` : '<p class="mute">Chưa có huy hiệu sự kiện nào.</p>'}`;
     return;
   }
   evCheck(e);
@@ -197,14 +214,14 @@ const MISSIONS = [
   ['q30', 'Thợ săn nhiệm vụ', 'Hoàn thành 30 nhiệm vụ ngày', P => (P.qtot || 0) >= 30],
   ['owl', 'Cú đêm', 'Học sau 22 giờ', P => !!(P.flags || {}).owl],
   ['early', 'Chim sớm', 'Học trước 7 giờ sáng', P => !!(P.flags || {}).early],
-  ['place', 'Biết mình biết ta', 'Làm bài kiểm tra trình độ', P => !!P.place],
+  ['place', 'Biết mình biết ta', 'Làm bài kiểm tra trình độ khi đã học từ 7 ngày', P => (P.placeD || 0) >= 7],
   ['ai5', 'Nhà hùng biện', 'Hoàn thành 5 buổi luyện nói với AI', P => (P.cnt.aitalk || 0) >= 5],
   ['books', 'Mọt sách nhí', 'Đọc xong cả 4 truyện tranh', P => doneN(P, 'kst:') >= 4],
   ['songs', 'Ca sĩ nhí', 'Hát cùng app 6 lần', P => (P.cnt.ksong || 0) >= 6],
   ['paint', 'Hoạ sĩ', 'Tô xong cả 3 bức tranh theo nhiệm vụ', P => doneN(P, 'kcolor:') >= 3],
   ['daily7', 'Thử thách bền bỉ', 'Hoàn thành Thử thách hôm nay 7 lần', P => doneN(P, 'daily:') >= 7],
-  ['explore', 'Nhà thám hiểm', 'Mở 25 mục khác nhau trong app', P => Object.keys(P.seen || {}).length >= 25],
-  ['zones', 'Đa năng', 'Học cả 3 khu trong cùng một ngày', P => Object.values(P.cd || {}).some(c => c.zk && c.zg && c.zi)],
+  ['explore', 'Nhà thám hiểm', 'Học (có điểm XP) ở 10 mục khác nhau trong app', P => Object.keys(P.seenX || {}).length >= 10],
+  ['zones', 'Đa năng', 'Học (có điểm XP) ở cả 3 khu trong cùng một ngày', P => Object.values(P.cd || {}).some(c => c && c.xk && c.xg && c.xi)],
   ['freeze', 'Giữ lửa', 'Được đóng băng chuỗi cứu một lần', P => ((P.freeze || {}).used || []).length >= 1],
   ['event1', 'Lễ hội đầu tiên', 'Nhận 1 huy hiệu sự kiện', P => Object.keys(P.evb || {}).length >= 1],
   ['event4', 'Mùa nào cũng học', 'Nhận 4 huy hiệu sự kiện', P => Object.keys(P.evb || {}).length >= 4],
@@ -222,7 +239,7 @@ A.route('badges', async view => {
   const card = ([id, name, desc], i) => `<div class="badge${P.badges[id] ? '' : ' off'}"><svg viewBox="0 0 64 64"><path d="M20 4h24l-6 18H26z" fill="${col[(i + 2) % 6]}"/><circle cx="32" cy="38" r="20" fill="${col[i % 6]}"/><circle cx="32" cy="38" r="14" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/><path d="M32 28l3 6.5 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1z" fill="#fff"/></svg><b>${esc(name)}</b><span>${esc(desc)}</span></div>`;
   b.innerHTML = `<div class="ranks">${RANKS.map((r, i) => `<div class="rk${i < R.k ? ' ok' : i === R.k ? ' cur' : ''}"><b>${r[1]}</b><span>${r[2]}</span><small>${r[3]} · ${r[0]}+</small></div>`).join('')}</div>
     <div class="sec"><h2>🎯 Nhiệm vụ đặc biệt</h2></div><div class="badges">${A.BADGES.filter(x => mids.has(x[0])).map(card).join('')}</div>
-    <div class="sec"><h2>🎊 Huy hiệu sự kiện</h2><a class="chip" href="#event">Xem sự kiện</a></div>${Object.keys(P.evb || {}).length ? `<div class="evbadges">${Object.keys(P.evb).map(id => { const [, k, y] = id.split('_'), E = EVENTS.find(z => z[0] === k); return `<div class="evbg"><span>${E ? E[1] : '🏅'}</span><b>${esc(E ? E[2] : k)}</b><small>${y}</small></div>`; }).join('')}</div>` : `<p class="mute">Chưa có. ${A.activeEvents().length ? `Đang có sự kiện <a href="#event-${A.activeEvents()[0].k}">${esc(A.activeEvents()[0].n)}</a>.` : ''}</p>`}
+    <div class="sec"><h2>🎊 Huy hiệu sự kiện</h2><a class="chip" href="#event">Xem sự kiện</a></div>${Object.keys(P.evb || {}).length ? `<div class="evbadges">${Object.keys(P.evb).map(id => { const [, k, y] = id.split('_'), E = EVENTS.find(z => z[0] === k), F = A.evBadgeInfo ? A.evBadgeInfo(id) : null; return `<div class="evbg"><span>${F ? F.ic : E ? E[1] : '🏅'}</span><b>${esc(F ? F.n : E ? E[2] : k)}</b><small>${y}</small></div>`; }).join('')}</div>` : `<p class="mute">Chưa có. ${A.activeEvents().length ? `Đang có sự kiện <a href="#event-${A.activeEvents()[0].k}">${esc(A.activeEvents()[0].n)}</a>.` : ''}</p>`}
     <div class="sec"><h2>🏆 Huy hiệu học tập</h2></div><div class="badges">${A.BADGES.filter(x => !mids.has(x[0])).map(card).join('')}</div>`;
 });
 
@@ -234,7 +251,8 @@ A.render = async function () {
   const r = await oRender.apply(this, arguments);
   try {
     const cur = A.current || {}, P = A.P(); P.seen = P.seen || {}; if (cur.name) P.seen[cur.name] = 1;
-    const z = A.zoneOf(cur.name); if (z) { const c = cd(); c[{ kids: 'zk', gen: 'zg', ielts: 'zi' }[z]] = 1; }
+    /* 4.1.0: mở xem trang không còn mở thành tựu. Bảng khen chỉ tính khi bé đã học từ 3 ngày */
+    if (cur.name === 'kreport' && Object.keys(P.days || {}).length >= 3 && !(P.flags || {}).krep) { P.flags = P.flags || {}; P.flags.krep = 1; A.save(); }
     if (cur.name === 'home') homeInject();
     checkQuests();
   } catch (e) { }

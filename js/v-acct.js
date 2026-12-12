@@ -36,9 +36,9 @@ const MORE = [
   ['write10', 'Nhà văn', 'Viết 10 bài từ 100 chữ', P => wordsW(P) >= 10],
   ['k100', 'Bé giỏi', 'Bé biết 100 thẻ hình', P => Object.keys(P.known).filter(k => k.startsWith('k:')).length >= 100],
   ['k300', 'Bé siêu giỏi', 'Bé biết 300 thẻ hình', P => Object.keys(P.known).filter(k => k.startsWith('k:')).length >= 300],
-  ['cam3', 'Cambridge nhí', 'Hoàn thành 3 cấp Cambridge', P => doneN(P, 'cam:') >= 3],
-  ['style', 'Phong cách riêng', 'Chọn ảnh đại diện cho mình', P => !!(P.flags || {}).avatar],
-  ['cloud', 'Kết nối mây', 'Đăng nhập để đồng bộ tiến độ', P => !!(P.flags || {}).cloud]];
+  ['cam3', 'Cambridge nhí', 'Hoàn thành 3 cấp Cambridge', P => doneN(P, 'cam:') >= 3]];
+/* 4.1.0: bỏ "Phong cách riêng" (chọn ảnh) và "Kết nối mây" (đăng nhập): cài đặt, không phải học */
+for (let i = A.BADGES.length - 1; i >= 0; i--) if (A.BADGES[i][0] === 'style' || A.BADGES[i][0] === 'cloud') A.BADGES.splice(i, 1);
 MORE.forEach(m => { if (!A.BADGES.some(b => b[0] === m[0])) A.BADGES.push(m); });
 
 /* ---------- 4.0.0-beta.11: thêm thành tựu mới (trẻ em + người lớn) ---------- */
@@ -93,7 +93,7 @@ const NEW = [
   ['kai1', 'Bạn mới của bé', 'Trò chuyện xong 1 buổi với bạn AI', P => cn(P, 'aitalk') >= 1],
   ['kai5', 'Bé nói giỏi', 'Trò chuyện xong 5 buổi với bạn AI', P => cn(P, 'aitalk') >= 5],
   ['kai12', 'Bạn của cả nhóm', 'Trò chuyện với đủ 12 bạn AI', P => aiTopicsN(P, 'kid') >= 12],
-  ['report', 'Bảng khen', 'Mở Bảng khen của bé cùng bố mẹ', P => !!(P.seen || {}).kreport],
+  ['report', 'Bảng khen', 'Cùng bố mẹ xem Bảng khen khi bé đã học từ 3 ngày', P => !!(P.flags || {}).krep],
   ['fw12', 'Bé vui ngày lễ', 'Thuộc 12 từ vựng dịp lễ', P => fwN(P) >= 12],
   /* bộ người lớn */
   ['w3000', 'Kho từ khổng lồ', 'Thuộc 3.000 từ / thẻ', P => A.knownCount(P) >= 3000],
@@ -121,28 +121,148 @@ const NEW = [
   ['d200', '200 ngày học', 'Có 200 ngày học', P => Object.keys(P.days).length >= 200],
   ['xp20000', '20.000 XP', 'Tích luỹ 20.000 XP', P => P.xp >= 20000],
   ['xpday100', 'Ngày bùng nổ', 'Đạt 100 XP trong một ngày', P => maxOf(P.days) >= 100],
-  ['explore40', 'Khám phá toàn app', 'Mở 40 mục khác nhau trong app', P => Object.keys(P.seen || {}).length >= 40]];
+  ['explore40', 'Khám phá toàn app', 'Học (có điểm XP) ở 15 mục khác nhau trong app', P => Object.keys(P.seenX || {}).length >= 15]];
 NEW.forEach(m => { if (!A.BADGES.some(b => b[0] === m[0])) A.BADGES.push(m); });
 /* thẻ hình của bé: tính cả thẻ đã nhớ trong Ôn tập */
 [['kid', 30], ['k100', 100], ['k300', 300]].forEach(([id, n]) => { const b = A.BADGES.find(x => x[0] === id); if (b) b[3] = P => kidKnown(P) >= n; });
+/* ---------- 4.1.0-beta.3: thêm thành tựu (người lớn 85 → 150, trẻ em 82 → 122). Tất cả chỉ mở bằng việc học thật ---------- */
+const dayKeys = P => Object.keys(P.days || {}).filter(k => P.days[k]);
+const wkOf = k => { const t = new Date(k + 'T12:00:00'); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return A.dayKey(t); };
+const weekendN = P => { const d = P.days || {}, w = new Set(); Object.keys(d).forEach(k => { if (!d[k]) return; const t = new Date(k + 'T12:00:00'); if (t.getDay() !== 6) return; t.setDate(t.getDate() + 1); if (d[A.dayKey(t)]) w.add(k); }); return w.size; };
+const weekMaxXP = P => { const s = {}; Object.keys(P.days || {}).forEach(k => { const w = wkOf(k); s[w] = (s[w] || 0) + (+P.days[k] || 0); }); return maxOf(s); };
+const perfN = P => Object.values(P.done || {}).filter(d => d && d.total >= 5 && d.best === d.total).length;
+const aiwN = P => Object.values(P.writing || {}).filter(w => w && w.ai).length;
+const lowTraced = P => Object.keys(P.trace || {}).filter(k => /^[a-z]$/.test(k)).length;
+/* số từ đã thuộc theo cấp CEFR (A1 = 1 … C1 = 5, C2 gộp vào C1); tính lại tối đa mỗi 2 giây */
+let cefrMemo = null;
+const cefrN = (P, lv) => {
+  if (!A.cefrKey || !window.D || !window.D.cefr) return 0;
+  if (!cefrMemo || cefrMemo.P !== P || Date.now() - cefrMemo.t > 2000) {
+    const c = [0, 0, 0, 0, 0, 0], seen = new Set();
+    const add = k => { if (seen.has(k) || !k.startsWith('v:')) return; seen.add(k); const x = A.cefrKey(k); if (x) c[Math.min(5, x.lv)]++; };
+    for (const k in P.srs || {}) if (P.srs[k][3] >= 1) add(k);
+    for (const k in P.known || {}) add(k);
+    cefrMemo = { P, t: Date.now(), c };
+  }
+  return cefrMemo.c[lv] || 0;
+};
+const NEW3 = [
+  /* người lớn và trẻ em */
+  ['s21', 'Ba tuần không nghỉ', 'Học 21 ngày liên tiếp', P => P.streak.best >= 21],
+  ['d50', '50 ngày học', 'Có 50 ngày học (không cần liên tiếp)', P => dayKeys(P).length >= 50],
+  ['hours3', 'Ba giờ học thật', 'Tổng thời gian học thật đạt 3 giờ', P => sumOf(P.mins) >= 180],
+  ['hours30', '30 giờ học thật', 'Tổng thời gian học thật đạt 30 giờ', P => sumOf(P.mins) >= 1800],
+  ['weekend4', 'Cuối tuần chăm chỉ', 'Học cả thứ Bảy và Chủ nhật ở 4 tuần khác nhau', P => weekendN(P) >= 4],
+  ['xp5000', '5.000 XP', 'Tích luỹ 5.000 XP', P => P.xp >= 5000],
+  ['q300', 'Bậc thầy nhiệm vụ', 'Hoàn thành 300 nhiệm vụ ngày', P => (P.qtot || 0) >= 300],
+  ['pf14', 'Hai tuần hoàn hảo', 'Có 14 ngày xong cả 3 nhiệm vụ', P => Object.keys(P.pf || {}).length >= 14],
+  ['daily30', 'Thử thách cả tháng', 'Hoàn thành Thử thách hôm nay 30 lần', P => doneN(P, 'daily:') >= 30],
+  ['daily100', 'Trăm ngày thử thách', 'Hoàn thành Thử thách hôm nay 100 lần', P => doneN(P, 'daily:') >= 100],
+  ['perf10', 'Mười điểm tuyệt đối', 'Làm đúng 100% ở 10 bài (mỗi bài từ 5 câu)', P => perfN(P) >= 10],
+  ['rv300', 'Ôn đều tay', 'Ôn 300 thẻ đến hạn', P => srsN(P) >= 300],
+  ['fix100', 'Diệt lỗi sai', 'Luyện lại và gỡ 100 lượt từ hay sai', P => cn(P, 'fixed') >= 100],
+  ['game200', 'Cao thủ trò chơi', 'Chơi 200 lượt trò chơi', P => cn(P, 'game') + cn(P, 'kplay') >= 200],
+  ['talk200', 'Nói như gió', 'Luyện nói 200 lần', P => cn(P, 'speak') + cn(P, 'krec') >= 200],
+  /* người lớn */
+  ['s200', 'Hai trăm ngày rực cháy', 'Học 200 ngày liên tiếp', P => P.streak.best >= 200],
+  ['d150', '150 ngày học', 'Có 150 ngày học', P => dayKeys(P).length >= 150],
+  ['d300', '300 ngày học', 'Có 300 ngày học', P => dayKeys(P).length >= 300],
+  ['min60', 'Một giờ tập trung', 'Học thật 60 phút trong một ngày', P => maxOf(P.mins) >= 60],
+  ['hours100', '100 giờ học thật', 'Tổng thời gian học thật đạt 100 giờ', P => sumOf(P.mins) >= 6000],
+  ['xpday200', 'Ngày siêu tốc', 'Đạt 200 XP trong một ngày', P => maxOf(P.days) >= 200],
+  ['xpw500', 'Tuần chăm chỉ', 'Đạt 500 XP trong một tuần (thứ Hai đến Chủ nhật)', P => weekMaxXP(P) >= 500],
+  ['xpw1500', 'Tuần bùng nổ', 'Đạt 1.500 XP trong một tuần', P => weekMaxXP(P) >= 1500],
+  ['w4000', '4.000 từ', 'Thuộc 4.000 từ / thẻ', P => A.knownCount(P) >= 4000],
+  ['w5000', '5.000 từ', 'Thuộc 5.000 từ / thẻ', P => A.knownCount(P) >= 5000],
+  ['cA1', 'Vững gốc A1', 'Thuộc 300 từ cấp A1 (theo khung CEFR)', P => cefrN(P, 1) >= 300],
+  ['cA2', 'Vững vàng A2', 'Thuộc 300 từ cấp A2', P => cefrN(P, 2) >= 300],
+  ['cB1', 'Tự tin B1', 'Thuộc 300 từ cấp B1', P => cefrN(P, 3) >= 300],
+  ['cB2', 'Bứt phá B2', 'Thuộc 300 từ cấp B2', P => cefrN(P, 4) >= 300],
+  ['cC1', 'Làm chủ C1', 'Thuộc 200 từ cấp C1–C2', P => cefrN(P, 5) >= 200],
+  ['vq10', 'Mười chủ đề', 'Làm xong bài kiểm tra của 10 chủ đề từ vựng', P => doneN(P, 'vq:') >= 10],
+  ['vq50', '50 chủ đề', 'Làm xong bài kiểm tra của 50 chủ đề từ vựng', P => doneN(P, 'vq:') >= 50],
+  ['vq100', 'Trăm chủ đề', 'Làm xong bài kiểm tra của 100 chủ đề từ vựng', P => doneN(P, 'vq:') >= 100],
+  ['rv3000', 'Bộ nhớ siêu phàm', 'Ôn 3.000 thẻ đến hạn', P => srsN(P) >= 3000],
+  ['spec200', 'Chuyên gia ngành', 'Thuộc 200 từ chuyên ngành', P => preKnown(P, 'v:4.') >= 200],
+  ['phr50', 'Cụm từ thông dụng', 'Thuộc 50 cụm từ thông dụng', P => preKnown(P, 'p:') >= 50],
+  ['colo100', 'Kết hợp từ tự nhiên', 'Thuộc 100 collocation (cụm từ hay đi cùng nhau)', P => preKnown(P, 'c:') >= 100],
+  ['perf50', '50 điểm tuyệt đối', 'Làm đúng 100% ở 50 bài (mỗi bài từ 5 câu)', P => perfN(P) >= 50],
+  ['gram25', 'Nắm chắc ngữ pháp', 'Làm xong 25 bài ngữ pháp', P => doneN(P, 'gram:') >= 25],
+  ['gramall', 'Trọn bộ ngữ pháp', 'Làm xong cả 42 bài ngữ pháp', P => doneN(P, 'gram:') >= 42],
+  ['lisall', 'Trọn bộ nghe hiểu', 'Làm xong cả 27 bài nghe hiểu', P => doneN(P, 'lis:') >= 27],
+  ['read10', 'Mọt sách', 'Làm xong 10 bài đọc hiểu', P => doneN(P, 'read:') >= 10],
+  ['cloze10', 'Điền từ thành thạo', 'Làm xong 10 bài điền từ', P => doneN(P, 'cloze:') >= 10],
+  ['stress6', 'Chuẩn trọng âm', 'Làm xong cả 6 bài trọng âm', P => doneN(P, 'stress:') >= 6],
+  ['exam10', 'Ôn thi theo lớp', 'Làm xong cả 10 đề ôn theo lớp', P => doneN(P, 'exam:') >= 10],
+  ['dlgall', 'Trọn bộ hội thoại', 'Nghe hoặc đóng vai cả 81 hội thoại', P => doneN(P, 'dlg') >= 81],
+  ['role50', 'Diễn viên chuyên nghiệp', 'Đóng vai trong hội thoại 50 lần', P => cn(P, 'roleplay') >= 50],
+  ['talk500', 'Diễn giả', 'Luyện nói 500 lần', P => cn(P, 'speak') >= 500],
+  ['ai50', 'Bạn đồng hành AI', 'Hoàn thành 50 buổi luyện nói với AI', P => cn(P, 'aitalk') >= 50],
+  ['ai100', 'Trăm buổi với AI', 'Hoàn thành 100 buổi luyện nói với AI', P => cn(P, 'aitalk') >= 100],
+  ['ailife', 'Sống trọn tiếng Anh', 'Luyện nói với AI ở 10 tình huống Đời sống', P => aiTopicsN(P, 'life') >= 10],
+  ['aiexam', 'Vào phòng thi', 'Luyện nói với AI ở cả 5 tình huống Thi cử', P => aiTopicsN(P, 'exam') >= 5],
+  ['aiall', 'Mọi tình huống', 'Luyện nói với AI ở cả 30 tình huống của người lớn', P => aiAdultN(P) >= 30],
+  ['pair100', 'Tai siêu thính', 'Luyện 100 lượt cặp âm dễ nhầm', P => cn(P, 'phonpair') >= 100],
+  ['band6', 'Band 6.0+', 'Đạt band 6.0 trở lên ở Reading hoặc Listening', P => Object.values(P.done).some(d => d && d.band >= 6)],
+  ['band75', 'Band 7.5+', 'Đạt band 7.5 trở lên ở Reading hoặc Listening', P => Object.values(P.done).some(d => d && d.band >= 7.5)],
+  ['spall', 'Trọn bộ Part 1', 'Luyện cả 46 chủ đề Speaking 2026 Part 1', P => doneN(P, 's26:p1.') >= 46],
+  ['p2g10', 'Trọn bộ Part 2–3', 'Nói đủ 10 nhóm đề Speaking 2026 Part 2–3', P => doneN(P, 's26:g') >= 10],
+  ['spk10', 'Nói theo chủ đề', 'Luyện xong 10 chủ đề IELTS Speaking', P => doneN(P, 'spk:') >= 10],
+  ['write20', 'Ngòi bút bền bỉ', 'Viết 20 bài từ 100 chữ', P => wordsW(P) >= 20],
+  ['aiw10', 'Mười bài AI chấm', 'Nộp 10 bài Writing cho AI chấm', P => aiwN(P) >= 10],
+  ['cq10', 'Collocation thành thạo', 'Làm xong bài kiểm tra collocation của 10 chủ đề', P => doneN(P, 'cq:') >= 10],
+  ['pf100', 'Trăm ngày hoàn hảo', 'Có 100 ngày xong cả 3 nhiệm vụ', P => Object.keys(P.pf || {}).length >= 100],
+  ['event10', 'Năm trọn lễ hội', 'Nhận 10 huy hiệu sự kiện', P => Object.keys(P.evb || {}).length >= 10],
+  /* trẻ em */
+  ['min20', 'Hai mươi phút chăm chỉ', 'Học thật 20 phút trong một ngày', P => maxOf(P.mins) >= 20],
+  ['fw50', 'Bé thuộc từ ngày lễ', 'Thuộc 50 từ vựng dịp lễ', P => fwN(P) >= 50],
+  ['k50', 'Năm mươi thẻ', 'Bé biết 50 thẻ hình', P => kidKnown(P) >= 50],
+  ['sgk25', 'Học trò chăm chỉ', 'Học xong 25 bài SGK tiểu học', P => doneN(P, 'sgk:') >= 25],
+  ['sgk50', 'Học sinh giỏi', 'Học xong 50 bài SGK tiểu học', P => doneN(P, 'sgk:') >= 50],
+  ['cam2', 'Hai chứng chỉ', 'Hoàn thành 2 cấp Cambridge', P => doneN(P, 'cam:') >= 2],
+  ['kplay100', 'Bé mê vui chơi', 'Chơi 100 lượt ở Khu vui chơi', P => cn(P, 'kplay') >= 100],
+  ['kplay300', 'Vua vui chơi', 'Chơi 300 lượt ở Khu vui chơi', P => cn(P, 'kplay') >= 300],
+  ['count20', 'Bé đếm siêu giỏi', 'Chơi Đếm số 20 lần', P => cn(P, 'kcount') >= 20],
+  ['abc20', 'Bậc thầy chữ cái', 'Chơi Bong bóng chữ cái 20 lần', P => cn(P, 'kbubble') >= 20],
+  ['simon20', 'Tai thính nhất nhà', 'Chơi Bé nghe lệnh 20 lần', P => cn(P, 'ksimon') >= 20],
+  ['puz100', 'Thám tử siêu hạng', 'Chơi Câu đố hình 100 lượt', P => cn(P, 'kpuzzle') >= 100],
+  ['story10', 'Bé đọc nhiều', 'Đọc xong truyện tranh 10 lần', P => cn(P, 'kstory') >= 10],
+  ['song50', 'Ca sĩ nhí nổi tiếng', 'Hát cùng app 50 lần', P => cn(P, 'ksong') >= 50],
+  ['rec50', 'Giọng vàng nhí', 'Ghi âm nói theo 50 lần', P => cn(P, 'krec') >= 50],
+  ['kai20', 'Bé nói chuyện giỏi', 'Trò chuyện xong 20 buổi với bạn AI', P => cn(P, 'aitalk') >= 20],
+  ['kai50', 'Bé nói như gió', 'Trò chuyện xong 50 buổi với bạn AI', P => cn(P, 'aitalk') >= 50],
+  ['tracelow', 'Viết đủ chữ thường', 'Tô đủ 26 chữ thường a–z', P => lowTraced(P) >= 26],
+  ['feed100', 'Chăm thú cưng giỏi', 'Cho thú cưng ăn 100 lần', P => cn(P, 'kpetfeed') >= 100],
+  ['bed100', 'Ngủ ngoan trăm lần', 'Dùng Giờ đi ngủ 100 lần', P => cn(P, 'kbed') >= 100]];
+NEW3.forEach(m => { if (!A.BADGES.some(b => b[0] === m[0])) A.BADGES.push(m); });
+/* thành tựu mới của bản này (để giữ hạng cũ: hạng sàn tính theo thành tựu đã có trước bản này) */
+const ADDED = { adult: new Set(['s21', 's200', 'd50', 'd150', 'd300', 'min60', 'hours3', 'hours30', 'hours100', 'weekend4', 'xp5000', 'xpday50', 'xpday200', 'xpw500', 'xpw1500',
+  'w4000', 'w5000', 'cA1', 'cA2', 'cB1', 'cB2', 'cC1', 'vq10', 'vq50', 'vq100', 'rv300', 'rv3000', 'fix100', 'spec200', 'phr50', 'colo100',
+  'perf10', 'perf50', 'gram25', 'gramall', 'lisall', 'read10', 'cloze10', 'stress6', 'exam10', 'dlgall', 'role50',
+  'talk200', 'talk500', 'ai50', 'ai100', 'ailife', 'aiexam', 'aiall', 'pair100', 'band6', 'band75', 'spall', 'p2g10', 'spk10', 'write20', 'aiw10', 'cq10',
+  'q300', 'pf14', 'pf100', 'daily30', 'daily100', 'game200', 'event10']),
+  kid: new Set(['s21', 'd50', 'min20', 'hours3', 'hours30', 'xp5000', 'xp10000', 'xpday100', 'weekend4', 'q300', 'pf14', 'daily30', 'daily100', 'fw24', 'fw50',
+    'k50', 'sgk25', 'sgk50', 'cam2', 'l250', 'perf10', 'rv100', 'rv300', 'fix100', 'game200', 'kplay100', 'kplay300', 'count20', 'abc20', 'simon20', 'puz100',
+    'story10', 'song50', 'talk200', 'rec50', 'kai20', 'kai50', 'tracelow', 'feed100', 'bed100']) };
+A._achAdded = ADDED;
 
 /* ---------- hai bộ thành tựu riêng: trẻ em (làm được hết trong khu Trẻ em) và người lớn ----------
    [biểu tượng, nhóm, [id…]] · một số thành tựu chung (chuỗi ngày, XP, nhiệm vụ…) có ở cả hai bộ */
 const CAT = {
-  kid: [['🔥', 'Chăm chỉ mỗi ngày', ['first', 's3', 's7', 's14', 's30', 's60', 's100', 'd10', 'd30', 'd100', 'weekend', 'min30', 'hours10', 'xp100', 'xp300', 'xp1000', 'xp3000', 'xpday50']],
-    ['🎯', 'Nhiệm vụ & dịp lễ', ['pf1', 'pf3', 'pf7', 'pf30', 'q30', 'q100', 'daily7', 'freeze', 'event1', 'event4', 'fw12']],
-    ['🃏', 'Thẻ hình & bài học', ['k10', 'kid', 'k100', 'k200', 'k300', 'k500', 'sgk1', 'sgk10', 'cam1', 'cam3', 'l10', 'l50', 'l100', 'perfect', 'place', 'fix20']],
-    ['🎪', 'Vui chơi', ['game', 'game50', 'kplay10', 'kplay50', 'count5', 'abc5', 'simon5', 'puz10', 'puz30', 'stk8', 'stk16', 'color1', 'paint']],
-    ['📖', 'Truyện, bài hát & nói', ['story1', 'books', 'song1', 'songs', 'song20', 'talk', 'talk50', 'rec5', 'rec20', 'kai1', 'kai5', 'kai12']],
-    ['✏️', 'Tập viết, thú cưng & giờ ngủ', ['trace10', 'trace26', 'trace62', 'pet1', 'pet2', 'pet3', 'pet4', 'feed30', 'bed7', 'bed30']],
-    ['🌟', 'Khác', ['explore', 'style', 'cloud', 'report']]],
-  adult: [['🔥', 'Bền bỉ', ['first', 's3', 's7', 's14', 's30', 's60', 's100', 's365', 'd10', 'd30', 'd100', 'd200', 'weekend', 'min30', 'hours10', 'owl', 'early']],
-    ['⭐', 'Điểm kinh nghiệm', ['xp300', 'xp1000', 'xp3000', 'xp10000', 'xp20000', 'xpday100']],
-    ['📘', 'Từ vựng', ['w50', 'w100', 'w300', 'w500', 'w1000', 'w2000', 'w3000', 'spec50', 'c1w', 'rv100', 'rv1000', 'fw24', 'fw100', 'fix20']],
-    ['📚', 'Bài học & ngữ pháp', ['l10', 'l50', 'l100', 'l250', 'l500', 'perfect', 'gram10', 'moet10', 'lis10', 'dlg', 'dlg30', 'role10', 'place']],
-    ['🗣', 'Nói & phát âm', ['talk', 'talk50', 'ai1', 'ai5', 'ai20', 'ai10t', 'aiwork', 'phon10', 'phon44', 'pair20']],
-    ['🎯', 'IELTS', ['read', 'ir5', 'il3', 'band65', 'band7', 'band8', 'writer', 'write10', 'aiw', 'sp20']],
-    ['🎮', 'Nhiệm vụ, trò chơi & sự kiện', ['pf1', 'pf3', 'pf7', 'pf30', 'q30', 'q100', 'daily7', 'freeze', 'game', 'game50', 'event1', 'event4', 'zones', 'explore', 'explore40', 'style', 'cloud']]]
+  kid: [['🔥', 'Chăm chỉ mỗi ngày', ['first', 's3', 's7', 's14', 's21', 's30', 's60', 's100', 'd10', 'd30', 'd50', 'd100', 'weekend', 'weekend4', 'min20', 'min30', 'hours3', 'hours10', 'hours30', 'xp100', 'xp300', 'xp1000', 'xp3000', 'xp5000', 'xp10000', 'xpday50', 'xpday100']],
+    ['🎯', 'Nhiệm vụ & dịp lễ', ['pf1', 'pf3', 'pf7', 'pf14', 'pf30', 'q30', 'q100', 'q300', 'daily7', 'daily30', 'daily100', 'freeze', 'event1', 'event4', 'fw12', 'fw24', 'fw50']],
+    ['🃏', 'Thẻ hình & bài học', ['k10', 'kid', 'k50', 'k100', 'k200', 'k300', 'k500', 'sgk1', 'sgk10', 'sgk25', 'sgk50', 'cam1', 'cam2', 'cam3', 'l10', 'l50', 'l100', 'l250', 'perfect', 'perf10', 'place', 'rv100', 'rv300', 'fix20', 'fix100']],
+    ['🎪', 'Vui chơi', ['game', 'game50', 'game200', 'kplay10', 'kplay50', 'kplay100', 'kplay300', 'count5', 'count20', 'abc5', 'abc20', 'simon5', 'simon20', 'puz10', 'puz30', 'puz100', 'stk8', 'stk16', 'color1', 'paint']],
+    ['📖', 'Truyện, bài hát & nói', ['story1', 'books', 'story10', 'song1', 'songs', 'song20', 'song50', 'talk', 'talk50', 'talk200', 'rec5', 'rec20', 'rec50', 'kai1', 'kai5', 'kai12', 'kai20', 'kai50']],
+    ['✏️', 'Tập viết, thú cưng & giờ ngủ', ['trace10', 'trace26', 'tracelow', 'trace62', 'pet1', 'pet2', 'pet3', 'pet4', 'feed30', 'feed100', 'bed7', 'bed30', 'bed100']],
+    ['🌟', 'Khác', ['explore', 'report']]],
+  adult: [['🔥', 'Bền bỉ', ['first', 's3', 's7', 's14', 's21', 's30', 's60', 's100', 's200', 's365', 'd10', 'd30', 'd50', 'd100', 'd150', 'd200', 'd300', 'weekend', 'weekend4', 'min30', 'min60', 'hours3', 'hours10', 'hours30', 'hours100', 'owl', 'early']],
+    ['⭐', 'Điểm kinh nghiệm', ['xp300', 'xp1000', 'xp3000', 'xp5000', 'xp10000', 'xp20000', 'xpday50', 'xpday100', 'xpday200', 'xpw500', 'xpw1500']],
+    ['📘', 'Từ vựng', ['w50', 'w100', 'w300', 'w500', 'w1000', 'w2000', 'w3000', 'w4000', 'w5000', 'cA1', 'cA2', 'cB1', 'cB2', 'cC1', 'c1w', 'spec50', 'spec200', 'vq10', 'vq50', 'vq100', 'phr50', 'colo100', 'rv100', 'rv300', 'rv1000', 'rv3000', 'fw24', 'fw100', 'fix20', 'fix100']],
+    ['📚', 'Bài học & ngữ pháp', ['l10', 'l50', 'l100', 'l250', 'l500', 'perfect', 'perf10', 'perf50', 'gram10', 'gram25', 'gramall', 'moet10', 'exam10', 'read10', 'cloze10', 'stress6', 'lis10', 'lisall', 'dlg', 'dlg30', 'dlgall', 'role10', 'role50', 'place']],
+    ['🗣', 'Nói & phát âm', ['talk', 'talk50', 'talk200', 'talk500', 'ai1', 'ai5', 'ai20', 'ai50', 'ai100', 'ai10t', 'ailife', 'aiwork', 'aiexam', 'aiall', 'phon10', 'phon44', 'pair20', 'pair100']],
+    ['🎯', 'IELTS', ['read', 'ir5', 'il3', 'band6', 'band65', 'band7', 'band75', 'band8', 'writer', 'write10', 'write20', 'aiw', 'aiw10', 'sp20', 'spall', 'p2g10', 'spk10', 'cq10']],
+    ['🎮', 'Nhiệm vụ, trò chơi & sự kiện', ['pf1', 'pf3', 'pf7', 'pf14', 'pf30', 'pf100', 'q30', 'q100', 'q300', 'daily7', 'daily30', 'daily100', 'freeze', 'game', 'game50', 'game200', 'event1', 'event4', 'event10', 'zones', 'explore', 'explore40']]]
 };
 let setCache = null, setLen = -1;
 A.achSets = () => {
@@ -157,14 +277,25 @@ A.achSet = (P = A.P()) => A.achSets()[A.achMode(P)];
 A.achCats = (P = A.P()) => CAT[A.achMode(P)];
 
 /* ---------- 4.0.0-beta.12: thành tựu chia 5 bậc Đồng → Kim cương (mỗi bậc một kiểu viền, như HanyuPro); thanh tiến độ cho thành tựu đếm số ---------- */
-const ATIER = [null, ['🥉', 'Đồng', 'bronze', 'Những bước đầu tiên'], ['🥈', 'Bạc', 'silver', 'Chăm vài tuần là có'], ['🥇', 'Vàng', 'gold', 'Cần bền bỉ'], ['💠', 'Bạch kim', 'plat', 'Thử thách lớn'], ['💎', 'Kim cương', 'diamond', 'Hiếm nhất, dành cho người kiên trì nhất']];
+/* 4.1.0: 5 bậc đổi tên theo độ hiếm (Thường → Thần thoại), cùng màu với độ hiếm khung ảnh, để không trùng tên hạng Đồng, Bạc, Vàng… */
+const ATIER = [null, ['●', 'Thường', 'r1', 'Những bước đầu tiên'], ['◆', 'Hiếm', 'r2', 'Chăm vài tuần là có'], ['⬢', 'Sử thi', 'r3', 'Cần bền bỉ'], ['✦', 'Truyền kỳ', 'r4', 'Thử thách lớn'], ['✸', 'Thần thoại', 'r5', 'Hiếm nhất, dành cho người kiên trì nhất']];
+const TIC = ['', '<circle cx="12" cy="12" r="6.5"/>', '<path d="M12 2.5l8.5 9.5-8.5 9.5-8.5-9.5z"/>', '<path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/>',
+  '<path d="M12 1.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 16.6l-5.9 3.1 1.2-6.6L2.5 8.5l6.6-.9z"/>', '<path d="M12 1l2.3 6.1L20 4l-3.1 5.7L23 12l-6.1 2.3L20 20l-5.7-3.1L12 23l-2.3-6.1L4 20l3.1-5.7L1 12l6.1-2.3L4 4l5.7 3.1z"/>'];
+const tIc = t => `<svg class="tic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${TIC[t] || ''}</svg>`;
+A.tierIcon = tIc;
 const TIERS = {};
-['first s3 d10 weekend min30 owl early xp100 xp300 pf1 place style cloud w50 w100 l10 perfect dlg ai1 phon10 aiw game k10 kid sgk1 kplay10 count5 abc5 simon5 color1 story1 song1 rec5 kai1 trace10 pet1 report',
-  's7 d30 xp1000 xpday50 w300 rv100 fix20 l50 gram10 lis10 role10 talk ai5 pair20 read writer sp20 pf3 q30 daily7 freeze event1 zones explore fw12 k100 cam1 puz10 stk8 songs rec20 kai5 trace26 pet2 bed7',
+['first s3 d10 weekend min30 owl early xp100 xp300 pf1 w50 w100 l10 perfect dlg ai1 phon10 aiw game k10 kid sgk1 kplay10 count5 abc5 simon5 color1 story1 song1 rec5 kai1 trace10 pet1 report',
+  's7 d30 place xp1000 xpday50 w300 rv100 fix20 l50 gram10 lis10 role10 talk ai5 pair20 read writer sp20 pf3 q30 daily7 freeze event1 zones explore fw12 k100 cam1 puz10 stk8 songs rec20 kai5 trace26 pet2 bed7',
   's14 s30 hours10 xp3000 xpday100 w500 w1000 spec50 fw24 l100 moet10 dlg30 talk50 ai20 ai10t aiwork phon44 il3 band65 pf7 q100 game50 explore40 k200 sgk10 kplay50 puz30 paint books song20 pet3 feed30',
   's60 d100 xp10000 w2000 c1w rv1000 fw100 l250 ir5 band7 write10 event4 k300 cam3 stk16 kai12 trace62 bed30',
   's100 s365 d200 xp20000 w3000 l500 band8 pf30 k500 pet4'].forEach((s, i) => s.split(' ').forEach(id => { TIERS[id] = i + 1; }));
 const KID_TIER = { s30: 4, xp3000: 4, s60: 5, event4: 5, min30: 2, perfect: 2, fix20: 3 }; /* với bé, vài thành tựu chung khó hơn một bậc */
+/* 4.1.0-beta.3: độ hiếm của thành tựu mới (dòng 1 → 5: Thường → Thần thoại) */
+['min20', 'hours3 cA1 vq10 perf10 stress6 band6 k50',
+  's21 d50 min60 weekend4 xp5000 xpw500 cA2 cB1 rv300 fix100 phr50 colo100 gram25 read10 cloze10 exam10 ailife aiexam pair100 spk10 cq10 pf14 daily30 count20 abc20 simon20 story10 tracelow sgk25 cam2',
+  'd150 hours30 xpday200 xpw1500 cB2 cC1 vq50 spec200 perf50 gramall lisall dlgall role50 talk200 ai50 band75 spall p2g10 write20 aiw10 q300 daily100 game200 fw50 sgk50 kplay100 puz100 song50 rec50 kai20 feed100',
+  's200 d300 hours100 w4000 w5000 vq100 rv3000 talk500 ai100 aiall pf100 event10 kplay300 kai50 bed100'].forEach((s, i) => s.split(' ').forEach(id => { TIERS[id] = i + 1; }));
+Object.assign(KID_TIER, { s21: 4, d50: 4, hours3: 3, hours30: 5, xp5000: 5, xp10000: 5, xpday100: 3, weekend4: 3, q300: 5, pf14: 4, daily30: 3, daily100: 5, fw24: 4, perf10: 3, rv100: 2, rv300: 3, fix100: 4, l250: 5, game200: 4, talk200: 5 });
 const TIERFX = [0, 0, 0, 1, 2, 4]; /* hiệu ứng huy chương theo bậc: Vàng ánh kim · Bạch kim phát sáng · Kim cương vân chảy */
 A.ATIER = ATIER;
 A.achTier = (id, kid) => { if (kid === undefined) kid = A.achMode() === 'kid'; return (kid && KID_TIER[id]) || TIERS[id] || 2; };
@@ -186,7 +317,7 @@ pg('pf1:1 pf3:3 pf7:7 pf30:30', P => Object.keys(P.pf || {}).length);
 pg('q30:30 q100:100', P => P.qtot || 0);
 pg('daily7:7', P => doneN(P, 'daily:'));
 pg('event1:1 event4:4', P => Object.keys(P.evb || {}).length);
-pg('explore:25 explore40:40', P => Object.keys(P.seen || {}).length);
+pg('explore:10 explore40:15', P => Object.keys(P.seenX || {}).length);
 pg('fix20:20', P => cn(P, 'fixed'));
 pg('game:10 game50:50', P => cn(P, 'game'));
 pg('talk:20 talk50:50', P => cn(P, 'speak'));
@@ -225,53 +356,167 @@ pg('sp20:20', P => doneN(P, 's26:p1.'));
 pg('write10:10', wordsW);
 pg('pair20:20', P => cn(P, 'phonpair'));
 pg('phon10:10 phon44:44', P => Object.keys(P.phon || {}).length);
+/* 4.1.0-beta.3: thanh tiến độ cho thành tựu mới */
+pg('s21:21 s200:200', P => (P.streak || {}).best || 0);
+pg('d50:50 d150:150 d300:300', P => dayKeys(P).length);
+pg('min20:20 min60:60', P => maxOf(P.mins));
+pg('hours3:3 hours30:30 hours100:100', P => Math.floor(sumOf(P.mins) / 60));
+pg('weekend4:4', weekendN);
+pg('xp5000:5000', P => P.xp || 0);
+pg('xpday200:200', P => maxOf(P.days));
+pg('xpw500:500 xpw1500:1500', weekMaxXP);
+pg('w4000:4000 w5000:5000', P => A.knownCount(P));
+[['cA1', 1, 300], ['cA2', 2, 300], ['cB1', 3, 300], ['cB2', 4, 300], ['cC1', 5, 200]].forEach(([id, lv, n]) => pg(id + ':' + n, P => cefrN(P, lv)));
+pg('vq10:10 vq50:50 vq100:100', P => doneN(P, 'vq:'));
+pg('rv300:300 rv3000:3000', srsN);
+pg('fix100:100', P => cn(P, 'fixed'));
+pg('spec200:200', P => preKnown(P, 'v:4.'));
+pg('phr50:50', P => preKnown(P, 'p:'));
+pg('colo100:100', P => preKnown(P, 'c:'));
+pg('perf10:10 perf50:50', perfN);
+pg('gram25:25 gramall:42', P => doneN(P, 'gram:'));
+pg('lisall:27', P => doneN(P, 'lis:'));
+pg('read10:10', P => doneN(P, 'read:'));
+pg('cloze10:10', P => doneN(P, 'cloze:'));
+pg('stress6:6', P => doneN(P, 'stress:'));
+pg('exam10:10', P => doneN(P, 'exam:'));
+pg('dlgall:81', P => doneN(P, 'dlg'));
+pg('role50:50', P => cn(P, 'roleplay'));
+pg('talk200:200', P => cn(P, 'speak') + cn(P, 'krec'));
+pg('talk500:500', P => cn(P, 'speak'));
+pg('ai50:50 ai100:100 kai20:20 kai50:50', P => cn(P, 'aitalk'));
+pg('ailife:10', P => aiTopicsN(P, 'life'));
+pg('aiexam:5', P => aiTopicsN(P, 'exam'));
+pg('aiall:30', aiAdultN);
+pg('pair100:100', P => cn(P, 'phonpair'));
+pg('spall:46', P => doneN(P, 's26:p1.'));
+pg('p2g10:10', P => doneN(P, 's26:g'));
+pg('spk10:10', P => doneN(P, 'spk:'));
+pg('cq10:10', P => doneN(P, 'cq:'));
+pg('write20:20', wordsW);
+pg('aiw10:10', aiwN);
+pg('q300:300', P => P.qtot || 0);
+pg('pf14:14 pf100:100', P => Object.keys(P.pf || {}).length);
+pg('daily30:30 daily100:100', P => doneN(P, 'daily:'));
+pg('game200:200', P => cn(P, 'game') + cn(P, 'kplay'));
+pg('event10:10', P => Object.keys(P.evb || {}).length);
+pg('fw50:50', fwN);
+pg('k50:50', kidKnown);
+pg('sgk25:25 sgk50:50', P => doneN(P, 'sgk:'));
+pg('cam2:2', P => doneN(P, 'cam:'));
+pg('kplay100:100 kplay300:300', P => cn(P, 'kplay'));
+pg('count20:20', P => cn(P, 'kcount'));
+pg('abc20:20', P => cn(P, 'kbubble'));
+pg('simon20:20', P => cn(P, 'ksimon'));
+pg('puz100:100', P => cn(P, 'kpuzzle'));
+pg('story10:10', P => cn(P, 'kstory'));
+pg('song50:50', P => cn(P, 'ksong'));
+pg('rec50:50', P => cn(P, 'krec'));
+pg('tracelow:26', lowTraced);
+pg('feed100:100', P => cn(P, 'kpetfeed'));
+pg('bed100:100', P => cn(P, 'kbed'));
 /* [đã có, cần] hoặc null nếu thành tựu chỉ có/không (vd. đạt band 7.0) */
 A.achProg = (id, P = A.P()) => { const g = PROG[id]; if (!g) return null; let v = 0; try { v = Math.max(0, +g[0](P) || 0); } catch (e) { } return [Math.min(v, g[1]), g[1]]; };
 
-/* ---------- cấp bậc riêng: trẻ em 10 cấp, người lớn 12 cấp (4 chặng × 3 bậc) ----------
-   4.0.0-beta.12 (như HanyuPro): mỗi cấp một chất liệu, chia 3 sao ★ để lên dần; cấp càng cao chất liệu càng quý, hiệu ứng càng nhiều */
-const RANKS_KID = [[0, '🥚', 'Trứng nhỏ'], [2, '🐣', 'Gà con'], [5, '🐥', 'Chim non'], [9, '🐰', 'Thỏ chăm chỉ'], [14, '🦊', 'Cáo nhanh trí'], [20, '🐼', 'Gấu trúc thông thái'], [27, '🐬', 'Cá heo tài giỏi'], [35, '🦁', 'Sư tử dũng cảm'], [44, '🦄', 'Kỳ lân kỳ diệu'], [54, '👑', 'Siêu sao tiếng Anh']];
-const RANKS_ADULT = [[0, '🌱', 'Tân binh', 'Khởi đầu'], [2, '🌿', 'Người mới', 'Khởi đầu'], [5, '📗', 'Người học chăm', 'Khởi đầu'],
-  [9, '🗣', 'Người nói tự tin', 'Vững bước'], [14, '🧭', 'Nhà thám hiểm', 'Vững bước'], [20, '🎯', 'Người bền bỉ', 'Vững bước'],
-  [27, '🚀', 'Người chinh phục', 'Bứt phá'], [35, '🎓', 'Học giả', 'Bứt phá'], [44, '🏅', 'Chuyên gia', 'Bứt phá'],
-  [53, '💎', 'Tinh anh', 'Tinh hoa'], [62, '🏆', 'Bậc thầy', 'Tinh hoa'], [72, '👑', 'Huyền thoại', 'Tinh hoa']];
-const MAT = { wood: 'Gỗ', bronze: 'Đồng', silver: 'Bạc', gold: 'Vàng', jade: 'Ngọc bích', sapphire: 'Lam ngọc', amethyst: 'Tử ngọc', ruby: 'Hồng ngọc', plat: 'Bạch kim', diamond: 'Kim cương', imperial: 'Hoàng kim', myth: 'Thần thoại', rainbow: 'Cầu vồng' };
-const MAT_KID = ['wood', 'bronze', 'silver', 'gold', 'jade', 'sapphire', 'amethyst', 'ruby', 'diamond', 'rainbow'];
-const MAT_ADULT = ['wood', 'bronze', 'silver', 'gold', 'jade', 'sapphire', 'amethyst', 'ruby', 'plat', 'diamond', 'imperial', 'myth'];
-/* hiệu ứng chất liệu: 1 ánh kim lướt · 2 thêm phát sáng · 3 thêm vương miện · 4 vân chảy · 5 cầu vồng (cấp cao nhất) */
-const MATFX = { gold: 1, jade: 1, sapphire: 2, amethyst: 2, ruby: 3, plat: 3, diamond: 4, imperial: 4, myth: 5, rainbow: 5 };
-A.MAT = MAT; A.MATFX = MATFX;
-A.RANKS_KID = RANKS_KID; A.RANKS_ADULT = RANKS_ADULT;
-A.RANKS = RANKS_ADULT; /* không dùng tên A.LEVELS: đó là danh sách trình độ học (v-level.js) */
-A.ranksFor = (P = A.P()) => (A.achMode(P) === 'kid' ? RANKS_KID : RANKS_ADULT);
-A.rankMat = (kid, lv) => (kid ? MAT_KID : MAT_ADULT)[lv - 1] || 'wood';
-A.rankOf = (P = A.P()) => {
-  const T = A.ranksFor(P), set = A.achSet(P), b = (P && P.badges) || {}, kid = T === RANKS_KID;
-  const n = set.filter(x => b[x[0]]).length, lv = T.filter(t => n >= t[0]).length, t = T[lv - 1], nx = T[lv];
-  /* 3 sao trong mỗi cấp: mốc sao chia đều khoảng cách tới cấp sau */
-  const ts = nx ? [0, 1, 2].map(i => t[0] + Math.ceil(i * (nx[0] - t[0]) / 3)) : null, st = nx ? ts.filter(x => n >= x).length : 3, mat = A.rankMat(kid, lv);
-  return { n, total: set.length, kid, lv, emo: t[1], tier: t[2], stage: t[3] || '', into: nx ? n - t[0] : 1, need: nx ? nx[0] - t[0] : 1, left: nx ? nx[0] - n : 0, max: T.length, top: !nx, nx,
-    st, ts, sNext: nx && st < 3 && ts[st] < nx[0] ? ts[st] - n : 0, mat, mname: MAT[mat], fx: MATFX[mat] || 0 };
+/* ---------- 4.1.0: 12 hạng chung cho người lớn và trẻ em (bảng A.RANKS và huy hiệu ở v-rank.js) ----------
+   Tân Binh → Sắt → Đồng → Bạc → Vàng → Bạch Kim → Lục Bảo → Kim Cương → Tinh Anh → Cao Thủ → Đại Cao Thủ → Huyền Thoại. Mỗi hạng 3 sao, vào hạng là 0 sao.
+   4.1.0-beta.3 (bạn duyệt bảng 12 hạng × 3 sao): lên mỗi sao / mỗi hạng cần đủ CẢ HAI điều kiện:
+     1) đủ số thành tựu (người lớn 150, trẻ em 122 thành tựu);
+     2) đủ EXP: 1 EXP cho mỗi phút học thật (không tính treo app) + EXP thưởng từ nhiệm vụ (v-exp.js).
+   Mốc sao: khoảng giữa hai hạng chia 4 phần (3 sao + lên hạng); Huyền Thoại: 3 sao chia đều tới đủ bộ thành tựu và EXP tối đa.
+   Hồ sơ đã có từ trước giữ nguyên hạng cũ làm "hạng sàn" (P.rkFloor), không ai bị tụt hạng. */
+const RK = () => A.RANKS;
+const RKFX = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5];
+const THR = { adult: [0, 4, 10, 17, 25, 34, 44, 56, 69, 83, 98, 115], kid: [0, 4, 9, 15, 22, 29, 37, 46, 56, 67, 79, 93] };
+const EXPT = { adult: [0, 60, 200, 450, 800, 1300, 2000, 3000, 4300, 6000, 8000, 10500], kid: [0, 30, 100, 220, 400, 650, 1000, 1500, 2100, 2900, 3900, 5200] };
+const EXPTOP = { adult: 16000, kid: 8000 };
+const niceE = v => v < 100 ? Math.round(v) : v < 1000 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10;
+const ladC = {};
+/* 48 bậc: { lv 1–12, st 0–3, n: số thành tựu cần, e: EXP cần } */
+const ladder = (mode, total) => {
+  const key = mode + ':' + total; if (ladC[key]) return ladC[key];
+  const T = THR[mode], E = EXPT[mode], L = [];
+  for (let lv = 1; lv <= 12; lv++) {
+    const t = T[lv - 1], e = E[lv - 1], top = lv === 12, d = top ? 3 : 4;
+    const zn = top ? Math.max(3, total - t) : T[lv] - t, ze = (top ? EXPTOP[mode] : E[lv]) - e;
+    for (let st = 0; st <= 3; st++) L.push({ lv, st, n: st ? t + Math.max(st, Math.ceil(st * zn / d)) : t, e: st ? niceE(e + st * ze / d) : e });
+  }
+  return (ladC[key] = L);
 };
-const rkStars = R => R.top ? '<span class="rkst apex" aria-label="cấp cao nhất">✦✦✦</span>' : `<span class="rkst" aria-label="${R.st} trên 3 sao">${'★'.repeat(R.st)}<i>${'★'.repeat(3 - R.st)}</i></span>`;
-const rkCls = R => `rkm-${R.mat} mt${R.fx ? ' rx' + R.fx : ''}`;
-A.rankStars = rkStars;
-A.rankChip = (R = A.rankOf(), cls = '') => `<span class="rchip ${rkCls(R)}${cls ? ' ' + cls : ''}" title="${esc(R.tier)} · chất liệu ${R.mname}">${R.emo} Cấp ${R.lv}${rkStars(R)}</span>`;
-A.rankNext = R => R.top ? (R.kid ? 'Bé đã là Siêu sao tiếng Anh 👑' : 'Bạn đã đạt cấp cao nhất 👑')
-  : R.sNext ? `Còn ${R.sNext} thành tựu nữa lên ${'★'.repeat(R.st + 1)} · ${R.left} nữa lên Cấp ${R.lv + 1} ${R.nx[1]} ${esc(R.nx[2])}`
-    : `Còn ${R.left} thành tựu nữa lên Cấp ${R.lv + 1} ${R.nx[1]} ${esc(R.nx[2])}`;
+A.rankLadder = (kid, total) => { const m = kid ? 'kid' : 'adult'; return ladder(m, total || A.achSets()[m].length); };
+A.ranksFor = () => RK();
+A.rankMat = (kid, lv) => (RK()[lv - 1] || RK()[0])[5];
+const expOf = P => (A.expOf ? A.expOf(P) : { total: 0, time: 0, mis: 0 });
+A.rankOf = (P = A.P()) => {
+  const T = RK(), set = A.achSet(P), b = (P && P.badges) || {}, mode = A.achMode(P), kid = mode === 'kid';
+  const n = set.filter(x => b[x[0]]).length, X = expOf(P), exp = X.total, L = ladder(mode, set.length);
+  let s = 0; while (s + 1 < L.length && n >= L[s + 1].n && exp >= L[s + 1].e) s++;
+  const earned = s, fl = Math.min(L.length - 1, ((P && P.rkFloor) || {})[mode] || 0); if (fl > s) s = fl;
+  const cur = L[s], lv = cur.lv, st = cur.st, t = T[lv - 1], nr = T[lv], next = L[s + 1] || null, up = nr ? L[lv * 4] : null;
+  const needN = next ? Math.max(0, next.n - n) : 0, needE = next ? Math.max(0, next.e - exp) : 0;
+  const bn = Math.min(n, cur.n), be = Math.min(exp, cur.e);
+  const fN = next ? Math.max(0, Math.min(1, (n - bn) / Math.max(1, next.n - bn))) : 1, fE = next ? Math.max(0, Math.min(1, (exp - be) / Math.max(1, next.e - be))) : 1;
+  return { n, total: set.length, kid, mode, lv, emo: t[1], tier: t[2], title: t[3], stage: t[4], mat: t[5], mname: t[2], fx: RKFX[lv - 1],
+    step: s, earned, floor: fl, exp, X, cur, next, needN, needE, fN, fE, L,
+    into: Math.round(100 * Math.min(fN, fE)), need: 100,
+    left: up ? Math.max(0, up.n - n) : 0, eLeft: up ? Math.max(0, up.e - exp) : 0,
+    max: T.length, top: !nr, nx: nr ? [up.n, nr[1], nr[2], nr[3], up.e] : null, st,
+    ts: [1, 2, 3].map(k => L[(lv - 1) * 4 + k].n), es: [1, 2, 3].map(k => L[(lv - 1) * 4 + k].e), sNext: st < 3 ? needN : 0 };
+};
+/* như HanyuPro: chưa có sao thì không hiện sao trống; Huyền Thoại đủ 3 sao hiện ✦✦✦ */
+const rkStars = R => !R.st ? '' : `<span class="rkst${R.top && R.st >= 3 ? ' apex' : ''}" aria-label="${R.st} trên 3 sao">${R.top && R.st >= 3 ? '✦✦✦' : '★'.repeat(R.st) + `<i>${'★'.repeat(3 - R.st)}</i>`}</span>`;
+const starTxt = st => st ? '★'.repeat(st) + '☆'.repeat(3 - st) : '';
+A.rankStars = rkStars; A.rankStarTxt = starTxt;
+const fmtE = v => Math.round(v).toLocaleString('vi') + ' EXP';
+A.fmtExp = fmtE;
+A.rankChip = (R = A.rankOf(), cls = '') => `<span class="rchip rkm-${R.mat}${cls ? ' ' + cls : ''}" title="Hạng ${esc(R.tier)} · ${esc(R.title)} · ${R.n} thành tựu · ${fmtE(R.exp)}">${A.rankEmblem(R.lv, 20)}<b>${esc(R.tier)}</b>${rkStars(R)}</span>`;
+/* chữ thuần (trang chủ, menu, ảnh Bảng khen): "🥈 Hạng Bạc ★★☆" */
+A.rankText = (R = A.rankOf()) => `${R.emo} Hạng ${R.tier}${R.st ? ' ' + starTxt(R.st) : ''}`;
+/* điều còn thiếu để lên bậc kế tiếp: thành tựu và / hoặc EXP */
+const lack = (R, nN, nE) => [nN ? `${nN} thành tựu` : '', nE ? fmtE(nE) : ''].filter(Boolean).join(' và ');
+A.rankNext = R => {
+  if (!R.next) return R.kid ? 'Bé đã là Huyền Thoại ✦✦✦, đỉnh cao nhất! 👑' : 'Bạn đã đạt Huyền Thoại ✦✦✦, đỉnh cao nhất 👑';
+  const goal = R.next.st ? `${'★'.repeat(R.next.st)}${R.top ? ' Huyền Thoại' : ''}` : `hạng ${esc(R.nx[2])}`;
+  const miss = lack(R, R.needN, R.needE);
+  return miss ? `Còn ${miss} nữa lên ${goal}` : `Đã đủ điều kiện lên ${goal}`;
+};
+/* hai thanh tiến độ tới bậc kế tiếp: thành tựu và EXP (tính từ mốc hiện tại) */
+A.rankBars = R => {
+  /* chưa đủ: "a/z"; đã đủ: "a ✓" (xanh), di chuột xem mốc cần */
+  const nx = R.next, row = (ic, lab, f, a, z, ok) => `<span class="rk2r${ok ? ' rk2ok' : ''}"><span class="rk2l">${ic} ${lab}</span><span class="apb"><i style="width:${Math.round(100 * f)}%"></i></span><b${z != null ? ` title="Cần ${z}"` : ''}>${a}${ok ? ' ✓' : z != null ? '/' + z : ''}</b></span>`;
+  if (!nx) return `<div class="rk2b">${row('🏅', 'Thành tựu', 1, R.n.toLocaleString('vi'), null, 1)}${row('✨', 'EXP', 1, R.exp.toLocaleString('vi'), null, 1)}</div>`;
+  return `<div class="rk2b">${row('🏅', 'Thành tựu', R.needN ? R.fN : 1, R.n.toLocaleString('vi'), nx.n.toLocaleString('vi'), !R.needN)}${row('✨', 'EXP', R.needE ? R.fE : 1, R.exp.toLocaleString('vi'), nx.e.toLocaleString('vi'), !R.needE)}</div>`;
+};
 /* giữ dạng cũ cho các chỗ đang gọi A.rank() */
-A.rank = () => { const R = A.rankOf(), T = A.ranksFor(), t = T[R.lv - 1], nx = T[R.lv] || t; return { k: R.lv - 1, n: R.n, lv: R.lv, r: [t[0], R.emo, 'Cấp ' + R.lv, R.tier], next: [nx[0], nx[1], 'Cấp ' + Math.min(R.lv + 1, T.length), nx[2]] }; };
+A.rank = () => { const R = A.rankOf(), T = RK(), t = T[R.lv - 1], nx = T[R.lv] || t; return { k: R.lv - 1, n: R.n, lv: R.lv, r: [R.L[(R.lv - 1) * 4].n, R.emo, 'Hạng ' + R.tier, R.title], next: [R.nx ? R.nx[0] : R.total, nx[1], 'Hạng ' + nx[2], nx[3]] }; };
+/* hạng cũ (4.1.0-beta.1–2: chỉ tính thành tựu, mốc 0,4,8,12,17,22,28,34,41,49,58,68 trên 85 / 82 thành tựu) → hạng sàn */
+const OLD_T = [0, 4, 8, 12, 17, 22, 28, 34, 41, 49, 58, 68], OLD_TOT = { adult: 85, kid: 82 };
+const oldStep = (n, mode) => {
+  const lv = Math.max(1, OLD_T.filter(t => n >= t).length), t = OLD_T[lv - 1], nx = OLD_T[lv];
+  const ts = nx != null ? [1, 2, 3].map(k => t + Math.max(k, Math.ceil(k * (nx - t) / 4))) : [1, 2, 3].map(k => t + Math.max(k, Math.ceil(k * Math.max(3, OLD_TOT[mode] - t) / 3)));
+  return (lv - 1) * 4 + ts.filter(x => n >= x).length;
+};
+const rkMigrate = P => {
+  if (!P || !P.badges || (P.flags || {}).rk3) return false;
+  P.flags = P.flags || {}; const sets = A.achSets(), b = P.badges;
+  P.rkFloor = P.rkFloor || {}; P.rkSeen = P.rkSeen || {};
+  ['adult', 'kid'].forEach(m => { const n = sets[m].filter(x => b[x[0]] && !ADDED[m].has(x[0])).length, os = oldStep(n, m); if (os > (P.rkFloor[m] || 0)) P.rkFloor[m] = os; });
+  if (A.expBackfill) A.expBackfill(P);
+  P.flags.rk3 = 1;
+  try { const R = A.rankOf(P); P.rkSeen[R.mode] = Math.max(P.rkSeen[R.mode] || 0, R.step); } catch (e) { }
+  return true;
+};
+A.rankMigrate = rkMigrate;
 /* màn chúc mừng lên cấp: chất liệu mới, sao, khung ảnh được tặng (như HanyuPro) */
 const conf = () => `<div class="rkcf" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--d:${((i * 0.29) % 2.6).toFixed(2)}s;--r:${(i * 47) % 360}deg;--c:${['#ffd43b', '#ff6b6b', '#51cf66', '#339af0', '#cc5de8', '#fff'][i % 6]}"></i>`).join('')}</div>`;
 const rankUp = (R, got) => {
   let m = $('#rkUp');
-  if (!m) { m = document.createElement('div'); m.id = 'rkUp'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Lên cấp'); document.body.appendChild(m); }
+  if (!m) { m = document.createElement('div'); m.id = 'rkUp'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Lên hạng'); document.body.appendChild(m); }
   const pr = A.prof(), fr = FRAMES.filter(f => f[0] !== 'none' && frLv(f, R.kid) === R.lv);
   m.className = `rkup rkm-${R.mat}`;
-  m.innerHTML = `<div class="rkuc"><div class="rkray" aria-hidden="true"></div>${conf()}${R.fx >= 3 ? '<i class="rkcrn" aria-hidden="true">👑</i>' : ''}<div class="rkbigw"><div class="rkbig ${rkCls(R)}">${R.emo}</div></div>${rkStars(R)}
-    <h2>${R.kid ? 'Bé lên cấp rồi!' : 'Lên cấp!'}</h2><p class="rkun">Cấp ${R.lv} · ${esc(R.tier)}</p>
-    <p class="small">Chất liệu <b>${R.mname}</b>${got && got.length ? ' · vừa mở ' + got.slice(0, 3).map(x => esc(x[1])).join(', ') + (got.length > 3 ? '…' : '') : ''}</p>
+  m.innerHTML = `<div class="rkuc"><div class="rkray" aria-hidden="true"></div>${conf()}<div class="rkbigw">${A.rankEmblem(R.lv, 150, { fx: 2 })}</div>${rkStars(R)}
+    <h2>${R.kid ? 'Bé lên hạng rồi!' : 'Lên hạng!'}</h2><p class="rkun">Hạng ${R.lv}/12 · ${esc(R.tier)}</p><p class="rktt">${esc(R.title)}</p>
+    <p class="small">${got && got.length ? 'Vừa mở ' + got.slice(0, 3).map(x => esc(x[1])).join(', ') + (got.length > 3 ? '…' : '') : ''}</p>
     ${fr.length ? `<div class="rkfr">${fr.map(f => `<div>${A.avatar(Object.assign({}, pr, { av: Object.assign({}, av(pr), { f: f[0] }) }), 64, '', 1)}<small>🎁 Khung mới: <b>${esc(f[1])}</b></small><button type="button" class="btn sm" data-rkfr="${f[0]}">Đeo khung này</button></div>`).join('')}</div>` : ''}
     <button type="button" class="btn rkok" data-rkx="1">${R.kid ? 'Hoan hô!' : 'Tuyệt vời!'}</button></div>`;
   m.hidden = false;
@@ -289,19 +534,45 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') rankUpClose(); });
 /* chỉ xét bộ thành tựu của chế độ đang học; lên sao thì báo, lên cấp thì mở màn chúc mừng */
+/* 4.1.0: chuyển đổi một lần cho mỗi hồ sơ — bỏ thành tựu mở do cài đặt hoặc chỉ mở xem trang, giữ thành tựu học thật */
+const migrate = P => {
+  if (!P || !P.badges || (P.flags || {}).ach2) return false;
+  P.flags = P.flags || {}; const b = P.badges, days = Object.keys(P.days || {}).length;
+  delete b.style; delete b.cloud;
+  if ((P.seen || {}).kreport && days >= 3) P.flags.krep = 1;
+  const chk = { zones: P => Object.values(P.cd || {}).some(c => c && c.xk && c.xg && c.xi), explore: P => Object.keys(P.seenX || {}).length >= 10,
+    explore40: P => Object.keys(P.seenX || {}).length >= 15, report: P => !!P.flags.krep, place: P => (P.placeD || 0) >= 7 };
+  Object.keys(chk).forEach(id => { if (b[id] && !chk[id](P)) delete b[id]; });
+  P.flags.ach2 = 1; return true;
+};
+A.achMigrate = migrate;
+const migrateAll = () => { try { const st = A.store(); let ch = false; Object.values(st.p || {}).forEach(P => { if (migrate(P)) ch = true; if (rkMigrate(P)) ch = true; }); if (ch) A.save(); } catch (e) { console.warn(e); } };
+/* 4.1.0-beta.3: báo lên sao / lên hạng theo bậc đã báo gần nhất (P.rkSeen): lên vì có thành tựu mới hoặc vì vừa đủ EXP (học thêm, xong nhiệm vụ) */
+const rankAnnounce = (P, got) => {
+  let R; try { R = A.rankOf(P); } catch (e) { return false; }
+  P.rkSeen = P.rkSeen || {}; const seen = P.rkSeen[R.mode];
+  if (seen == null) { P.rkSeen[R.mode] = R.step; A.save(); return false; }
+  if (R.step <= seen) return false;
+  const up = R.lv > Math.floor(seen / 4) + 1, nm = (got || []).map(x => x[1]);
+  P.rkSeen[R.mode] = R.step; A.save();
+  try { A.paintTop && A.paintTop(); } catch (e) { }
+  if (up) { try { if (performance.now() < 3000) throw 0; rankUp(R, got || []); } catch (e) { A.toast(`🎉 Lên hạng ${R.emo} ${R.tier}!${nm.length ? ` (${nm.length} thành tựu mới)` : ''}`); } return true; }
+  A.toast(`⭐ Lên ${'★'.repeat(R.st)} · hạng ${R.emo} ${R.tier}${nm.length ? ` (${nm.length === 1 ? nm[0] : nm.length + ' thành tựu mới'})` : ' · đã đủ EXP'}`);
+  return true;
+};
+A.rankCheck = () => { try { const P = A.P(); if (P && P.badges && (P.flags || {}).rk3) rankAnnounce(P, []); } catch (e) { } };
 A.checkBadges = function () {
   const P = A.P(); if (!P || !P.badges) return;
-  const set = A.achSet(P), R0 = A.rankOf(P), got = [];
+  if (migrate(P) | rkMigrate(P)) A.save();
+  const set = A.achSet(P), got = [];
   set.forEach(x => { if (!P.badges[x[0]]) { let ok = false; try { ok = x[3](P); } catch (e) { } if (ok) { P.badges[x[0]] = A.dayKey(); got.push(x); } } });
-  if (!got.length) return;
-  A.save();
+  if (got.length) { A.save(); try { A.paintTop && A.paintTop(); } catch (e) { } } /* cập nhật chip hạng trên thanh trên */
+  if (rankAnnounce(P, got) || !got.length) return;
   const R = A.rankOf(P), nm = got.map(x => x[1]);
-  try { A.paintTop && A.paintTop(); } catch (e) { } /* cập nhật chip cấp bậc trên thanh trên */
-  /* vừa mở app (≤ 3 giây) thì chỉ báo nhẹ, không bật màn chúc mừng */
-  if (R.lv > R0.lv) { try { if (performance.now() < 3000) throw 0; rankUp(R, got); } catch (e) { A.toast(`🎉 Lên Cấp ${R.lv}: ${R.emo} ${R.tier}! (${nm.length} thành tựu mới)`); } return; }
-  if (R.st > R0.st) return A.toast(`⭐ Lên ${'★'.repeat(R.st)} · Cấp ${R.lv} ${R.emo} ${R.tier} (${nm.length === 1 ? nm[0] : nm.length + ' thành tựu mới'})`);
-  if (got.length === 1) { const t = ATIER[A.achTier(got[0][0], R.kid)]; return A.toast(`${t[0]} Thành tựu bậc ${t[1]}: ${nm[0]}`); }
-  A.toast(`🏅 ${nm.length} thành tựu mới: ${nm.slice(0, 3).join(', ')}${nm.length > 3 ? '…' : ''}`);
+  /* đủ thành tựu mà chưa đủ EXP: nói rõ còn thiếu bao nhiêu EXP */
+  const hint = R.next && !R.needN && R.needE ? ` · còn ${fmtE(R.needE)} nữa lên ${R.next.st ? '★'.repeat(R.next.st) : 'hạng ' + R.nx[2]}` : '';
+  if (got.length === 1) { const t = ATIER[A.achTier(got[0][0], R.kid)]; return A.toast(`🏅 Thành tựu ${t[1]}: ${nm[0]}${hint}`); }
+  A.toast(`🏅 ${nm.length} thành tựu mới: ${nm.slice(0, 3).join(', ')}${nm.length > 3 ? '…' : ''}${hint}`);
 };
 
 /* ---------- ảnh đại diện ---------- */
@@ -313,9 +584,9 @@ const COL = ['#2563eb', '#0891b2', '#0d9488', '#16a34a', '#65a30d', '#ca8a04', '
 const FRAMES = [['none', 'Không khung', 1, 1, 0], ['ring', 'Viền trắng', 1, 1, 1], ['double', 'Viền đôi', 2, 2, 1], ['dots', 'Chấm bi', 3, 3, 2],
   ['jade', 'Ngọc bích', null, 4, 2], ['rainbow', 'Cầu vồng', 4, 5, 2], ['candy', 'Kẹo ngọt', 5, null, 3, '🍭'], ['sapphire', 'Lam ngọc', null, 6, 3],
   ['gold', 'Vàng', 6, 7, 3], ['ocean', 'Sóng biển', 7, null, 3, '🐬'], ['ruby', 'Hồng ngọc', null, 8, 3], ['star', 'Ngôi sao', 8, 9, 4, '⭐'],
-  ['unicorn', 'Kỳ lân', 9, null, 4, '🦄'], ['diamond', 'Kim cương', null, 10, 4, '💎'], ['crown', 'Vương miện', 10, 11, 5, '👑'], ['legend', 'Huyền thoại', null, 12, 5, '🌟']];
+  ['unicorn', 'Kỳ lân', 9, null, 4, '🦄'], ['diamond', 'Kim cương', 11, 10, 4, '💎'], ['crown', 'Vương miện', 10, 11, 5, '👑'], ['legend', 'Huyền thoại', 12, 12, 5, '🌟']];
 const frLv = (f, kid) => f[kid ? 2 : 3];
-const FRT = ['', 'Thường', 'Hiếm', 'Sử thi', 'Huyền thoại', 'Thần thoại'];
+const FRT = ['', 'Thường', 'Hiếm', 'Sử thi', 'Truyền kỳ', 'Thần thoại']; /* 4.1.0: "Huyền thoại" → "Truyền kỳ" để không trùng hạng Huyền Thoại */
 const frTag = (r, lim) => lim ? '<em class="frt tev">Giới hạn</em>' : r ? `<em class="frt t${r}">${FRT[r]}</em>` : '';
 /* 4.0.0-beta.10: màu nền app (đổi --canvas thật, có bản tối riêng) — 20 lựa chọn: màu dịu, chuyển màu và hoạ tiết.
    [key, tên, nền sáng, nền tối, lớp ảnh (chuyển màu / hoạ tiết, dùng light-dark() cho từng màu)] */
@@ -393,26 +664,28 @@ const grantLim = () => {
     if (!A.festLive || (A.festLframes && !A.festLframes()) || A.todayXP() < LIMXP) return;
     const P = A.P(); P.frm = P.frm || {}; let got = null;
     A.festLive().forEach(o => { const x = FR_LIM.find(f => f[2] === o.k); if (x && !P.frm[x[0]]) { P.frm[x[0]] = String(o.y); got = x; } });
-    if (got) { A.save(); setTimeout(() => { A.toast(`🎁 Bạn nhận khung ảnh bản giới hạn "${got[1]}"! Vào Tài khoản › Ảnh đại diện để dùng.`); try { A.confetti && A.confetti(document.body); } catch (e) { } }, 600); }
+    if (got) { A.save(); setTimeout(() => { A.toast(`🎁 Bạn nhận khung ảnh bản giới hạn "${got[1]}"! Vào Hồ sơ người học › Bộ sưu tập khung để đeo.`); try { A.confetti && A.confetti(document.body); } catch (e) { } }, 600); }
   } catch (e) { }
 };
 A.FRAMES_X = { FR_ACH, FR_LIM, COVERS, BGS };
 const av = (pr = A.prof()) => Object.assign({ e: '', c: pr.color || COL[0], f: 'ring', bg: '', cv: 'auto' }, pr.av || {});
 A.avatar = (pr = A.prof(), size = 40, cls = '', raw) => {
   const a = av(pr), t = a.e || esc((pr.name.trim()[0] || '?').toUpperCase());
-  let k = a.f, x = FRX[k], f = x ? null : FRAMES.find(y => y[0] === k), kid = false;
+  let k = a.f, x = FRX[k], f = x ? null : FRAMES.find(y => y[0] === k), kid = false, rlv = 0;
   if (!x && !f) { k = 'ring'; f = FRAMES[1]; }
   try {
     const st = (A.store().p || {})[pr.id];
-    if (st) { const R = A.rankOf(st); kid = R.kid;
+    if (st) { const R = A.rankOf(st); kid = R.kid; rlv = R.lv;
       /* khung theo cấp: chỉ hiện khi cấp của chế độ đang học (trẻ em / người lớn) đủ mở khoá; xem trước trong bảng chọn thì giữ nguyên */
       if (!raw && f && k !== 'none' && k !== 'ring') { const lv = frLv(f, kid); if (lv == null || R.lv < lv) { k = 'ring'; f = FRAMES[1]; } } }
   } catch (e) { }
-  if (k === 'none') return `<span class="avt fr-none ${cls}" style="--av:${a.c};--s:${size}px" aria-hidden="true"><i>${t}</i></span>`;
+  /* 4.1.0: hình hạng ở góc ảnh đại diện — ghi nhận hạng của người học (không có ở ảnh xem trước khung) */
+  const rb = !raw && rlv && size >= 36 ? `<b class="avrk">${A.rankEmblem(rlv, Math.round(size * (size >= 80 ? .42 : .46)), { fx: 0 })}</b>` : '';
+  if (k === 'none') return `<span class="avt fr-none ${cls}" style="--av:${a.c};--s:${size}px" aria-hidden="true"><i>${t}</i>${rb}</span>`;
   /* 4.0.0-beta.12: độ hiếm 1–5 quyết định hiệu ứng; hiệu ứng nhỏ (lấp lánh, hạt bay, ánh lướt) chỉ vẽ khi ảnh từ 44px */
   const lim = !!x && k.startsWith('l-'), r = x ? (lim ? 4 : A.achTier(x[2], kid)) : f[4], deco = x ? x[4] : (f[5] || '');
   const fe = size >= 44 ? (r >= 5 ? '<b class="fe sp"></b><b class="fe sp sp2"></b><b class="fe or"></b><b class="fe sh"></b>' : r >= 4 ? '<b class="fe sp"></b>' : '') : '';
-  return `<span class="avt frm fr-${k} ft${r}${x ? ' fra' : ''}${lim ? ' lim' : ''} ${cls}" style="--av:${a.c};--s:${size}px${x ? ';--fg:' + x[3] : ''}" aria-hidden="true"><i>${t}</i>${fe}${deco ? `<b class="avd">${deco}</b>` : ''}</span>`;
+  return `<span class="avt frm fr-${k} ft${r}${x ? ' fra' : ''}${lim ? ' lim' : ''} ${cls}" style="--av:${a.c};--s:${size}px${x ? ';--fg:' + x[3] : ''}" aria-hidden="true"><i>${t}</i>${fe}${deco ? `<b class="avd">${deco}</b>` : ''}${rb}</span>`;
 };
 const applyBg = () => {
   let a; try { a = av(); } catch (e) { return; } const h = document.documentElement;
@@ -423,17 +696,16 @@ const applyBg = () => {
   const c = COVERS.find(x => x[0] === a.cv);
   if (c && c[2]) { h.dataset.cover = c[0]; h.style.setProperty('--cover', coverCss(c)); } else { delete h.dataset.cover; h.style.removeProperty('--cover'); }
 };
-const setAv = patch => { const pr = A.prof(); pr.av = Object.assign(av(pr), patch); const P = A.P(); P.flags = P.flags || {}; P.flags.avatar = 1; A.save(); applyBg(); A.paintTop(); A.checkBadges(); };
+const setAv = patch => { const pr = A.prof(); pr.av = Object.assign(av(pr), patch); A.save(); applyBg(); A.paintTop(); };
 
 /* thanh trên: ảnh đại diện + cấp bậc thay cho "Cấp" theo XP */
 const oTop = A.paintTop;
 A.paintTop = function () {
   oTop.apply(this, arguments);
   try {
-    const w = $('#who'), pr = A.prof(); if (w) { w.innerHTML = A.avatar(pr, 40); w.style.background = 'transparent'; w.title = pr.name + ' · Tài khoản'; w.setAttribute('aria-label', 'Tài khoản của ' + pr.name); w.setAttribute('aria-haspopup', 'dialog'); w.setAttribute('aria-controls', 'amenu'); if (!w.hasAttribute('aria-expanded')) w.setAttribute('aria-expanded', 'false'); }
-    const R = A.rankOf(), ch = $('#topStat .lvl'); if (ch) { ch.className = 'lvl rkc'; ch.innerHTML = A.rankChip(R); ch.title = `${R.tier} · ${R.mname} · ${R.n} thành tựu`; }
+    const w = $('#who'), pr = A.prof(); if (w) { w.innerHTML = A.avatar(pr, 40); w.style.background = 'transparent'; w.title = pr.name + ' · Hồ sơ người học'; w.setAttribute('aria-label', 'Tài khoản của ' + pr.name); w.setAttribute('aria-haspopup', 'dialog'); w.setAttribute('aria-controls', 'amenu'); if (!w.hasAttribute('aria-expanded')) w.setAttribute('aria-expanded', 'false'); }
+    const R = A.rankOf(), ch = $('#topStat .lvl'); if (ch) { ch.className = 'lvl rkc'; ch.innerHTML = A.rankChip(R); ch.title = `Hạng ${R.tier} · ${R.title} · ${R.n} thành tựu`; }
     applyBg(); grantLim();
-    const P = A.P(); if (A.fire && A.fire.user && !(P.flags || {}).cloud) { P.flags = P.flags || {}; P.flags.cloud = 1; A.save(); A.checkBadges(); }
   } catch (e) { }
 };
 /* 4.0.0-beta.15: bấm ảnh đại diện → menu Tài khoản (như HanyuPro): Tài khoản, Hồ sơ & trình độ, Thành tựu, Đổi người học
@@ -452,11 +724,11 @@ const amHtml = () => {
   const pr = A.prof(), R = A.rankOf(), l = A.myLevel && A.myLevel(), f = A.fire || {}, u = f.on && f.user, cur = (A.current || {}).name, nP = A.profiles().length;
   const it = (h, ic, t, sub, cls = '') => `<a href="#${h}" class="ami${cls}${cur === h ? ' on' : ''}" role="menuitem"${cur === h ? ' aria-current="page"' : ''}><span class="amic" aria-hidden="true">${ic}</span><span class="amtx"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="amgo" aria-hidden="true">›</span></a>`;
   const st = u ? `<small class="amst ok">${A.ic('cloudok')}<span>${esc(u.email || 'Đã đăng nhập')}</span></small>` : f.on ? `<small class="amst">${A.ic('cloud')}<span>Chưa đăng nhập · tiến độ chỉ lưu trên máy này</span></small>` : '';
-  return `<div class="amh">${A.avatar(pr, 56)}<div class="amhx"><b>${esc(pr.name)}</b><span class="amrk">${A.rankChip(R)}<span>${esc(R.tier)} · ${esc(R.mname)}</span></span>${st}</div></div>
+  return `<div class="amh">${A.avatar(pr, 56)}<div class="amhx"><b>${esc(pr.name)}</b><span class="amrk">${A.rankChip(R)}<span>${esc(R.title)}</span></span>${st}</div></div>
   <nav class="aml" role="menu" aria-label="Tài khoản">
-    ${it('taikhoan', amIc('user'), 'Tài khoản', 'Ảnh đại diện, khung, đăng nhập & đồng bộ, sao lưu')}
-    ${it('hoso', amIc('level'), 'Hồ sơ & trình độ', l ? esc(((l.emo || '') + ' ' + l.label).trim()) : 'Chưa đặt trình độ')}
-    ${it('badges', amIc('medal'), 'Thành tựu & cấp bậc', `${R.n}/${R.total} thành tựu`)}
+    ${it('taikhoan', amIc('user'), 'Hồ sơ người học', 'Trình độ, huy hiệu, hạng, khung · đăng nhập, sao lưu')}
+    ${it('hoso', amIc('level'), 'Trình độ & lộ trình', l ? esc(((l.emo || '') + ' ' + l.label).trim()) : 'Chưa đặt trình độ')}
+    ${it('badges', amIc('medal'), 'Thành tựu & hạng', `${R.n}/${R.total} thành tựu · ${R.emo} Hạng ${esc(R.tier)} ${starTxt(R.st)}`)}
     <button type="button" class="ami" id="amSw" role="menuitem"><span class="amic" aria-hidden="true">${amIc('people')}</span><span class="amtx"><b>Đổi / thêm người học</b><small>${nP} người học trên máy này</small></span><span class="amgo" aria-hidden="true">›</span></button>
     ${A.isAdmin ? `<div class="amsep" role="separator"></div>${it('quantri', amIc('shield'), 'Quản trị viên', 'Giao diện lễ tết cho mọi người dùng', ' adm')}` : ''}
   </nav>`;
@@ -499,59 +771,195 @@ const sendWeb = async () => {
   const w = window.open(url, '_blank', 'noopener'); if (!w) { try { await navigator.clipboard.writeText(url); A.toast('Đã sao chép liên kết, dán vào trình duyệt để mở'); } catch (e) { A.modal(`<h3>Liên kết chuyển tiến độ</h3><textarea rows="5" readonly style="width:100%">${esc(url)}</textarea><div class="row" style="margin-top:8px"><button class="btn" data-close>Đóng</button></div>`); } }
 };
 
-/* ---------- trang Tài khoản ---------- */
+/* ---------- trang Hồ sơ người học (#taikhoan) ----------
+   4.1.0-beta.6: làm lại như hồ sơ người chơi, ưu tiên điện thoại. Từ trên xuống:
+   1) thẻ người học: ảnh + khung đang đeo, tên, hạng + sao, danh hiệu; 4 ô ghi rõ Trình độ · Huy hiệu · Hạng · Khung (bấm để tới phần đó);
+   2) "Chinh phục tiếp theo": mốc sao / hạng kế tiếp, còn thiếu gì, phần thưởng (khung mới), nút làm ngay;
+   3) hành trình 12 hạng (hạng đã qua, "Bạn ở đây", hạng sau cần gì và tặng khung nào);
+   4) trình độ (A1 → C1 hoặc Mầm & Nhí → Flyers) + từ vựng đã chinh phục theo cấp CEFR + số liệu học thật;
+   5) huy hiệu thành tựu: 5 độ hiếm, mới đạt, sắp đạt (có thanh tiến độ và lối làm ngay), huy hiệu sự kiện;
+   6) bộ sưu tập khung: khung theo hạng, khung thành tựu, bản giới hạn (bấm khung đã mở để đeo);
+   7) tài khoản & dữ liệu gọn ở cuối: đăng nhập & đồng bộ, ảnh đại diện & màu, sao lưu, người học trên máy. */
+let cefrTotC = null;
+const cefrTot = () => {
+  const D = window.D; if (!D || !D.cefr || !D.cefr.v) return null; if (cefrTotC) return cefrTotC;
+  const c = [0, 0, 0, 0, 0, 0];
+  D.cefr.v.forEach(L => (L || []).forEach(s => { for (const ch of String(s || '')) { const d = '123456'.indexOf(ch), e = 'abcdef'.indexOf(ch), lv = d >= 0 ? d + 1 : e >= 0 ? e + 1 : 0; if (lv) c[Math.min(5, lv)]++; } }));
+  return (cefrTotC = c);
+};
+const fmtH = m => { m = Math.floor(m || 0); return m < 60 ? `${m} phút` : `${(Math.floor(m / 6) / 10).toLocaleString('vi')} giờ`; };
 A.route('taikhoan', async view => {
-  const pr = A.prof(), P = A.P(), R = A.rankOf(), a = av(pr), l = A.myLevel && A.myLevel(), ps = A.profiles(), setIds = new Set(A.achSet().map(x => x[0]));
-  const prv = k => A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 44, '', 1);
-  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: 'Tài khoản' });
-  const zn = (A.myZones ? A.myZones() : []).map(z => ({ kids: '🧸 Trẻ em', gen: '🎓 Phổ thông', ielts: '🎯 IELTS' })[z]).join(' · ');
+  const pr = A.prof(), P = A.P(), R = A.rankOf(), a = av(pr), l = A.myLevel && A.myLevel(), ps = A.profiles(), kid = R.kid, you = kid ? 'Bé' : 'Bạn';
+  const set = A.achSet(), setIds = new Set(set.map(x => x[0])), X = R.X || expOf(P), tierOf = id => A.achTier(id, kid);
+  if (!kid && !(window.D && window.D.cefr)) { try { await A.need('cefr'); } catch (e) { } }
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: 'Hồ sơ người học' });
+
+  /* ---- khung: theo hạng (12), thành tựu, bản giới hạn ---- */
+  const rkFr = FRAMES.filter(f => f[0] !== 'none' && frLv(f, kid) != null).sort((p, q) => frLv(p, kid) - frLv(q, kid));
+  const achFr = FR_ACH.filter(f => setIds.has(f[2]) || frOwned(f[0], P));
+  const frm = P.frm || {}, fOn = { rk: rkFr.filter(f => frLv(f, kid) <= R.lv).length, ach: achFr.filter(f => frOwned(f[0], P)).length, lim: FR_LIM.filter(f => frm[f[0]]).length };
+  const frN = fOn.rk + fOn.ach + fOn.lim, frT = rkFr.length + achFr.length + FR_LIM.length;
+  const curK = (() => { const k = a.f; if (k === 'none') return 'none'; if (FRX[k]) return k; const f = FRAMES.find(y => y[0] === k); if (!f) return 'ring'; const lv = frLv(f, kid); return lv == null || R.lv < lv ? 'ring' : k; })();
+  const curName = curK === 'none' ? 'không khung' : ((FRX[curK] || FRAMES.find(y => y[0] === curK) || FRAMES[1])[1]);
+  const giftOf = lv => FRAMES.find(f => f[0] !== 'none' && frLv(f, kid) === lv);
+
+  /* ---- trình độ ---- */
+  const LVS = A.LEVELS.filter(x => x.kid === (l ? !!l.kid : kid)), lvPos = l ? LVS.findIndex(x => x.idx === l.idx) : -1;
+  const lvShort = L => L.kid ? L.label.replace(/^Bé · /, '') : L.cefr, lvSub = L => L.kid ? L.cefr : (L.label.split(' · ')[1] || '');
+
+  /* ---- huy hiệu thành tựu ---- */
+  const catOf = {}; A.achCats().forEach(c => c[2].forEach(id => { if (!catOf[id]) catOf[id] = c[0]; }));
+  const bdk = v => typeof v === 'number' ? A.dayKey(new Date(v)) : String(v || '');
+  const got = set.filter(x => P.badges[x[0]]).map((x, i) => [x, i, bdk(P.badges[x[0]])]).sort((p, q) => q[2].localeCompare(p[2]) || q[1] - p[1]).map(z => z[0]);
+  const ratio = id => { const g = A.achProg(id, P); return g ? g[0] / g[1] : -1; };
+  const pri = START[kid ? 'kid' : 'adult'], pIx = id => { const i = pri.indexOf(id); return i < 0 ? 99 : i; };
+  const near = set.filter(x => !P.badges[x[0]]).map(x => [x, Math.max(0, ratio(x[0])), tierOf(x[0]), pIx(x[0])]).sort((p, q) => q[1] - p[1] || p[2] - q[2] || p[3] - q[3]).map(z => z[0]);
+
+  /* ---- 1) thẻ người học ---- */
+  const stars = (R.top && R.st >= 3) ? '<span class="lp-st apex" aria-label="3 trên 3 sao">✦✦✦</span>' : `<span class="lp-st" aria-label="${R.st} trên 3 sao">${'★'.repeat(R.st)}<i>${'★'.repeat(3 - R.st)}</i></span>`;
+  const pill = (n, to, ic, lab, val, sub, f) => `<button type="button" class="lp-p lp-p${n}" data-to="${to}"><span class="lp-pi" aria-hidden="true">${ic}</span><span class="lp-pt"><small>${lab}</small><b>${val}</b><em>${sub}</em></span><span class="lp-pb" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, Math.round(100 * (f || 0))))}%"></i></span></button>`;
+  const pills = pill(1, 'lp-lv', l ? esc(l.emo) : '🎓', 'Trình độ', l ? esc(lvShort(l)) : 'Chưa đặt', l ? esc(lvSub(l)) : 'Kiểm tra 10 phút', l ? (lvPos + 1) / LVS.length : 0)
+    + pill(2, 'lp-ach', '🏅', 'Huy hiệu', `${R.n}<small>/${R.total}</small>`, 'thành tựu đã mở', R.n / Math.max(1, R.total))
+    + pill(3, 'lp-road', A.rankEmblem(R.lv, 30), 'Hạng', R.tier.length > 9 ? `<span class="lp-lg">${esc(R.tier)}</span>` : esc(R.tier), `<span class="lp-st">${R.top && R.st >= 3 ? '✦✦✦' : '★'.repeat(R.st) + `<i>${'★'.repeat(3 - R.st)}</i>`}</span> hạng ${R.lv}/12`, R.step / Math.max(1, R.L.length - 1))
+    + pill(4, 'lp-fr', '🖼️', 'Khung', `${frN}<small>/${frT}</small>`, 'đeo: ' + esc(curName), frN / Math.max(1, frT));
+  const hero = `<section class="lp-hero rkm-${R.mat}">
+    <div class="lp-top"><button type="button" class="lp-av" id="avOpen" aria-label="Đổi ảnh đại diện">${A.avatar(pr, 92)}<span class="lp-ed" aria-hidden="true">✎</span></button>
+      <div class="lp-id"><input class="lp-name" id="anm" type="text" value="${esc(pr.name)}" maxlength="30" aria-label="Tên người học" autocomplete="off" enterkeyhint="done">
+        <a class="lp-rk" href="#capbac" title="Xem 12 hạng và hiệu ứng">${A.rankEmblem(R.lv, 26)}<b>${esc(R.tier)}</b>${stars}</a>
+        <span class="lp-tt">${esc(R.title)}</span></div></div>
+    <div class="lp-pil">${pills}</div>
+    <div class="lp-btns"><button type="button" class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button>${A.isAdmin ? '<a class="btn sm soft adm" href="#quantri">🛠 Quản trị viên</a>' : ''}</div>
+  </section>`;
+
+  /* ---- 2) chinh phục tiếp theo ---- */
+  let goal;
+  if (!R.next) {
+    const left = set.length - R.n;
+    goal = `<section class="lp-goal top" id="lp-goal"><div class="lp-gh"><span class="lp-gi">${A.rankEmblem(12, 58, { fx: 1 })}</span><div><span class="lp-gk">👑 Đỉnh cao</span><b>${you} đã là Huyền Thoại ✦✦✦</b><p class="lp-gm">${left ? `Còn ${left} thành tựu để mở trọn bộ ${set.length}. Thử sức với những thành tựu Thần thoại nhé!` : 'Đã mở trọn bộ thành tựu. Thật phi thường!'}</p></div></div>${left ? `<div class="lp-ga"><a class="btn" href="#badges">🏅 Xem thành tựu còn lại</a></div>` : ''}</section>`;
+  } else {
+    const nx = R.next, up = !nx.st, tgt = up ? `Lên hạng ${esc(R.nx[2])}` : `Sao ${nx.st} · hạng ${esc(R.tier)}`;
+    const gift = R.top ? null : giftOf(R.lv + 1), ic = up ? A.rankEmblem(R.lv + 1, 58, { fx: 1 }) : `<span class="lp-gs" aria-hidden="true">★<b>${nx.st}</b></span>`;
+    const miss = [R.needN ? `<b>${R.needN}</b> thành tựu` : '', R.needE ? `<b>${R.needE.toLocaleString('vi')}</b> EXP` : ''].filter(Boolean).join(' và ');
+    const n0 = R.needN ? near[0] : null, go0 = n0 ? GO[n0[0]] : null, g0 = n0 ? A.achProg(n0[0], P) : null;
+    const tips = [R.needE ? `✨ ${R.needE.toLocaleString('vi')} EXP ≈ ${fmtH(R.needE)} học thật. Nhanh hơn: nhiệm vụ ngày +10, nhiệm vụ tuần +40 EXP.` : '',
+      n0 ? `🏅 Gần nhất: <b>${esc(n0[1])}</b>${g0 ? ` (${g0[0].toLocaleString('vi')}/${g0[1].toLocaleString('vi')})` : ''}: ${esc(n0[2])}.` : ''].filter(Boolean).map(t => `<p class="lp-gt">${t}</p>`).join('');
+    const rew = up ? `🎁 Phần thưởng: huy hiệu hạng ${esc(R.nx[2])}${gift ? ` + khung <b>${esc(gift[1])}</b>` : ''}` : R.top ? '🎁 Đủ 3 sao là chạm đỉnh ✦✦✦' : `🎁 Đủ 3 sao rồi lên hạng ${esc(R.nx[2])}${gift ? `: nhận khung <b>${esc(gift[1])}</b>` : ''}`;
+    const btns = (R.needN && n0 ? `<a class="btn sm" href="#${go0 || 'badges'}">🏅 ${go0 ? 'Làm thành tựu này' : 'Xem thành tựu'}</a>` : '') + (R.needE ? `<a class="btn sm${R.needN && n0 ? ' ghost' : ''}" href="#nhiemvu">🎯 Làm nhiệm vụ</a>` : '') + (!R.needN || !n0 ? `<a class="btn sm ghost" href="#${kid ? 'kids' : 'hoc'}">▶ Học ngay</a>` : '');
+    goal = `<section class="lp-goal rkm-${up ? A.rankMat(kid, R.lv + 1) : R.mat}" id="lp-goal"><div class="lp-gh"><span class="lp-gi">${ic}</span><div><span class="lp-gk">🎯 Chinh phục tiếp theo</span><b>${tgt}</b><p class="lp-gm">${miss ? `Còn ${miss} nữa` : 'Đã đủ điều kiện, sắp lên rồi!'}</p></div></div>
+      ${A.rankBars(R)}${tips}<p class="lp-gr">${rew}</p><div class="lp-ga">${btns}</div></section>`;
+  }
+
+  /* ---- 3) hành trình 12 hạng ---- */
+  const LDR = R.L, pct = Math.round(100 * R.step / Math.max(1, LDR.length - 1));
+  const road = `<section class="lp-sec lp-card" id="lp-road"><div class="lp-sh"><h2>🗺️ Hành trình chinh phục</h2><a class="lp-more" href="#capbac">12 hạng ›</a></div>
+    <p class="lp-sub">${you} đã đi <b>${pct}%</b> chặng đường tới Huyền Thoại · bậc ${R.step + 1}/${LDR.length} (12 hạng × 4 bậc)</p>
+    <div class="lp-tot" aria-hidden="true"><i style="width:${Math.max(2, pct)}%"></i></div>
+    <ol class="lp-road">${RK().map((t, i) => {
+      const lv = i + 1, st = lv < R.lv ? 'ok' : lv === R.lv ? 'cur' : 'lk', g = LDR[i * 4], gf = giftOf(lv);
+      const info = lv < R.lv ? '<small class="lp-ok">✓ Đã chinh phục</small>' : lv === R.lv ? `<small class="lp-me">${you} ở đây</small>${stars}` : `<small>${g.n} thành tựu<br>${g.e.toLocaleString('vi')} EXP</small>`;
+      return `<li class="lp-rn ${st} rkm-${t[5]}"${lv === R.lv ? ' aria-current="step"' : ''}><span class="lp-re">${A.rankEmblem(lv, lv === R.lv ? 60 : 44, { fx: lv === R.lv ? 2 : 0, lock: lv > R.lv })}</span><b>${esc(t[2])}</b>${info}${gf && lv > R.lv ? `<em class="lp-gift">🎁 ${esc(gf[1])}</em>` : ''}</li>`;
+    }).join('')}</ol></section>`;
+
+  /* ---- 4) trình độ & kiến thức đã chinh phục ---- */
+  const lvPath = `<ol class="lp-lvp">${LVS.map((x, i) => `<li class="${i < lvPos ? 'ok' : i === lvPos ? 'cur' : ''}"${i === lvPos ? ' aria-current="step"' : ''}><span>${i < lvPos ? '✓' : esc(x.emo)}</span><b>${esc(lvShort(x))}</b>${i === lvPos ? `<small>${you} ở đây</small>` : ''}</li>`).join('')}</ol>`;
+  const ct = !kid ? cefrTot() : null, CEF = ['', 'A1', 'A2', 'B1', 'B2', 'C1+'];
+  const words = ct ? `<p class="lp-h3">📘 Từ vựng đã chinh phục theo cấp CEFR</p><div class="lp-cw">${[1, 2, 3, 4, 5].map(k => { const n = cefrN(P, k), t = ct[k] || 0; return `<div class="lp-cr${l && !l.kid && l.idx + 1 === k ? ' cur' : ''}"><b>${CEF[k]}</b><span class="lp-cb"><i style="width:${t ? Math.max(n ? 2 : 0, Math.round(100 * n / t)) : 0}%"></i></span><em>${n.toLocaleString('vi')}<small>/${t.toLocaleString('vi')}</small></em></div>`; }).join('')}</div>` : '';
+  const kn = A.knownCount(P), les = Object.keys(P.done || {}).length, stk = A.streak ? A.streak() : 0, best = (P.streak || {}).best || 0;
+  const stats = `<div class="lp-kn"><span><b>${kn.toLocaleString('vi')}</b><small>từ đã thuộc</small></span><span><b>${les.toLocaleString('vi')}</b><small>bài đã học</small></span><span><b>${fmtH(X.time)}</b><small>học thật</small></span><span><b>${stk}<i aria-hidden="true">🔥</i></b><small>ngày liền<br>kỷ lục ${best}</small></span></div>`;
+  const nextLv = l && lvPos >= 0 && lvPos < LVS.length - 1 ? LVS[lvPos + 1] : null;
+  const lvSec = `<section class="lp-sec lp-card" id="lp-lv"><div class="lp-sh"><h2>🎓 Trình độ${l ? `: ${esc(l.label)}` : ''}</h2><a class="lp-more" href="#hoso">${l ? 'Đổi ›' : 'Đặt ›'}</a></div>
+    ${l ? `<p class="lp-sub">${nextLv ? `Mục tiêu kế tiếp: <b>${esc(nextLv.label)}</b>. Học đều rồi làm lại bài kiểm tra để lên trình độ.` : `${you} đang ở trình độ cao nhất của lộ trình này. Giữ phong độ nhé!`}</p>${lvPath}`
+      : `<p class="lp-sub">${you} chưa đặt trình độ. Đặt trình độ để app chọn từ mới, thử thách và bài luyện vừa sức.</p>${lvPath}`}
+    ${stats}${words}
+    <div class="lp-ga">${l ? `<a class="btn sm soft" href="#placement-new">🧭 Kiểm tra lại trình độ</a><a class="btn sm ghost" href="#hoso">Lộ trình gợi ý ›</a>` : '<a class="btn sm" href="#placement-new">🧭 Kiểm tra 10 phút</a><a class="btn sm ghost" href="#hoso">Tự chọn</a>'}</div></section>`;
+
+  /* ---- 5) huy hiệu thành tựu ---- */
+  const tiers = [1, 2, 3, 4, 5].map(t => { const ids = set.filter(x => tierOf(x[0]) === t), g = ids.filter(x => P.badges[x[0]]).length; return `<a class="lp-tc rkm-r${t}${ids.length && g === ids.length ? ' full' : ''}" href="#badges" title="${ATIER[t][1]}: ${g}/${ids.length} · ${ATIER[t][3]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><em>${g}/${ids.length}</em><small>${ATIER[t][1]}</small></a>`; }).join('');
+  const medal = x => { const t = tierOf(x[0]); return `<a class="lp-md rkm-r${t}" href="#badges" title="${esc(x[1] + ': ' + x[2])}"><span class="lp-mi mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${catOf[x[0]] || '🏅'}</span><small>${esc(x[1])}</small></a>`; };
+  const nearRow = x => { const g = A.achProg(x[0], P), t = tierOf(x[0]), go = GO[x[0]], tg = go ? 'a' : 'div'; return `<${tg}${go ? ` href="#${go}"` : ''} class="lp-nr rkm-r${t}"><span class="lp-mi mt">${catOf[x[0]] || '🏅'}</span><span class="lp-nt"><b>${esc(x[1])} <em class="frt t${t}">${ATIER[t][1]}</em></b><small>${esc(x[2])}</small>${g ? `<span class="lp-nb"><span class="apb"><i style="width:${Math.round(100 * g[0] / g[1])}%"></i></span><em>${g[0].toLocaleString('vi')}/${g[1].toLocaleString('vi')}</em></span>` : ''}</span>${go ? '<span class="lp-go" aria-hidden="true">›</span>' : ''}</${tg}>`; };
+  const evb = Object.keys(P.evb || {}), evi = A.evMissionsInfo ? (() => { try { return A.evMissionsInfo(); } catch (e) { return null; } })() : null;
+  const evChip = id => { const p = String(id).split('_'), F = (A.evBadgeInfo && A.evBadgeInfo(id)) || { ic: '🎊', n: p[1] || id, y: p[2] || '' }; return `<span class="lp-evb"><span aria-hidden="true">${F.ic}</span>${esc(F.n)} ${esc(String(F.y || ''))}</span>`; };
+  const evLive = evi && evi.c && !(P.evb || {})['fe_' + evi.c.id] ? `<a class="lp-evn" href="#sukien-${esc(evi.c.k)}"><span aria-hidden="true">${evi.c.f[1]}</span><span><b>Huy hiệu ${esc(evi.c.f[2])} ${evi.c.y}</b><small>Bản giới hạn: xong 4 nhiệm vụ sự kiện (${evi.n}/4) để nhận</small></span><span class="lp-go" aria-hidden="true">›</span></a>` : '';
+  const ev = evb.length || evLive ? `<p class="lp-h3">🎊 Huy hiệu sự kiện${evb.length ? ` · ${evb.length}` : ''}</p>${evb.length ? `<div class="lp-ev">${evb.slice(-6).reverse().map(evChip).join('')}</div>` : ''}${evLive}` : '';
+  const achSec = `<section class="lp-sec lp-card" id="lp-ach"><div class="lp-sh"><h2>🏅 Huy hiệu <small>${R.n}/${R.total} thành tựu</small></h2><a class="lp-more" href="#badges">Xem tất cả ›</a></div>
+    <p class="lp-sub">Mở bằng việc học thật. Mỗi huy hiệu đưa ${kid ? 'bé' : 'bạn'} gần hơn tới sao và hạng mới.</p>
+    <div class="lp-tcs" role="group" aria-label="Huy hiệu theo độ hiếm">${tiers}</div>
+    ${got.length ? `<p class="lp-h3">✨ Mới đạt</p><div class="lp-mds">${got.slice(0, 4).map(medal).join('')}</div>` : `<p class="lp-gt">${you} chưa có huy hiệu nào. Huy hiệu đầu tiên ở ngay dưới đây!</p>`}
+    ${near.length ? `<p class="lp-h3">🔓 Sắp mở khoá</p><div class="lp-nrs">${near.slice(0, 3).map(nearRow).join('')}</div>` : ''}${ev}</section>`;
+
+  /* ---- 6) bộ sưu tập khung ---- */
+  const prv = k => A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 52, '', 1);
+  const fBtn = (k, name, lock, why, tag, sub, cls = '') => `<button type="button" class="lp-f${cls}${curK === k ? ' on' : ''}${lock ? ' lock' : ''}" data-f="${k}" data-nm="${esc(name)}"${why ? ` data-why="${esc(why)}"` : ''} aria-pressed="${curK === k}" aria-label="${esc(name)}${lock ? ' (chưa mở)' : curK === k ? ' (đang đeo)' : ''}">${prv(k)}<small>${sub}</small>${tag}</button>`;
+  const rkRow = fBtn('none', 'Không khung', false, '', '', 'Không khung') + rkFr.map(f => { const lv = frLv(f, kid), lk = R.lv < lv; return fBtn(f[0], f[1], lk, lk ? `Khung "${f[1]}" (${FRT[f[4]]}) mở khi lên hạng ${A.rankName(lv)}. Thu thập thêm thành tựu và EXP nhé!` : '', frTag(f[4]), lk ? `🔒 ${esc(A.rankName(lv))}` : esc(f[1])); }).join('');
+  const achRow = achFr.map(([k, n, bid]) => { const own = frOwned(k, P), bd = (A.BADGES || []).find(x => x[0] === bid), r = tierOf(bid); return fBtn(k, n, !own, own ? '' : (bd ? `Khung "${n}": đạt thành tựu ${ATIER[r][1]} "${bd[1]}" (${bd[2] || ''}).` : ''), frTag(r), own ? esc(n) : '🔒 ' + esc(bd ? bd[1] : n)); }).join('');
+  const limInfo = f => { const own = frm[f[0]], live = A.festLive ? A.festLive().find(o => o.k === f[2]) : null, nx = !own && !live && A.festUpcoming ? A.festUpcoming().find(o => o.f[0] === f[2]) : null; return [live ? 0 : own ? 1 : 2, nx ? nx.start : '9999']; };
+  const limSorted = FR_LIM.map(f => [f, limInfo(f)]).sort((p, q) => p[1][0] - q[1][0] || p[1][1].localeCompare(q[1][1])).map(z => z[0]);
+  const limRow = limSorted.map(([k, n, fk]) => { const own = frm[k], live = A.festLive ? A.festLive().find(o => o.k === fk) : null, nx = !own && !live && A.festUpcoming ? A.festUpcoming().find(o => o.f[0] === fk) : null;
+    const sub = own ? `${esc(n)} ${own}` : live ? `🎁 ${A.todayXP()}/${LIMXP} XP` : nx ? `🔒 ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}` : `🔒 ${esc(n)}`;
+    return fBtn(k, n, !own, own ? '' : live ? `Đang diễn ra ${live.name}! Học thêm ${Math.max(0, LIMXP - A.todayXP())} XP hôm nay để nhận khung "${n}".` : `Khung bản giới hạn dịp ${n}: chỉ nhận được khi học ${LIMXP} XP trong dịp${nx ? ` (lần tới từ ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}/${nx.start.slice(0, 4)})` : ''}.`, frTag(4, 1), sub, ' lim'); }).join('');
+  const nf = R.top ? null : giftOf(R.lv + 1);
+  const frSec = `<section class="lp-sec lp-card" id="lp-fr"><div class="lp-sh"><h2>🖼️ Bộ sưu tập khung <small>${frN}/${frT}</small></h2></div>
+    <p class="lp-sub">${nf ? `Khung kế tiếp: <b>${esc(nf[1])}</b> (${FRT[nf[4]]}) khi lên hạng ${esc(A.rankName(R.lv + 1))}. ` : ''}Bấm khung đã mở để đeo.</p>
+    <p class="lp-fsh">🪜 Khung theo hạng <span>${fOn.rk}/${rkFr.length} · mỗi hạng tặng 1 khung</span></p><div class="lp-fs">${rkRow}</div>
+    ${achFr.length ? `<p class="lp-fsh">🏅 Khung thành tựu <span>${fOn.ach}/${achFr.length}</span></p><div class="lp-fs">${achRow}</div>` : ''}
+    <p class="lp-fsh">✨ Khung bản giới hạn <span>${fOn.lim}/${FR_LIM.length} · học ${LIMXP} XP trong dịp lễ</span></p><div class="lp-fs">${limRow}</div></section>`;
+
+  /* ---- 7) tài khoản & dữ liệu ---- */
+  const zn = (A.myZones ? A.myZones() : []).map(z => ({ kids: '🧸 Trẻ em', gen: '🎓 Phổ thông', ielts: '🎯 IELTS' })[z]).filter(Boolean).join(' · ');
   const cloudHtml = A.fire && A.fire.on ? `<div class="firebox">${A.fireBox ? A.fireBox() : ''}</div>`
     : `<p><b>${A.cloud && A.cloud.state === 'ok' ? '✅' : '💾'} ${esc((A.cloud && A.cloud.msg) || 'Chỉ lưu trên máy này')}</b></p>${IN_CLAUDE ? `<p class="mute">Đăng nhập Google / email để đồng bộ mọi máy có trên website Lingo Engo. Bấm nút dưới để mang tiến độ ở đây sang website, rồi đăng nhập trên website.</p><div class="row" style="gap:8px"><button class="btn" id="toWeb">🌐 Mang tiến độ sang website</button></div>` : ''}`;
-  b.innerHTML = `
-  <section class="acard rkm-${R.mat}">
-    <button class="acard-av" id="avOpen" title="Đổi ảnh đại diện">${A.avatar(pr, 88)}<span class="aedit">✎</span></button>
-    <div class="acard-main">
-      <input class="acard-name" id="anm" value="${esc(pr.name)}" maxlength="30" aria-label="Tên người học">
-      <div class="acard-meta">${A.rankChip(R)}<span class="chip gray">${esc(R.tier)} · ${R.mname}</span>${l ? `<a class="chip gray" href="#hoso">${esc((l.emo || '') + ' ' + l.label)}</a>` : '<a class="chip gray" href="#hoso">Đặt trình độ</a>'}${zn ? `<span class="chip gray">${zn}</span>` : ''}</div>
-      <div class="rbar">${A.bar(R.into, R.need)}<small>${A.rankNext(R)} · ${R.n}/${R.total} thành tựu${R.kid ? ' của bé' : ''}</small></div>
-      <div class="row" style="gap:8px;margin-top:10px"><a class="btn sm soft" href="#badges">🏅 Thành tựu</a><a class="btn sm soft" href="#hoso">🎚 Trình độ & lộ trình</a><button class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button>${A.isAdmin ? '<a class="btn sm soft adm" href="#quantri">🛠 Quản trị viên</a>' : ''}</div>
-    </div>
-  </section>
-  <details class="ib" id="avBox"><summary>🎨 Ảnh đại diện & khung</summary>
-    <p class="small mute">Biểu tượng</p><div class="avgrid">${['', ...EMO].map(e => `<button class="avopt${a.e === e ? ' on' : ''}" data-e="${e}">${e || esc((pr.name.trim()[0] || '?').toUpperCase())}</button>`).join('')}</div>
-    <p class="small mute">Màu ảnh</p><div class="swatches">${COL.map(c => `<button class="sw${a.c === c ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('')}</div>
-    <p class="small mute frleg">5 độ hiếm ${[1, 2, 3, 4, 5].map(r => frTag(r)).join(' ')}<span class="frn">càng hiếm càng nhiều hiệu ứng</span></p>
-    <p class="small mute">🪜 Khung theo cấp bậc <span class="frn">mỗi cấp tặng một khung · ${R.kid ? '10 cấp của bé' : '12 cấp người lớn'}</span></p><div class="frames">${FRAMES.filter(f => frLv(f, R.kid) != null).map(f => { const [k, n] = f, lv = frLv(f, R.kid), lk = R.lv < lv; return `<button class="fr r${f[4]}${a.f === k ? ' on' : ''}${lk ? ' lock' : ''}" data-f="${k}" data-lv="${lv}" title="${esc(n)}${f[4] ? ' · ' + FRT[f[4]] : ''}${lv > 1 ? ' · mở ở Cấp ' + lv : ''}">${prv(k)}<small>${lk ? '🔒 Cấp ' + lv : esc(n)}</small>${frTag(f[4])}</button>`; }).join('')}</div>
-    <p class="small mute">🏅 Khung thành tựu <span class="frn">mở khi đạt thành tựu · độ hiếm theo bậc của thành tựu</span></p><div class="frames">${FR_ACH.filter(f => setIds.has(f[2]) || frOwned(f[0])).map(([k, n, bid]) => { const own = frOwned(k), bd = (A.BADGES || []).find(x => x[0] === bid), r = A.achTier(bid, R.kid); return `<button class="fr r${r}${a.f === k ? ' on' : ''}${own ? '' : ' lock'}" data-f="${k}" data-why="${esc(bd ? `Đạt thành tựu bậc ${ATIER[r][1]} "${bd[1]}": ${bd[2] || ''}` : '')}" title="${esc(bd ? bd[1] + ' · ' + (bd[2] || '') : n)}">${prv(k)}<small>${own ? esc(n) : '🔒 ' + esc(bd ? bd[1] : n)}</small>${frTag(r)}</button>`; }).join('')}</div>
-    <p class="small mute">✨ Khung bản giới hạn <span class="frn">chỉ nhận được trong dịp lễ: học ${LIMXP} XP trong ngày lễ là có</span></p><div class="frames">${FR_LIM.map(([k, n, fk]) => { const own = (A.P().frm || {})[k], live = A.festLive ? A.festLive().find(o => o.k === fk) : null, nx = !own && !live && A.festUpcoming ? A.festUpcoming().find(o => o.f[0] === fk) : null; const st = own ? `${esc(n)} ${own}` : live ? `🎁 ${A.todayXP()}/${LIMXP} XP` : nx ? `🔒 ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}` : '🔒'; return `<button class="fr lim rev${a.f === k ? ' on' : ''}${own ? '' : ' lock'}" data-f="${k}" data-why="${esc(own ? '' : live ? `Đang diễn ra ${live.name}! Học thêm ${Math.max(0, LIMXP - A.todayXP())} XP hôm nay để nhận khung này.` : `Khung bản giới hạn dịp ${n}: chỉ nhận được khi học ${LIMXP} XP trong dịp${nx ? ` (lần tới từ ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}/${nx.start.slice(0, 4)})` : ''}.`)}">${prv(k)}<small>${st}</small>${frTag(4, 1)}</button>`; }).join('')}</div>
-  </details>
-  <details class="ib" id="cvBox"><summary>🖼 Màu bìa thẻ chào & màu nền app</summary>
-    <p class="small mute">Màu bìa thẻ chào ở trang chủ <span class="frn">Tự động = theo dịp lễ khi có</span></p><div class="covers">${COVERS.map(c => `<button class="cvo${a.cv === c[0] ? ' on' : ''}" data-cv="${c[0]}"><i style="background:${c[2] ? coverCss(c) : 'linear-gradient(135deg,var(--card),color-mix(in srgb,#2563eb 14%,var(--card)))'}">${c[2] ? '' : '✨'}</i><small>${esc(c[1])}</small></button>`).join('')}</div>
-    <p class="small mute">Màu nền app <span class="frn">${BGS.length} lựa chọn, tự đổi theo chế độ sáng / tối</span></p><div class="bgs">${BGS.map(g => `<button class="bgo${a.bg === g[0] ? ' on' : ''}" data-bg="${g[0]}"><i style="background:${g[4] ? g[4] + ',' : ''}${LD(g[2], g[3])}"></i><small>${esc(g[1])}</small></button>`).join('')}</div>
-  </details>
-  <h2 class="hubh">☁️ Đăng nhập & đồng bộ</h2><div class="panel">${cloudHtml}</div>
-  <h2 class="hubh">💾 Sao lưu & chuyển máy</h2>
-  <div class="panel"><p class="small">Mã tiến độ chứa toàn bộ tiến độ trên máy này. Cất mã để không bao giờ mất, hoặc dán ở máy khác để học tiếp.</p>
-    <div class="row" style="gap:8px"><button class="btn sm" id="exp">📋 Sao chép mã</button><button class="btn sm ghost" id="expF">⬇ Tải file</button>${IN_CLAUDE ? '' : ''}</div>
-    <details style="margin-top:10px"><summary class="small">Nạp mã hoặc file từ máy khác</summary><textarea id="dataTx" rows="3" placeholder="Dán mã tiến độ (LE1…) vào đây" style="margin-top:8px;width:100%"></textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" id="imp">Nạp mã</button><label class="small">hoặc file <input type="file" id="impF" accept=".json,application/json"></label></div></details></div>
-  <h2 class="hubh">👥 Người học trên máy này <span class="mute">${ps.length}</span></h2>
-  <div class="plist">${ps.map(p => { const st = A.store().p[p.id] || {}, r = A.rankOf(st); return `<div class="prow${p.id === pr.id ? ' cur' : ''}">${A.avatar(p, 44)}<div><b>${esc(p.name)}</b><small>${r.emo} Cấp ${r.lv} · ${r.mname} · ${st.xp || 0} XP</small></div>${p.id === pr.id ? '<span class="chip ok">Đang học</span>' : `<button class="btn sm soft" data-sw="${p.id}">Chuyển</button>`}${ps.length > 1 ? `<button class="btn sm ghost" data-del="${p.id}" aria-label="Xoá ${esc(p.name)}">🗑</button>` : ''}</div>`; }).join('')}
-    <form class="row" id="addP" style="gap:8px;margin-top:8px"><input id="addN" placeholder="Tên người học mới" maxlength="30" style="flex:1"><button class="btn sm">＋ Thêm</button></form></div>`;
-  $('#anm', b).onchange = e => { const n = e.target.value.trim(); if (n) { A.renameProfile(pr.id, n); A.paintTop(); A.toast('Đã đổi tên'); } };
+  const S = A.S(), bk = S.bkAt ? (d => `${d.getDate()}/${d.getMonth() + 1}`)(new Date(S.bkAt)) : '';
+  const acc = `<section class="lp-sec" id="lp-acc"><div class="lp-sh"><h2>⚙️ Tài khoản & dữ liệu</h2></div>${zn ? `<p class="lp-sub">Khu học: ${zn} · <a href="#hoso">đổi</a></p>` : ''}
+    <div class="panel lp-cloud">${cloudHtml}</div>
+    <details class="ib lp-ib" id="avBox"><summary>🎨 Ảnh đại diện, bìa & màu nền</summary><div class="lp-ibd">
+      <p class="small mute">Biểu tượng</p><div class="avgrid">${['', ...EMO].map(e => `<button type="button" class="avopt${a.e === e ? ' on' : ''}" data-e="${e}">${e || esc((pr.name.trim()[0] || '?').toUpperCase())}</button>`).join('')}</div>
+      <p class="small mute">Màu ảnh</p><div class="swatches">${COL.map(c => `<button type="button" class="sw${a.c === c ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('')}</div>
+      <p class="small mute">Khung ảnh: chọn ở <button type="button" class="lp-lnk" data-to="lp-fr">Bộ sưu tập khung ↑</button></p>
+      <p class="small mute">Màu bìa thẻ chào ở trang chủ <span class="frn">Tự động = theo dịp lễ khi có</span></p><div class="covers">${COVERS.map(c => `<button type="button" class="cvo${a.cv === c[0] ? ' on' : ''}" data-cv="${c[0]}"><i style="background:${c[2] ? coverCss(c) : 'linear-gradient(135deg,var(--card),color-mix(in srgb,#2563eb 14%,var(--card)))'}">${c[2] ? '' : '✨'}</i><small>${esc(c[1])}</small></button>`).join('')}</div>
+      <p class="small mute">Màu nền app <span class="frn">${BGS.length} lựa chọn, tự đổi theo chế độ sáng / tối</span></p><div class="bgs">${BGS.map(g => `<button type="button" class="bgo${a.bg === g[0] ? ' on' : ''}" data-bg="${g[0]}"><i style="background:${g[4] ? g[4] + ',' : ''}${LD(g[2], g[3])}"></i><small>${esc(g[1])}</small></button>`).join('')}</div>
+    </div></details>
+    <details class="ib lp-ib" id="bkBox"><summary>💾 Sao lưu & chuyển máy <small>${bk ? '· lần cuối ' + bk : '· chưa sao lưu'}</small></summary><div class="lp-ibd">
+      <p class="small">Mã tiến độ chứa toàn bộ tiến độ trên máy này. Cất mã để không bao giờ mất, hoặc dán ở máy khác để học tiếp.</p>
+      <div class="row" style="gap:8px"><button type="button" class="btn sm" id="exp">📋 Sao chép mã</button><button type="button" class="btn sm ghost" id="expF">⬇ Tải file</button></div>
+      <details style="margin-top:10px"><summary class="small">Nạp mã hoặc file từ máy khác</summary><textarea id="dataTx" rows="3" placeholder="Dán mã tiến độ (LE1…) vào đây" style="margin-top:8px;width:100%"></textarea><div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm" id="imp">Nạp mã</button><label class="small">hoặc file <input type="file" id="impF" accept=".json,application/json"></label></div></details></div></details>
+    <details class="ib lp-ib" id="psBox"><summary>👥 Người học trên máy này <small>· ${ps.length}</small></summary><div class="lp-ibd">
+      <div class="plist">${ps.map(p => { const st = A.store().p[p.id] || {}, r = A.rankOf(st); return `<div class="prow${p.id === pr.id ? ' cur' : ''}">${A.avatar(p, 44)}<div><b>${esc(p.name)}</b><small>Hạng ${esc(r.tier)} ${starTxt(r.st)} · ${st.xp || 0} XP</small></div>${p.id === pr.id ? '<span class="chip ok">Đang học</span>' : `<button type="button" class="btn sm soft" data-sw="${p.id}">Chuyển</button>`}${ps.length > 1 ? `<button type="button" class="btn sm ghost" data-del="${p.id}" aria-label="Xoá ${esc(p.name)}">🗑</button>` : ''}</div>`; }).join('')}
+      <form class="row" id="addP" style="gap:8px;margin-top:8px"><input id="addN" placeholder="Tên người học mới" maxlength="30" style="flex:1"><button class="btn sm">＋ Thêm</button></form></div></div></details>
+  </section>`;
+
+  b.innerHTML = hero + goal + road + lvSec + achSec + frSec + acc;
+  b.classList.add('lp-page');
+
+  /* hành trình: cuộn tới hạng hiện tại; dải khung: giữ chỗ cuộn khi vẽ lại */
+  const keepX = A._lpX; A._lpX = null;
+  requestAnimationFrame(() => {
+    const r = $('.lp-road', b), c = r && r.querySelector('.cur'); if (r && c) r.scrollLeft = Math.max(0, c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2);
+    if (keepX) $$('.lp-fs', b).forEach((s, i) => { if (keepX[i]) s.scrollLeft = keepX[i]; });
+    else $$('.lp-fs', b).forEach(s => { const on = s.querySelector('.lp-f.on'); if (on && on.offsetLeft > s.clientWidth - 40) s.scrollLeft = on.offsetLeft - 16; });
+  });
+
+  const nm = $('#anm', b);
+  nm.onchange = e => { const n = e.target.value.trim(); if (n) { A.renameProfile(pr.id, n); A.paintTop(); A.toast('Đã đổi tên'); } };
+  nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
   $('#avOpen', b).onclick = () => { const d = $('#avBox', b); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('#pSw', b).onclick = () => A.profileBox();
-  const avClick = e => {
-    const x = e.target.closest('button'); if (!x) return;
-    if (x.dataset.e !== undefined && x.classList.contains('avopt')) setAv({ e: x.dataset.e });
+  b.addEventListener('click', e => {
+    const to = e.target.closest('[data-to]');
+    if (to) { const s = document.getElementById(to.dataset.to); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const x = e.target.closest('button'); if (!x || !b.contains(x)) return;
+    let msg = '';
+    if (x.dataset.f !== undefined) { if (x.classList.contains('lock')) return A.toast(x.dataset.why || `Khung này mở ở hạng ${A.rankName(+x.dataset.lv || 2)}. Thu thập thêm thành tựu nhé!`); if (x.dataset.f === curK) return; setAv({ f: x.dataset.f }); msg = x.dataset.f === 'none' ? 'Đã bỏ khung' : `Đã đeo khung ${x.dataset.nm || ''}`; }
+    else if (x.dataset.e !== undefined && x.classList.contains('avopt')) setAv({ e: x.dataset.e });
     else if (x.dataset.c) setAv({ c: x.dataset.c });
-    else if (x.dataset.f) { if (x.classList.contains('lock')) return A.toast(x.dataset.why || `Khung này mở khoá ở Cấp ${x.dataset.lv}. Thu thập thêm thành tựu nhé!`); setAv({ f: x.dataset.f }); }
-    else if (x.dataset.bg !== undefined) setAv({ bg: x.dataset.bg });
+    else if (x.dataset.bg !== undefined && x.classList.contains('bgo')) setAv({ bg: x.dataset.bg });
     else if (x.dataset.cv) setAv({ cv: x.dataset.cv });
     else return;
-    const op = { av: $('#avBox').open, cv: $('#cvBox').open };
-    A._noScroll = true; const y = scrollY; A.render().then(() => { const d = $('#avBox'), c = $('#cvBox'); if (d) d.open = op.av; if (c) c.open = op.cv; scrollTo(0, y); });
-  };
-  $('#avBox', b).onclick = avClick; $('#cvBox', b).onclick = avClick;
+    if (msg) A.toast(msg);
+    const op = { av: $('#avBox', b).open, bk: $('#bkBox', b).open, ps: $('#psBox', b).open };
+    A._lpX = $$('.lp-fs', b).map(s => s.scrollLeft);
+    A._noScroll = true; const y = scrollY;
+    A.render().then(() => { const v = $('#view'); [['#avBox', op.av], ['#bkBox', op.bk], ['#psBox', op.ps]].forEach(([s, o]) => { const d = v && $(s, v); if (d) d.open = o; }); scrollTo(0, y); });
+  });
   const tw = $('#toWeb', b); if (tw) tw.onclick = sendWeb;
   $('#exp', b).onclick = () => A.copyCode($('#dataTx', b));
   $('#expF', b).onclick = () => A.saveFile();
@@ -563,7 +971,7 @@ A.route('taikhoan', async view => {
     if (s) { A.switchProfile(s.dataset.sw); A.paintTop(); A.render(); A.toast('Đã chuyển sang ' + A.prof().name); }
     if (d) { const p = A.profiles().find(x => x.id === d.dataset.del); if (p && await A.confirmBox(`Xoá người học “${p.name}” và toàn bộ tiến độ?`, 'Xoá')) { A.deleteProfile(p.id); A.paintTop(); A.render(); } }
   };
-  $('#addP', b).onsubmit = e => { e.preventDefault(); A.addProfile($('#addN', b).value.trim()); A.paintTop(); A.render(); A.toast('Đã tạo ' + A.prof().name); };
+  $('#addP', b).onsubmit = e => { e.preventDefault(); const n = $('#addN', b).value.trim(); A.addProfile(n); A.paintTop(); A.render(); A.toast('Đã tạo ' + A.prof().name); };
 });
 
 /* hộp chọn người học: dùng ảnh đại diện + cấp bậc */
@@ -572,7 +980,7 @@ A.profileBox = function () {
   oBox.apply(this, arguments);
   const box = $('#modal .box'); if (!box) return; const st = A.store();
   $$('[data-pid]', box).forEach(btn => { const p = A.profiles().find(x => x.id === btn.dataset.pid), w = btn.querySelector('.who'); if (p && w) w.outerHTML = A.avatar(p, 40); });
-  const lk = box.querySelector('a[href="#caidat"]'); if (lk) { lk.setAttribute('href', '#taikhoan'); lk.textContent = 'Quản lý trong Tài khoản'; }
+  const lk = box.querySelector('a[href="#caidat"]'); if (lk) { lk.setAttribute('href', '#taikhoan'); lk.textContent = 'Quản lý trong Hồ sơ người học'; }
 };
 
 /* Cài đặt: bỏ các mục đã chuyển sang Tài khoản */
@@ -585,54 +993,93 @@ A.render = async function () {
       $$('.sec', v).forEach(s => { const t = s.textContent; if (/Người học|được lưu ở đâu|Sao lưu & chuyển máy/.test(t)) { const nx = s.nextElementSibling; if (nx && nx.classList.contains('panel')) nx.remove(); s.remove(); } });
       $$('.firebox', v).forEach(x => x.remove());
       /* 4.0.0-beta.15: Cài đặt là tab riêng; Tài khoản mở từ ảnh đại diện. Dòng này chỉ đường và mở đúng menu ảnh đại diện (không dẫn thẳng tới trang Tài khoản để hai lối không trùng nhau) */
-      const pb = $('.pb', v); if (pb) { pb.insertAdjacentHTML('afterbegin', `<button type="button" class="toacct" id="toAcct">${A.avatar(A.prof(), 40)}<div><b>Tài khoản · ${esc(A.prof().name)}</b><small>Hồ sơ, đăng nhập & đồng bộ, sao lưu, người học: bấm ảnh đại diện ở góc trên bên phải</small></div><span aria-hidden="true">›</span></button>`); $('#toAcct', pb).onclick = () => A.acctMenu(); }
+      const pb = $('.pb', v); if (pb) { pb.insertAdjacentHTML('afterbegin', `<button type="button" class="toacct" id="toAcct">${A.avatar(A.prof(), 40)}<div><b>Hồ sơ người học · ${esc(A.prof().name)}</b><small>Trình độ, huy hiệu, hạng, khung, đăng nhập & đồng bộ, sao lưu, người học: bấm ảnh đại diện ở góc trên bên phải</small></div><span aria-hidden="true">›</span></button>`); $('#toAcct', pb).onclick = () => A.acctMenu(); }
     }
-    if (n === 'hoso' && v) { $$('.crumb', v).forEach(c => { if (!c.querySelector('a[href="#taikhoan"]')) c.insertAdjacentHTML('beforeend', ' <a href="#taikhoan">Tài khoản</a> ›'); }); }
+    if (n === 'hoso' && v) { $$('.crumb', v).forEach(c => { if (!c.querySelector('a[href="#taikhoan"]')) c.insertAdjacentHTML('beforeend', ' <a href="#taikhoan">Hồ sơ người học</a> ›'); }); }
   } catch (e) { console.warn(e); }
   return r;
 };
 
-/* trang thành tựu: 4.0.0-beta.11 — bộ thành tựu + thang cấp bậc của đúng chế độ (trẻ em 10 cấp / người lớn 12 cấp), chia nhóm.
-   4.0.0-beta.12 (như HanyuPro): thẻ cấp hiện tại, thang cấp bậc theo chất liệu (3 sao mỗi cấp, mỗi cấp tặng một khung ảnh),
-   thành tựu chia 5 bậc Đồng → Kim cương, mỗi bậc một kiểu viền; xem theo bậc hoặc theo nhóm */
+/* trang thành tựu & hạng. 4.1.0: thẻ hạng có huy hiệu động, lộ trình từng sao của hạng hiện tại (Tân Binh: mỗi thành tựu = 1 sao),
+   thang 12 hạng có huy hiệu, thành tựu chia 5 độ hiếm Thường → Thần thoại (mỗi độ hiếm một kiểu viền); xem theo độ hiếm hoặc theo nhóm */
 const fmtDay = d => /^\d{4}-\d\d-\d\d$/.test(d || '') ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : String(d || '');
+/* gợi ý thành tựu dễ đạt nhất khi cùng tiến độ (người mới) */
+const START = { adult: ['first', 's3', 'pf1', 'w50', 'dlg', 'ai1', 'game', 'l10', 'xp300', 'phon10', 'perfect', 'weekend', 'd10', 's7'],
+  kid: ['first', 'k10', 'pf1', 's3', 'song1', 'story1', 'color1', 'kplay10', 'kai1', 'xp100', 'count5', 'abc5', 'trace10', 'pet1'] };
+/* mỗi thành tựu gợi ý mở thẳng nơi làm được */
+const GO = { first: 'hoc', l10: 'hoc', l50: 'hoc', perfect: 'hoc', s3: 'home', s7: 'home', s14: 'home', d10: 'home', weekend: 'home', pf1: 'home', pf3: 'home', q30: 'home', xp100: 'home', xp300: 'home', xp1000: 'home', min30: 'hoc',
+  w50: 'newwords', w100: 'newwords', w300: 'newwords', rv100: 'review', fix20: 'review', k10: 'kids', kid: 'kids', k100: 'kids', dlg: 'dlg', role10: 'dlg', ai1: 'aitalk', ai5: 'aitalk', kai1: 'aitalk', kai5: 'aitalk', talk: 'aitalk',
+  game: 'games', game50: 'games', kplay10: 'kplay', kplay50: 'kplay', song1: 'ksong', songs: 'ksong', story1: 'kstory', books: 'kstory', color1: 'kcolor', paint: 'kcolor', count5: 'kcount', abc5: 'kbubble', simon5: 'ksimon',
+  phon10: 'phatam', pair20: 'phatam', daily7: 'daily', gram10: 'gram', lis10: 'lis', read: 'ir', sgk1: 'sgk', sgk10: 'sgk', cam1: 'cam', trace10: 'ktrace', trace26: 'ktrace', pet1: 'kpet', rec5: 'krec', puz10: 'kpuzzle', bed7: 'kbed',
+  place: 'placement', explore: 'hoc', zones: 'hoc', event1: 'event', fw12: 'lehoi', writer: 'w2', sp20: 'sp26', stk8: 'ksticker' };
+/* 4.1.0-beta.3: nơi làm thành tựu mới; nhiệm vụ mở trang Nhiệm vụ */
+Object.assign(GO, { pf1: 'nhiemvu', pf3: 'nhiemvu', pf7: 'nhiemvu', pf14: 'nhiemvu', q30: 'nhiemvu', q100: 'nhiemvu', q300: 'nhiemvu', s21: 'nhiemvu', d50: 'nhiemvu', weekend4: 'nhiemvu',
+  min20: 'hoc', min60: 'hoc', hours3: 'hoc', hours10: 'hoc', hours30: 'hoc', xp5000: 'hoc', xpday200: 'hoc', xpw500: 'nhiemvu',
+  cA1: 'newwords', cA2: 'newwords', cB1: 'newwords', cB2: 'newwords', cC1: 'newwords', vq10: 'vocab', vq50: 'vocab', vq100: 'vocab', spec200: 'vocab', phr50: 'phr', colo100: 'colo', cq10: 'colo',
+  rv300: 'review', rv3000: 'review', fix100: 'missdrill', perf10: 'hoc', perf50: 'hoc', gram25: 'gram', gramall: 'gram', lisall: 'lis', read10: 'read', cloze10: 'cloze', stress6: 'stress', exam10: 'exam',
+  dlgall: 'dlg', role50: 'dlg', talk200: 'aitalk', ai50: 'aitalk', ailife: 'aitalk', aiexam: 'aitalk', aiall: 'aitalk', kai20: 'aitalk', pair100: 'phatam', band6: 'ir', band75: 'ir', spall: 'sp26', p2g10: 'sp26', spk10: 'spk',
+  write20: 'w2', aiw10: 'w2', daily30: 'daily', daily100: 'daily', game200: 'games', event10: 'event', k50: 'kids', sgk25: 'sgk', sgk50: 'sgk', cam2: 'cam', kplay100: 'kplay', count20: 'kcount', abc20: 'kbubble',
+  simon20: 'ksimon', puz100: 'kpuzzle', story10: 'kstory', song50: 'ksong', rec50: 'krec', tracelow: 'ktrace', feed100: 'kpet', bed100: 'kbed', fw50: 'lehoi' });
 A.route('badges', async view => {
   A.checkBadges();
-  const P = A.P(), R = A.rankOf(), T = A.ranksFor(), kid = R.kid, cats = A.achCats(), set = A.achSet(), S = A.S(), vw = S.achv === 'cat' ? 'cat' : 'tier';
+  const P = A.P(), R = A.rankOf(), T = RK(), kid = R.kid, cats = A.achCats(), set = A.achSet(), S = A.S(), vw = S.achv === 'cat' ? 'cat' : 'tier';
   const byId = new Map(A.BADGES.map(x => [x[0], x])), catOf = {};
   cats.forEach(c => c[2].forEach(id => { if (!catOf[id]) catOf[id] = c[0]; }));
   const tierOf = id => A.achTier(id, kid), byT = [0, 1, 2, 3, 4, 5].map(t => set.filter(x => tierOf(x[0]) === t).map(x => x[0]));
-  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: kid ? '🏅 Thành tựu & cấp bậc của bé' : '🏅 Thành tựu & cấp bậc', sub: `${R.n}/${R.total} thành tựu · ${R.emo} Cấp ${R.lv}/${R.max} · ${R.tier}` });
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: kid ? '🏅 Thành tựu & hạng của bé' : '🏅 Thành tựu & hạng', sub: `${R.n}/${R.total} thành tựu · ✨ ${fmtE(R.exp)} · ${R.emo} Hạng ${esc(R.tier)}${R.st ? ' ' + starTxt(R.st) : ''} · hạng ${R.lv}/${R.max}` });
   const card = id => {
     const x = byId.get(id); if (!x) return '';
     const on = P.badges[id], t = tierOf(id), M = ATIER[t], pr = on ? null : A.achProg(id, P), fx = TIERFX[t];
     const meta = on ? `<span class="adate">✓ ${esc(fmtDay(on))}</span>` : pr ? `<span class="apb"><i style="width:${Math.round(100 * pr[0] / pr[1])}%"></i></span><span class="apn">${pr[0].toLocaleString('vi')}/${pr[1].toLocaleString('vi')}</span>` : '<span class="apn">Chưa đạt</span>';
-    return `<div class="ach at${t} rkm-${M[2]}${on ? ' on' : ''}" title="Thành tựu bậc ${M[1]}"><span class="am mt${on && fx ? ' rx' + fx : ''}"><i>${catOf[id] || '🏅'}</i></span>${on ? '' : '<b class="alk" aria-label="Chưa đạt">🔒</b>'}<div><b>${esc(x[1])}</b><small>${esc(x[2])}</small><span class="ameta"><em class="atag">${M[0]} ${M[1]}</em>${meta}</span></div></div>`;
+    return `<div class="ach at${t} rkm-${M[2]}${on ? ' on' : ''}" title="Thành tựu ${M[1]}"><span class="am mt${on && fx ? ' rx' + fx : ''}"><i>${catOf[id] || '🏅'}</i></span>${on ? '' : '<b class="alk" aria-label="Chưa đạt">🔒</b>'}<div><b>${esc(x[1])}</b><small>${esc(x[2])}</small><span class="ameta"><em class="atag">${tIc(t)} ${M[1]}</em>${meta}</span></div></div>`;
   };
-  /* trong một bậc: thành tựu đã đạt trước, rồi tới thành tựu sắp đạt */
-  const sortIds = ids => { const ratio = id => { const g = A.achProg(id, P); return g ? g[0] / g[1] : -1; }; return ids.filter(id => P.badges[id]).concat(ids.filter(id => !P.badges[id]).sort((p, q) => ratio(q) - ratio(p))); };
+  /* trong một độ hiếm: thành tựu đã đạt trước, rồi tới thành tựu sắp đạt */
+  const ratio = id => { const g = A.achProg(id, P); return g ? g[0] / g[1] : -1; };
+  const sortIds = ids => ids.filter(id => P.badges[id]).concat(ids.filter(id => !P.badges[id]).sort((p, q) => ratio(q) - ratio(p)));
   const mode = kid
-    ? `<div class="amode kid"><span>🧸</span><div><b>Bộ thành tựu của bé · ${R.total} thành tựu · 5 bậc · 10 cấp</b><small>Tất cả đều làm được trong khu Trẻ em: thẻ hình, truyện, bài hát, trò chơi, tập viết, thú cưng, nói chuyện với bạn AI.</small></div></div>`
-    : `<div class="amode"><span>🎓</span><div><b>Bộ thành tựu người lớn · ${R.total} thành tựu · 5 bậc · 12 cấp</b><small>4 chặng, mỗi chặng 3 cấp: Khởi đầu → Vững bước → Bứt phá → Tinh hoa. Hồ sơ trẻ em có bộ thành tựu và cấp bậc riêng.</small></div></div>`;
-  const hero = `<section class="rkhero rkm-${R.mat}"><div class="rkhs">${R.fx >= 3 ? '<i class="rkcrn2" aria-hidden="true">👑</i>' : ''}<span class="rks ${rkCls(R)}">${R.emo}</span></div>
-    <div class="rkhm"><small>Cấp ${R.lv}/${R.max}${R.stage ? ' · chặng ' + esc(R.stage) : ''} · chất liệu ${R.mname}</small><h2>${esc(R.tier)} ${rkStars(R)}</h2><div class="rbar">${A.bar(R.into, R.need)}</div><small>${A.rankNext(R)}</small></div>
-    <div class="rkhn"><b>${R.n}</b><small>/${R.total} thành tựu</small></div></section>`;
-  const sum = `<div class="atsum" role="group" aria-label="Thành tựu theo bậc">${[1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t], g = L.filter(id => P.badges[id]).length; return `<button type="button" class="atc at${t} rkm-${M[2]}${L.length && g === L.length ? ' full' : ''}" data-tj="${t}" title="Bậc ${M[1]}: ${M[3]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${M[0]}</b><span>${M[1]}</span><em>${g}/${L.length}</em></button>`; }).join('')}</div>`;
-  const ladder = `<div class="ranks ${kid ? 'kid' : 'ad'}">${T.map((t, i) => {
-    const lv = i + 1, mat = A.rankMat(kid, lv), fx = MATFX[mat] || 0, st = lv < R.lv ? 'ok' : lv === R.lv ? 'cur' : 'lk', top = lv === T.length;
+    ? `<div class="amode kid"><span>🧸</span><div><b>Bộ thành tựu của bé · ${R.total} thành tựu · 5 độ hiếm · 12 hạng</b><small>Tất cả đều làm được trong khu Trẻ em: thẻ hình, truyện, bài hát, trò chơi, tập viết, thú cưng, nói chuyện với bạn AI. Chỉ tính khi bé học thật, mở xem trang không tính.</small></div></div>`
+    : `<div class="amode"><span>🎓</span><div><b>Bộ thành tựu người lớn · ${R.total} thành tựu · 5 độ hiếm · 12 hạng</b><small>Chỉ tính khi bạn học thật (học bài, ôn từ, luyện nói, giữ chuỗi ngày…). Mở xem trang, chọn ảnh, đăng nhập không tính. Hồ sơ trẻ em có bộ thành tựu riêng.</small></div></div>`;
+  const hero = `<section class="rkhero rkm-${R.mat}"><a class="rkhs" href="#capbac" title="Xem 12 hạng và hiệu ứng" aria-label="Xem 12 hạng và hiệu ứng">${A.rankEmblem(R.lv, 108, { fx: 2 })}</a>
+    <div class="rkhm"><small>Hạng ${R.lv}/${R.max} · chặng ${esc(R.stage)}</small><h2>${esc(R.tier)} ${rkStars(R)}</h2><p class="rktt">${esc(R.title)}</p>${A.rankBars(R)}<small>${A.rankNext(R)}</small></div>
+    <div class="rkhn"><b>${R.n}</b><small>/${R.total} thành tựu</small><a class="rkhe" href="#nhiemvu" title="EXP: giờ học thật + nhiệm vụ"><b>${R.exp.toLocaleString('vi')}</b><small>EXP ›</small></a></div></section>`;
+  /* lộ trình từng sao của hạng hiện tại: mỗi sao cần đủ thành tựu VÀ đủ EXP; mốc nào đã đạt nhờ thành tựu nào, mốc tiếp theo nên làm gì */
+  const earned = set.filter(x => P.badges[x[0]]).sort((p, q) => String(P.badges[p[0]]).localeCompare(String(P.badges[q[0]])));
+  const pri = START[kid ? 'kid' : 'adult'], pIx = id => { const i = pri.indexOf(id); return i < 0 ? 99 : i; };
+  const sug = set.filter(x => !P.badges[x[0]]).map(x => [x, Math.max(0, ratio(x[0])), tierOf(x[0]), pIx(x[0])]).sort((p, q) => q[1] - p[1] || p[2] - q[2] || p[3] - q[3]).map(z => z[0]);
+  const L = R.L, base = (R.lv - 1) * 4, goals = [1, 2, 3].map(k => [base + k, k]);
+  if (!R.top) goals.push([R.lv * 4, 0]);
+  let si = 0, prevN = L[base].n;
+  const sugItem = x => { const g = A.achProg(x[0], P), go = GO[x[0]]; return `<${go ? `a href="#${go}"` : 'div'} class="spx"><b>${esc(x[1])}</b><small>${esc(x[2])}</small>${g ? `<span class="spb"><span class="apb"><i style="width:${Math.round(100 * g[0] / g[1])}%"></i></span><span class="apn">${g[0].toLocaleString('vi')}/${g[1].toLocaleString('vi')}</span></span>` : ''}${go ? '<em>Làm ngay ›</em>' : ''}</${go ? 'a' : 'div'}>`; };
+  const steps = goals.map(([gi, k]) => {
+    const g = L[gi], done = R.step >= gi, cur = !done && R.step === gi - 1, okN = R.n >= g.n, okE = R.exp >= g.e; let body;
+    if (done) body = earned.slice(prevN, g.n).map(x => `<span class="spg">✓ ${esc(x[1])}</span>`).join('') || '<span class="spg">✓ Đã đạt</span>';
+    else {
+      const have = Math.max(0, Math.min(R.n, g.n) - prevN), take = Math.max(0, g.n - Math.max(R.n, prevN)), list = sug.slice(si, si + take); si += take;
+      const e0 = Math.min(R.exp, L[gi - 1].e), ep = okE ? 100 : Math.round(100 * Math.max(0, Math.min(1, (R.exp - e0) / Math.max(1, g.e - e0)))), rest = Math.max(0, g.e - R.exp);
+      body = `${have && !okN ? `<span class="spg">✓ Đã có ${have}/${g.n - prevN} thành tựu của mốc này</span>` : ''}${list.map(sugItem).join('')}<a href="#nhiemvu" class="spx spxe${okE ? ' ok' : ''}"><b>✨ EXP ${R.exp.toLocaleString('vi')}/${g.e.toLocaleString('vi')}</b><small>${okE ? 'Đã đủ EXP cho mốc này' : `Còn ${fmtE(rest)}: mỗi phút học thật +1 EXP, xong nhiệm vụ được thưởng thêm`}</small><span class="spb"><span class="apb"><i style="width:${ep}%"></i></span></span>${okE ? '' : '<em>Kiếm EXP ›</em>'}</a>`;
+    }
+    prevN = Math.max(prevN, g.n);
+    const lab = k ? `${'★'.repeat(k)}<i>${'★'.repeat(3 - k)}</i>` : A.rankEmblem(R.lv + 1, 26);
+    const chk = done ? '' : `<span class="spq"><i class="${okN ? 'ok' : ''}">${okN ? '✓' : '○'} ${g.n} thành tựu</i><i class="${okE ? 'ok' : ''}">${okE ? '✓' : '○'} ${fmtE(g.e)}</i></span>`;
+    return `<li class="stp ${done ? 'done' : cur ? 'cur' : 'next'}"><span class="spi">${k ? `<span class="rkst">${lab}</span>` : lab}</span><div class="spc"><b>${k ? `Sao ${k}` : `Lên hạng ${esc(R.nx[2])}`} <small>· ${g.n} thành tựu + ${fmtE(g.e)}</small></b>${chk}<div class="spa">${body}</div></div></li>`;
+  }).join('');
+  const tb = R.lv === 1 ? ` Tân Binh: ★ = ${L[1].n} thành tựu + ${L[1].e} EXP, ★★ = ${L[2].n} + ${L[2].e} EXP, ★★★ = ${L[3].n} + ${L[3].e} EXP, lên Sắt = ${L[4].n} thành tựu + ${L[4].e} EXP.` : '';
+  const path = `<section class="spath"><h2 class="hubh">⭐ Lộ trình sao của hạng ${esc(R.tier)}</h2><p class="small mute">Mỗi sao cần đủ <b>cả hai</b>: số thành tựu và EXP. EXP = 1 EXP cho mỗi phút học thật (để treo app, ẩn app, ở trang chủ hay menu thì không tính) + EXP thưởng khi xong <a href="#nhiemvu">nhiệm vụ</a>.${tb} ${kid ? 'Bé' : 'Bạn'} đang có <b>${R.n}</b> thành tựu và <b>${fmtE(R.exp)}</b>.${R.floor > R.earned ? ' Hạng hiện tại được giữ từ bản trước để không ai bị tụt hạng; mốc tiếp theo tính theo điều kiện mới.' : ''}</p><ol class="sps">${steps}</ol></section>`;
+  const ladder = `<div class="ranks">${T.map((t, i) => {
+    const lv = i + 1, st = lv < R.lv ? 'ok' : lv === R.lv ? 'cur' : 'lk', g = L[i * 4];
     const fr = FRAMES.filter(f => f[0] !== 'none' && frLv(f, kid) === lv);
-    const sv = lv === R.lv ? rkStars(R) : top ? `<span class="rkst apex${st === 'lk' ? ' off' : ''}">✦✦✦</span>` : lv < R.lv ? '<span class="rkst">★★★</span>' : '<span class="rkst"><i>★★★</i></span>';
-    return `<div class="rk rkm-${mat} ${st}${fx >= 3 ? ' crn' : ''}">${t[3] ? `<em class="rkstg">${esc(t[3])}</em>` : ''}<span class="rks mt${fx ? ' rx' + fx : ''}">${t[1]}</span><span class="rkn">${esc(t[2])}</span>${sv}<small>Cấp ${lv} · ${t[0]} thành tựu<br>${MAT[mat]}</small>${fr.length ? `<small class="rkf">🎁 Khung ${fr.map(f => esc(f[1])).join(', ')}</small>` : ''}${lv === R.lv ? `<b class="rkme">${kid ? 'Bé ở đây' : 'Bạn ở đây'}</b>` : ''}</div>`;
+    const sv = lv === R.lv ? rkStars(R) : lv < R.lv ? '<span class="rkst">★★★</span>' : '';
+    return `<div class="rk rkm-${t[5]} ${st}"><em class="rkstg">${esc(t[4])}</em>${A.rankEmblem(lv, 58, { fx: lv === R.lv ? 2 : lv < R.lv ? 1 : 0, lock: lv > R.lv })}<span class="rkn">${esc(t[2])}</span>${sv}<small>Hạng ${lv} · ${lv === 1 ? 'người mới bắt đầu' : `từ ${g.n} thành tựu + ${fmtE(g.e)}`}</small>${fr.length ? `<small class="rkf">🎁 Khung ${fr.map(f => esc(f[1])).join(', ')}</small>` : ''}${lv === R.lv ? `<b class="rkme">${kid ? 'Bé ở đây' : 'Bạn ở đây'}</b>` : ''}</div>`;
   }).join('')}</div>`;
-  const exp = kid ? 'Mỗi cấp có 3 sao ★: bé mở thêm thành tựu để thêm sao, đủ sao thì lên cấp mới. Cấp càng cao, chất liệu càng quý: Gỗ → Đồng → Bạc → Vàng → … → Cầu vồng. Lên cấp nào bé cũng được tặng một khung ảnh.'
-    : 'Mỗi cấp một chất liệu, chia 3 sao ★ để lên dần. Cấp càng cao, chất liệu càng quý và hiệu ứng càng nhiều: Gỗ → Đồng → Bạc → Vàng → … → Thần thoại. Mỗi cấp tặng một khung ảnh.';
+  const exp = `Hạng tính theo hai điều kiện: số thành tựu ${kid ? 'bé' : 'bạn'} mở được và EXP (giờ học thật + nhiệm vụ). Vào hạng mới là 0 sao, mỗi hạng có 3 sao ★; đủ 3 sao và đủ điều kiện kế tiếp là lên hạng. Hạng càng cao càng cần nhiều thành tựu và EXP hơn, huy hiệu càng lộng lẫy (ánh kim → hào quang → tia sáng → lửa → sấm sét → vòng tinh tú). Mỗi hạng tặng một khung ảnh.`;
+  const sum = `<div class="atsum" role="group" aria-label="Thành tựu theo độ hiếm">${[1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t], g = L.filter(id => P.badges[id]).length; return `<button type="button" class="atc at${t} rkm-${M[2]}${L.length && g === L.length ? ' full' : ''}" data-tj="${t}" title="${M[1]}: ${M[3]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em></button>`; }).join('')}</div>`;
   const secT = [1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t]; if (!L.length) return ''; const g = L.filter(id => P.badges[id]).length;
-    return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}"><h2 class="ath"><b class="atb mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${M[0]}</b><span>Bậc ${M[1]}</span><em>${g}/${L.length}</em><small>${M[3]}</small></h2><div class="achs">${sortIds(L).map(card).join('')}</div></section>`; }).join('');
+    return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}"><h2 class="ath"><b class="atb mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em><small>${M[3]}</small></h2><div class="achs">${sortIds(L).map(card).join('')}</div></section>`; }).join('');
   const secC = cats.map(([e, t, ids]) => { const g = ids.filter(id => P.badges[id]).length; return `<h2 class="hubh">${e} ${esc(t)} <span class="mute">${g}/${ids.length}</span></h2><div class="achs">${ids.map(card).join('')}</div>`; }).join('');
-  b.innerHTML = `${mode}${hero}${sum}
-    <h2 class="hubh">🪜 Cấp bậc <span class="mute">${R.lv}/${R.max}</span></h2><p class="small mute rkexp">${exp}</p>${ladder}
-    <div class="achhd"><h2 class="hubh">🏅 Thành tựu <span class="mute">${R.n}/${R.total}</span></h2><div class="achseg" role="group" aria-label="Xem thành tựu theo"><button type="button" data-achv="tier" class="${vw === 'tier' ? 'on' : ''}" aria-pressed="${vw === 'tier'}">Theo bậc</button><button type="button" data-achv="cat" class="${vw === 'cat' ? 'on' : ''}" aria-pressed="${vw === 'cat'}">Theo nhóm</button></div></div>
-    <div id="achList" class="achl-${vw}">${vw === 'tier' ? secT : secC}</div>`;
+  b.innerHTML = `${mode}${hero}${path}
+    <div class="achhd"><h2 class="hubh">🪜 12 hạng <span class="mute">${R.lv}/${R.max}</span></h2><a class="btn sm soft" href="#capbac">✨ Xem huy hiệu & hiệu ứng</a></div><p class="small mute rkexp">${exp}</p>${ladder}
+    <div class="achhd"><h2 class="hubh">🏅 Thành tựu <span class="mute">${R.n}/${R.total}</span></h2><div class="achseg" role="group" aria-label="Xem thành tựu theo"><button type="button" data-achv="tier" class="${vw === 'tier' ? 'on' : ''}" aria-pressed="${vw === 'tier'}">Theo độ hiếm</button><button type="button" data-achv="cat" class="${vw === 'cat' ? 'on' : ''}" aria-pressed="${vw === 'cat'}">Theo nhóm</button></div></div>
+    ${sum}<div id="achList" class="achl-${vw}">${vw === 'tier' ? secT : secC}</div>`;
   b.addEventListener('click', e => {
     const v = e.target.closest('[data-achv]'), j = e.target.closest('[data-tj]');
     if (v && v.dataset.achv !== vw) { S.achv = v.dataset.achv; A.save(); A._noScroll = true; const y = scrollY; A.render().then(() => scrollTo(0, y)); }
@@ -642,6 +1089,10 @@ A.route('badges', async view => {
     }
   });
 });
+/* chuyển đổi thành tựu cũ cho mọi hồ sơ trên máy ngay lần vẽ đầu */
+let migDone = false;
+const oRender2 = A.render;
+A.render = async function () { if (!migDone) { migDone = true; migrateAll(); } return oRender2.apply(this, arguments); };
 setTimeout(applyBg, 0);
 if (A.channel) setTimeout(() => { try { if (A.seededFromMain && !localStorage.getItem('lingoengo.betaseen')) { localStorage.setItem('lingoengo.betaseen', '1'); A.toast('Bản BETA: đã chép tiến độ bản chính để thử. Bản chính không bị thay đổi.'); } } catch (e) { } }, 1800);
 })();

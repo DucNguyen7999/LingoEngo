@@ -176,11 +176,11 @@ const weekOf = P => {
 const tip = W => W.act >= 5 ? 'Bé học rất đều! Giữ nhịp 10–20 phút mỗi ngày và khen bé thật nhiều.' : W.act >= 3 ? 'Bé học khá đều. Thử đặt giờ học cố định (sau bữa tối) để đủ 5 ngày/tuần.' : W.act >= 1 ? 'Tuần này bé học ít. Cùng bé chơi Khu vui chơi hoặc cho thú cưng ăn để tạo hứng thú.' : 'Tuần này bé chưa học. Bắt đầu nhẹ nhàng với 5 phút Tập viết hoặc truyện tranh nhé.';
 A.route('kreport', async (view, args) => {
   const profs = kidProfiles(), b0 = A.page(view, { crumbs: [['home', 'Trang chủ'], ['parent', 'Phụ huynh']], title: '📊 Báo cáo tuần của bé', sub: '7 ngày gần nhất. Lưu thành ảnh để gửi cho gia đình hoặc thầy cô.' });
-  if (!profs.length) { b0.innerHTML = '<div class="empty">Chưa có hồ sơ trẻ em. Tạo hồ sơ cho bé trong <a href="#taikhoan">Tài khoản</a>.</div>'; return; }
+  if (!profs.length) { b0.innerHTML = '<div class="empty">Chưa có hồ sơ trẻ em. Tạo hồ sơ cho bé trong <a href="#taikhoan">Hồ sơ người học</a>.</div>'; return; }
   const pr = profs.find(p => p.id === args[0]) || profs.find(p => p.id === A.prof().id) || profs[0], P = A.store().p[pr.id], W = weekOf(P), mx = Math.max(10, ...W.mins), DN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   const R = A.rankOf ? A.rankOf(P) : { emo: '🌱', lv: 1, tier: '' };
   b0.innerHTML = `${profs.length > 1 ? `<nav class="zswitch">${profs.map(p => `<a href="#kreport-${p.id}"${p.id === pr.id ? ' aria-current="page"' : ''}>${esc(p.name)}</a>`).join('')}</nav>` : ''}
-    <div class="rpcard" id="rpCard"><div class="rphd">${A.avatar ? A.avatar(pr, 64) : ''}<div><h2>${esc(pr.name)}</h2><span class="mute">Tuần ${W.days[0].slice(8)}/${W.days[0].slice(5, 7)} – ${W.days[6].slice(8)}/${W.days[6].slice(5, 7)} · ${R.emo} Cấp ${R.lv} ${esc(R.tier || '')}</span></div>${A.petFace(P, 56)}</div>
+    <div class="rpcard" id="rpCard"><div class="rphd">${A.avatar ? A.avatar(pr, 64) : ''}<div><h2>${esc(pr.name)}</h2><span class="mute">Tuần ${W.days[0].slice(8)}/${W.days[0].slice(5, 7)} – ${W.days[6].slice(8)}/${W.days[6].slice(5, 7)} · ${R.emo} Hạng ${esc(R.tier || '')}</span></div>${A.petFace(P, 56)}</div>
       <div class="kpis"><div><b>${W.tMin}</b><span>phút học</span></div><div><b>${W.act}/7</b><span>ngày có học</span></div><div><b>${W.tXP}</b><span>XP</span></div><div><b>${W.known}</b><span>thẻ đã biết</span></div></div>
       <div class="mbars rpbars">${W.days.map((k, j) => `<div title="${k}: ${W.mins[j]} phút"><i style="height:${Math.round(100 * W.mins[j] / mx)}%"></i><small>${DN[new Date(k + 'T12:00').getDay()]}</small></div>`).join('')}</div>
       <ul class="kv"><li><span>✍️ Chữ đã tập viết</span><b>${W.trace}</b></li><li><span>🎙 Lượt nói theo</span><b>${W.rec}</b></li><li><span>🎪 Lượt chơi</span><b>${W.games}</b></li><li><span>🏅 Thành tựu</span><b>${W.badges}</b></li></ul>
@@ -198,7 +198,7 @@ async function saveReport(pr, P, W, R) {
   const hg = x.createLinearGradient(60, 60, 1020, 260); hg.addColorStop(0, '#06b6d4'); hg.addColorStop(.55, '#2563eb'); hg.addColorStop(1, '#4f46e5'); x.fillStyle = hg; box(60, 60, 960, 220, 40); x.fillRect(60, 200, 960, 80);
   x.fillStyle = '#fff'; x.font = F(800, 34); x.fillText('Lingo Engo · Báo cáo tuần', 110, 130);
   x.font = F(800, 64); x.fillText(pr.name.slice(0, 22), 110, 210);
-  x.font = F(500, 30); x.fillText(`${W.days[0].slice(8)}/${W.days[0].slice(5, 7)} – ${W.days[6].slice(8)}/${W.days[6].slice(5, 7)}/${W.days[6].slice(0, 4)} · ${R.emo} Cấp ${R.lv}`, 110, 258);
+  x.font = F(500, 30); x.fillText(`${W.days[0].slice(8)}/${W.days[0].slice(5, 7)} – ${W.days[6].slice(8)}/${W.days[6].slice(5, 7)}/${W.days[6].slice(0, 4)} · ${R.emo} Hạng ${R.tier}`, 110, 258);
   const pet = P.pet; if (pet) { x.font = F(400, 110); x.textAlign = 'right'; x.fillText(stageOf(pet.love || 0) ? (PETS.find(p => p[0] === pet.k) || PETS[0])[1] : '🥚', 980, 230); x.textAlign = 'left'; }
   const K = [[W.tMin, 'phút học'], [W.act + '/7', 'ngày có học'], [W.tXP, 'XP'], [W.known, 'thẻ đã biết']];
   K.forEach(([v, t], j) => { const X = 100 + j * 225; x.fillStyle = '#f1f5ff'; box(X, 320, 205, 150, 24); x.fillStyle = '#1d4ed8'; x.font = F(800, 54); x.fillText(String(v), X + 22, 400); x.fillStyle = '#5b6270'; x.font = F(500, 24); x.fillText(t, X + 22, 444); });

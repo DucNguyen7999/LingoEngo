@@ -25,11 +25,24 @@ A.levelWords = (l = A.myLevel()) => {
   const out = [];
   if (l && l.kid) return A.kidPool ? A.kidPool(l.idx) : out;
   if (!D.vocab) return out;
-  const idx = l ? l.idx : 1, lv = [VL()[Math.max(0, idx - 1)], VL()[idx]]; if (l && l.spec) lv.push(4);
+  const idx = l ? l.idx : 1;
+  /* 4.1.0: chọn từ theo cấp CEFR thật của từng từ (data/cefr.js), lấy ở mọi chủ đề: từ đúng cấp của bạn (cur) + từ cấp ngay dưới để ôn.
+     C2 tính như C1. Từ chuyên ngành chỉ khi bật "từ chuyên ngành". Chưa tải được cấp CEFR thì dùng cách cũ (theo cấp của kho từ). */
+  if (D.cefr && A.cefrOf) {
+    const want = idx + 1;
+    D.vocab.levels.forEach((L, li) => { if (li === 4 && !(l && l.spec)) return; L.t.forEach((t, ti) => t.w.forEach((w, wi) => {
+      if (!w[0] || !w[3]) return;
+      let cur = li === 4;
+      if (li !== 4) { const c = A.cefrOf(li, ti, wi), x = c ? Math.min(5, c.lv) : [1, 2, 3, 4, 4, 5][li]; if (x !== want && x !== want - 1) return; cur = x === want; }
+      out.push({ id: `v:${li}.${ti}.${wi}`, w: w[0], ipa: w[1], pos: w[2], vn: w[3], ex: w[6], exvn: w[7], cur });
+    })); });
+    return out;
+  }
+  const lv = [VL()[Math.max(0, idx - 1)], VL()[idx]]; if (l && l.spec) lv.push(4);
   [...new Set(lv)].forEach(li => D.vocab.levels[li].t.forEach((t, ti) => t.w.forEach((w, wi) => { if (w[0] && w[3]) out.push({ id: `v:${li}.${ti}.${wi}`, w: w[0], ipa: w[1], pos: w[2], vn: w[3], ex: w[6], exvn: w[7], cur: li === VL()[idx] || li === 4 }); })));
   return out;
 };
-A.levelNeed = async () => { const l = A.myLevel(); if (l && l.kid) await A.needKids(); else await A.need('vocab'); return l; };
+A.levelNeed = async () => { const l = A.myLevel(); if (l && l.kid) await A.needKids(); else await A.need('vocab', 'cefr'); return l; };
 
 /* từ của ngày theo trình độ */
 A.wordOfDay = async () => { const l = await A.levelNeed(), pool = A.levelWords(l).filter(x => x.cur && x.ex); if (!pool.length) return null; return pool[(A.dayNum() * 7919 + hash(A.prof().id)) % pool.length]; };
@@ -60,7 +73,7 @@ A.route('newwords', async view => {
 /* ---------- hồ sơ người học ---------- */
 A.route('hoso', async view => {
   const P = A.P(), pr = A.prof(), l = A.myLevel(), S = A.S();
-  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '👤 Hồ sơ & trình độ', sub: 'Mỗi người học có trình độ riêng. App dựa vào đây để chọn từ mới mỗi ngày, thử thách, trò chơi, bài luyện nói và lộ trình gợi ý.' });
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🎚 Trình độ & lộ trình', sub: 'Mỗi người học có trình độ riêng. App dựa vào đây để chọn từ mới mỗi ngày, thử thách, trò chơi, bài luyện nói và lộ trình gợi ý.' });
   const opt = L => `<button class="lvopt${l && l.kid === L.kid && l.idx === L.idx ? ' on' : ''}" data-k="${L.kid ? 1 : 0}" data-i="${L.idx}"><span>${L.emo}</span><b>${esc(L.label)}</b><small>${esc(L.sub)}</small></button>`;
   /* 4.0.0-beta.15: thẻ hồ sơ gọn trên điện thoại (ô tên không còn nằm dưới nút), ô tick cùng hàng với chữ, chọn trình độ / tick không nhảy lên đầu trang */
   const nP = A.profiles ? A.profiles().length : 1;
@@ -91,7 +104,7 @@ A.profileBox = function () {
   const box = $('#modal .box'); if (!box) return;
   const st = A.store();
   $$('[data-pid]', box).forEach(btn => { const l = A.myLevel(st.p[btn.dataset.pid] || {}); btn.insertAdjacentHTML('beforeend', `<span class="chip gray" style="margin-left:auto">${l ? esc(l.label) : 'chưa đặt trình độ'}</span>`); });
-  box.insertAdjacentHTML('beforeend', '<p style="margin-top:10px"><a href="#hoso" data-close>👤 Hồ sơ & trình độ của người đang học</a></p>');
+  box.insertAdjacentHTML('beforeend', '<p style="margin-top:10px"><a href="#hoso" data-close>🎚 Trình độ & lộ trình của người đang học</a></p>');
 };
 
 /* ---------- vòng quay & nhiệm vụ theo trình độ ---------- */
@@ -113,7 +126,7 @@ async function homeLevel() {
   if (!l) { anchor.insertAdjacentHTML('afterend', `<div class="lvbar none"><span class="pe">🎚</span><div><b>${esc(A.prof().name)} chưa có trình độ</b><small>Đặt trình độ để app chọn từ mới, thử thách và bài luyện phù hợp.</small></div><div class="row"><a class="btn" href="#placement-new">🧭 Kiểm tra 10 phút</a><a class="btn ghost" href="#hoso">Tự chọn</a></div></div>`); return; }
   const ids = await A.todayNew(), done = ids.filter(id => P.srs[id]).length, plan = (A.planFor(l) || []).slice(0, 4);
   if ($('.lvbar', v)) return;
-  anchor.insertAdjacentHTML('afterend', `<div class="lvbar"><a class="pe" href="#hoso" title="Đổi trình độ">${l.emo}</a><div style="min-width:0"><b>Trình độ: ${esc(l.label)}</b><small>Từ mới, thử thách và gợi ý đang theo trình độ này · <a href="#hoso">đổi</a></small><div class="lvsteps">${plan.map(([h, t]) => `<a href="#${h}">${esc(t)}</a>`).join('')}</div></div><a class="btn" href="#newwords">📘 Từ mới hôm nay ${done}/${ids.length}</a></div>`);
+  anchor.insertAdjacentHTML('afterend', `<div class="lvbar"><a class="pe" href="#hoso" title="Đổi trình độ">${l.emo}</a><div style="min-width:0"><b>Trình độ: ${esc(l.label)}</b><small>Từ mới, thử thách và gợi ý đang theo trình độ này · <a href="#hoso">đổi</a>${P.place && !P.place.kid && !P.place.v && !l.kid ? ' · <a href="#placement-new">🧭 làm lại bài kiểm tra mới (chính xác hơn)</a>' : ''}</small><div class="lvsteps">${plan.map(([h, t]) => `<a href="#${h}">${esc(t)}</a>`).join('')}</div></div><a class="btn" href="#newwords">📘 Từ mới hôm nay ${done}/${ids.length}</a></div>`);
 }
 /* góc phụ huynh chỉ hiện khi có hồ sơ trẻ em */
 function kidFlag() { const st = A.store(), has = A.profiles().some(p => { const l = A.myLevel(st.p[p.id]); return l && l.kid; }); document.documentElement.classList.toggle('nokid', !has); }

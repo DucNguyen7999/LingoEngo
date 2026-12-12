@@ -158,7 +158,7 @@ function apply() {
   const h = document.documentElement, o = preview || A.festNow();
   FESTS.forEach(f => h.classList.remove('fest-' + f[0])); h.classList.toggle('fest', !!o);
   const br = $('.brand'); let bd = br && $('.festbadge', br);
-  const VARS = ['--fa', '--fb', '--ta', '--tb', '--g1', '--g2', '--g3', '--fbtn'];
+  const VARS = ['--fa', '--fb', '--ta', '--tb', '--g1', '--g2', '--g3', '--fbtn', '--fz', '--fzi'];
   if (!o) { VARS.forEach(x => h.style.removeProperty(x)); delete h.dataset.ft; delete h.dataset.ffx; if (bd) bd.remove(); fx.stop(); return; }
   h.classList.add('fest-' + o.f[0]); h.style.setProperty('--fa', o.f[5]); h.style.setProperty('--fb', o.f[6]);
   /* 4.0.0-beta.10: font + hiệu ứng chữ + màu chữ an toàn cho tiêu đề (sáng: trên nền trắng; tối: trên thẻ tối) + băng chào đậm cho chữ trắng */
@@ -167,13 +167,15 @@ function apply() {
   h.style.setProperty('--tb', `light-dark(${inkOn(o.f[6], '#ffffff', '#000000')},${inkOn(o.f[6], '#171a21', '#ffffff')})`);
   const g = st[2].map(c => inkOn(c, '#ffffff', '#000000', 4.6));
   h.style.setProperty('--g1', g[0]); h.style.setProperty('--g2', g[1]); h.style.setProperty('--g3', g[2]); h.style.setProperty('--fbtn', g[1]);
+  /* 4.1.0-beta.6: màu chính của cả app (nút, tab đang chọn, liên kết) theo dịp: --fz đủ tương phản với chữ trắng, --fzi là màu chữ nhấn sáng/tối */
+  h.style.setProperty('--fz', g[1]); h.style.setProperty('--fzi', `light-dark(${inkOn(st[2][1], '#ffffff', '#000000')},${inkOn(o.f[5], '#171a21', '#ffffff')})`);
   if (br) { if (!bd) { br.insertAdjacentHTML('beforeend', '<span class="festbadge" aria-hidden="true"></span>'); bd = $('.festbadge', br); } bd.textContent = o.f[1]; }
   fxFor((A.current || {}).name);
 }
 function fxFor(name) {
   const o = preview || A.festNow(); if (!o) { fx.stop(); return; }
   const c = fcfg(o.f[0]), scope = cfg.scope || 'home';
-  if (cfg.level === 'none' && !preview) fx.stop(); else if (preview || scope === 'all' || name === 'home' || name === 'kids' || name === 'quantri') fx.start(c.fx || o.f[4], cfg.level === 'none' ? 'normal' : (cfg.level || 'normal')); else fx.stop();
+  if (cfg.level === 'none' && !preview) fx.stop(); else if (preview || scope === 'all' || name === 'home' || name === 'kids' || name === 'sukien' || name === 'quantri') fx.start(c.fx || o.f[4], cfg.level === 'none' ? 'normal' : (cfg.level || 'normal')); else fx.stop();
 }
 
 /* ---------- hiệu ứng (canvas, nhẹ, tự dừng khi ẩn tab hoặc máy bật giảm chuyển động) ---------- */
@@ -219,34 +221,34 @@ A.festFx = fx;
 /* 4.0.0-beta.10: xem thử một theme (kiểm thử, quản trị): A.festPreview('xmas'); A.festPreview(null) để thôi */
 A.festPreview = k => { const f = FESTS.find(x => x[0] === k); const t = A.dayKey(); preview = f ? { f, start: t, end: t, day: t, y: +t.slice(0, 4) } : null; apply(); if ((A.current || {}).name === 'home') A.render(); };
 
-/* ---------- trang chủ: lời chúc + nhắc admin ---------- */
-const FBX = 'lingoengo.fbx';
-function festBanner(o) {
-  const k = o.f[0], c = fcfg(k), st = styOf(k), ev = o.f[8] || '';
-  let ws = A.festWordsToday ? A.festWordsToday(k, 6) : [];
-  if (!ws.length) ws = (FW[k] ? FW[k].split(';').map(x => x.split('|')) : (ev && A.eventWords ? A.eventWords(ev) : [])).slice(0, 5);
-  const hi = st[3], fxk = st[1], deco = st[4] || '';
-  let li = 0; const letters = fxk === 'wave' ? hi.split(' ').map(w => `<span class="fwrd">${[...w].map(ch => `<span style="--i:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ') : esc(hi);
-  const tw = Array.from({ length: 12 }, (_, i) => `<i class="tk" style="left:${(i * 37 + 5) % 96}%;top:${(i * 53 + 7) % 88}%;animation-delay:${((i * 0.43) % 3).toFixed(2)}s"></i>`).join('');
-  const fw = deco.includes('fireworks') ? [[16, 24, '#ffd43b', 0], [70, 18, '#ff8787', 1.1], [44, 12, '#74c0fc', 2.2], [86, 52, '#ffd43b', 3], [28, 60, '#ffa8a8', 1.7]].map(([x, y, col, d]) => `<i class="fw" style="left:${x}%;top:${y}%;--c:${col};animation-delay:${d}s"></i>`).join('') : '';
-  const gar = deco.includes('garland') ? `<div class="garl" aria-hidden="true">${Array.from({ length: 30 }, (_, i) => `<i style="--c:${['#ff6b6b', '#ffd43b', '#69db7c', '#74c0fc', '#f783ac'][i % 5]};animation-delay:${((i % 4) * 0.35).toFixed(2)}s"></i>`).join('')}</div>` : '';
-  const art = deco.includes('moon') ? `<span class="fmoon"></span><span class="fbig">${o.f[1]}</span>` : `<span class="fbig${fxk === 'beat' ? ' beat' : ''}">${o.f[1]}</span>`;
-  return `<section class="fban fb-${esc(k)}" data-k="${esc(k)}" aria-label="${esc(o.f[2])}">${gar}<div class="ffx" aria-hidden="true">${tw}${fw}</div>
-    <div class="ftx"><small class="flab">${o.f[1]} ${esc(o.f[2])}</small><b class="fhi" lang="en">${letters}</b><p>${esc(c.msg || o.f[7])}</p>
-    ${ws.length ? `<div class="fws">${ws.map(w => `<button class="fwd" data-say="${esc(w[0])}" title="Bấm để nghe"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join('')}</div>` : ''}
-    <a class="btn fgo" href="#lehoi-${esc(k)}">Học 24 từ vựng dịp này →</a></div>
-    <div class="fart" aria-hidden="true">${art}</div><button class="fsx" type="button" aria-label="Ẩn lời chào dịp này">✕</button></section>`;
+/* ---------- trang chủ: thẻ sự kiện + nhắc admin ----------
+   4.1.0-beta.4: người dùng yêu cầu sự kiện KHÔNG tắt được, chỉ thu gọn: bỏ nút ✕, thay bằng nút thu gọn / mở (nhớ theo từng dịp trên máy).
+   Thẻ có đếm ngược, hàng hoạt động (quà hôm nay, trang trí, lật thẻ, xếp chữ, thiệp) và tiến độ nhiệm vụ sự kiện (v-event.js).
+   Khi không có dịp lễ nào đang hiện mà có sự kiện theo mùa (v-quest.js) đang diễn ra, thẻ dùng màu của dịp đó. */
+/* 4.1.0-beta.6: bỏ trạng thái thu gọn cũ (lingoengo.fbc / .fbx) vì thanh sự kiện giờ luôn gọn */
+try { localStorage.removeItem('lingoengo.fbc'); localStorage.removeItem('lingoengo.fbx'); } catch (e) { }
+const CHEV = d => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d === 2 ? 'M9 6l6 6-6 6' : d ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function festBanner(o, c, themed) {
+  /* 4.1.0-beta.6: người dùng muốn sự kiện gọn lại: trang chủ chỉ còn MỘT thanh nhỏ, bấm vào là tới trang sự kiện (nhiệm vụ, trò chơi).
+     Không có nút tắt hay thu gọn nữa (thanh đã gọn sẵn); giao diện cả app đổi theo dịp đang diễn ra (apply() bên trên). */
+  const k = o.f[0], L = A.evLook ? A.evLook(k) : null, st = styOf(k), nm = o.f[2];
+  const hi = L ? L.hi : st[3], id = c ? c.id : k, bits = c && A.evCardBits ? A.evCardBits(c) : { pill: '', short: '' };
+  const inl = !themed && L ? ` style="${L.vars}"` : '';
+  const lab = `${esc(nm)}${bits.short ? ` · <span class="fcdt">${esc(bits.short)}</span>` : ''}`;
+  return `<section class="fban fmini fbar1 fb-${esc(k)}" data-k="${esc(k)}" data-id="${esc(id)}"${inl} aria-label="${esc(nm)}">
+    <a class="fminib" href="#sukien-${esc(k)}" aria-label="Vào sự kiện ${esc(nm)}: nhiệm vụ và trò chơi"><span class="fme" aria-hidden="true">${o.f[1]}</span><span class="fmt"><small>${lab}</small><b class="fhi" lang="en">${esc(hi)}</b></span>${bits.pill}<span class="fcoli" aria-hidden="true">${CHEV(2)}</span></a></section>`;
 }
+/* lời nhắn của dịp (quản trị viên sửa được) — trang sự kiện hiện lời nhắn này */
+A.festMsg = k => { const f = FESTS.find(x => x[0] === k); return f ? (fcfg(k).msg || f[7]) : ''; };
+/* gắn nút: thu gọn / mở (chỉ đổi thẻ, không vẽ lại cả trang), quà hôm nay, nạp 6 từ của ngày */
+function bindBanner(v, o, c, themed) { /* thanh sự kiện chỉ là một đường dẫn, không cần gắn nút */ }
 function homeFest(v) {
-  const o = preview || A.festNow(), hero = $('.hero', v);
-  let hid = ''; try { hid = localStorage.getItem(FBX) || ''; } catch (e) { }
-  const id = o ? o.f[0] + '-' + (o.y || o.day.slice(0, 4)) : '';
-  if (o && hero && !$('.fban', v) && (preview || (hid !== id && cfg.banner !== false))) {
-    hero.insertAdjacentHTML('beforebegin', festBanner(o));
-    const b = $('.fban', v), x = b && $('.fsx', b);
-    if (b && !(window.D && D.festw) && A.need) A.need('festw').then(() => { const ws = A.festWordsToday(o.f[0], 6); let box = $('.fws', b); if (!box && ws.length) { $('.ftx > p', b).insertAdjacentHTML('afterend', '<div class="fws"></div>'); box = $('.fws', b); } if (box && ws.length) box.innerHTML = ws.map(w => `<button class="fwd" data-say="${esc(w[0])}" title="Bấm để nghe"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join(''); }).catch(() => { });
-    if (x) x.onclick = () => { try { localStorage.setItem(FBX, id); } catch (e) { } b.remove(); A.toast('Đã ẩn lời chào dịp này. Giao diện lễ vẫn giữ.'); };
-  }
+  const op = preview || A.festNow(), hero = $('.hero', v);
+  let c = null, o = op;
+  const themed = !!op;
+  try { c = op ? (A.evCtx ? A.evCtx(op.f[0]) : null) : (A.evHome ? A.evHome() : null); } catch (e) { c = null; }
+  if (!o && c) o = { f: c.f, y: c.y, day: c.day || A.dayKey() };
+  if (o && hero && !$('.fban', v)) { hero.insertAdjacentHTML('beforebegin', festBanner(o, c, themed)); bindBanner(v, o, c, themed); }
   if (A.isAdmin && !$('.festremind', v)) {
     const today = A.dayKey(), lead = +cfg.lead || 14;
     const up = A.festUpcoming(today, lead).filter(x => x.start > today && !(cfg.ack || {})[x.f[0] + '-' + x.y]);
@@ -262,7 +264,7 @@ function homeFest(v) {
 /* ---------- trang quản trị ---------- */
 A.route('quantri', async view => {
   const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🛠 Quản trị viên', sub: webAdm ? 'Chỉ quản trị viên nhìn thấy trang này. Bấm Lưu để áp dụng cho mọi người dùng website (bản chính và beta).' : 'Chỉ chủ app nhìn thấy trang này. Bấm Lưu để áp dụng cho mọi người dùng đang đăng nhập Claude.' });
-  if (!A.isAdmin) { b.innerHTML = `<div class="empty"><h2>🔒 Chỉ dành cho admin</h2><p>Trang này chỉ mở được khi bạn là chủ app trên Claude, hoặc đăng nhập website bằng Gmail quản trị (vào Tài khoản › Đăng nhập). Người học khác vẫn thấy giao diện lễ theo lịch do admin đặt.</p><a class="btn" href="#home">Về trang chủ</a></div>`; return; }
+  if (!A.isAdmin) { b.innerHTML = `<div class="empty"><h2>🔒 Chỉ dành cho admin</h2><p>Trang này chỉ mở được khi bạn là chủ app trên Claude, hoặc đăng nhập website bằng Gmail quản trị (vào Hồ sơ người học › Đăng nhập). Người học khác vẫn thấy giao diện lễ theo lịch do admin đặt.</p><a class="btn" href="#home">Về trang chủ</a></div>`; return; }
   /* 4.0.0-beta.10: sửa trên bản nháp, có thanh Lưu / Huỷ; 3 chế độ Tự động · Thủ công · Tắt luôn chuyển qua lại được */
   const dr = A._qDraft || (A._qDraft = JSON.parse(JSON.stringify(cfg)));
   dr.f = dr.f || {};
@@ -285,7 +287,7 @@ A.route('quantri', async view => {
       <p class="mute small" style="margin:10px 0 0">Sau khi lưu sẽ hiện: <b>${willF ? esc(willF[1] + ' ' + willF[2]) : mode === 'manual' ? 'chưa chọn dịp' : 'không có giao diện lễ'}</b>${mode === 'auto' && !autoNow ? ' (hôm nay không có dịp nào đang bật trong lịch)' : ''}.</p></div>
     <h2 class="hubh">⚙️ Cài đặt hiển thị</h2>
     <div class="panel qsets">
-      ${tog('qBanner', dr.banner !== false, 'Băng chào trên trang chủ', 'Lời chào lớn, từ vựng của dịp, nút học')}
+      <p class="mute small" style="margin:0 0 6px">Thẻ sự kiện trên trang chủ luôn hiện khi có dịp lễ hoặc sự kiện theo mùa; người học chỉ thu gọn được, không tắt được.</p>
       ${tog('qFont', dr.font !== false, 'Font chữ theo dịp', 'Tiêu đề trang và lời chào dùng font riêng của dịp')}
       ${tog('qTfx', dr.tfx !== false, 'Hiệu ứng chữ', 'Chữ nhũ vàng, vệt sáng, toả sáng, chữ nhảy…')}
       ${tog('qLfr', dr.lframes !== false, 'Khung ảnh đại diện bản giới hạn', 'Người học nhận khung của dịp khi học trong dịp lễ')}
@@ -306,7 +308,6 @@ A.route('quantri', async view => {
   const setF = (k, p, redraw) => { dr.f = Object.assign({}, dr.f, { [k]: Object.assign({}, dr.f[k], p) }); upd({}, redraw); };
   $$('[data-mode]', b).forEach(x => x.onclick = () => upd({ mode: x.dataset.mode }, true));
   const fsel = $('#qForce', b); if (fsel) fsel.onchange = e => upd({ force: e.target.value }, true);
-  $('#qBanner', b).onchange = e => upd({ banner: e.target.checked });
   $('#qFont', b).onchange = e => upd({ font: e.target.checked });
   $('#qTfx', b).onchange = e => upd({ tfx: e.target.checked });
   $('#qLfr', b).onchange = e => upd({ lframes: e.target.checked });
