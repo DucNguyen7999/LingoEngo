@@ -271,7 +271,8 @@ function dlgPlay(view, li, di) {
       out.innerHTML = `<p>🎙 Lượt bạn: <b>${esc(x.text)}</b></p><div class="row"><button class="mic" id="rm" aria-label="Bấm và nói">${A.ic('mic')}</button><button class="btn ghost" id="rn">Tôi đã đọc to, tiếp</button></div><div id="rs"></div>`;
       await new Promise(res => {
         $('#rn', out).onclick = res;
-        $('#rm', out).onclick = async () => { $('#rm', out).classList.add('on'); await A.sayCheck($('#rs', out), x.text, pct => { sum += pct; cnt++; }); $('#rm', out).classList.remove('on'); setTimeout(res, 1400); };
+        /* 4.1.1: chấm xong mới sang câu kế (kể cả khi chấm bằng nút Thử lại / micro bàn phím); chưa nghe được thì ở lại câu này */
+        $('#rm', out).onclick = async () => { $('#rm', out).classList.add('on'); await A.sayCheck($('#rs', out), x.text, pct => { sum += pct; cnt++; setTimeout(res, 1400); }); const m = $('#rm', out); m && m.classList.remove('on'); };
       });
     }
     out.innerHTML = `<p><b>Hoàn thành đóng vai!</b>${cnt ? ` Điểm phát âm trung bình: ${Math.round(sum / cnt)}%` : ''}</p>`; markDone(); A.count('roleplay');

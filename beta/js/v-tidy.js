@@ -54,6 +54,18 @@ A.paintNav = function (name) {
   const w = $('#who'); if (w) w.classList.toggle('cur', ACCT.includes(g));
 };
 
+/* 4.1.1: chừa đúng chỗ dưới cùng trang cho thanh tab nổi trên điện thoại (thanh cao hơn khi máy có thanh điều hướng hay chữ hệ thống lớn),
+   để dòng bản quyền và nút cuối trang không bị che: --tabc = khoảng thanh tab chiếm từ mép dưới màn hình */
+const tabsCover = () => {
+  const t = document.getElementById('tabs'); if (!t) return;
+  const r = t.getBoundingClientRect(), on = r.height > 0 && getComputedStyle(t).display !== 'none';
+  const c = on ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0;
+  if (c !== tabsCover.c) { tabsCover.c = c; document.documentElement.style.setProperty('--tabc', c + 'px'); }
+};
+window.addEventListener('resize', tabsCover); window.addEventListener('orientationchange', () => setTimeout(tabsCover, 300));
+if (window.ResizeObserver) { const t = document.getElementById('tabs'); if (t) new ResizeObserver(tabsCover).observe(t); }
+setTimeout(tabsCover, 0);
+
 const tile = (h, e, t, en, extra = '') => `<a class="card hcard" href="#${h}"><span class="tab"></span><div class="hrow"><span class="hic">${e}</span><div><h3>${esc(t)}</h3><span class="en">${esc(en)}</span></div></div>${extra}</a>`;
 
 /* ---------- Học: mọi khu + công cụ ---------- */

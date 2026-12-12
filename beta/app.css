@@ -1862,3 +1862,11 @@ html.fest .hd h2,html.fest .hubh{color:var(--zi)}
 .days.dnone{height:84px}
 .dempty{position:absolute;left:8px;right:8px;top:50%;transform:translateY(-60%);margin:0;text-align:center;font-size:13.5px;line-height:1.4;color:var(--mute)}
 .dlab span{white-space:nowrap}
+
+/* 4.1.1: "Nói thử" ghi rõ khi tính đúng nhờ từ đồng âm; điện thoại / máy cảm ứng: ẩn dòng phím tắt (chỉ dùng được với bàn phím), chừa đủ chỗ dưới cùng cho thanh tab nổi (dòng bản quyền không bị che) */
+.said .shomo{margin-top:6px;font-size:13px;line-height:1.45;font-weight:600;color:light-dark(#047857,#6ee7b7)}
+@media (hover:none) and (pointer:coarse){.kbd{display:none}}
+@media (max-width:979px){main{padding-bottom:calc(var(--tabc,78px) + 32px)}}
+/* 4.1.1: chưa nghe được: nút Thử lại / micro bàn phím */
+.srx .row{margin-top:6px;gap:8px}
+[data-said] .srx .row{justify-content:center}

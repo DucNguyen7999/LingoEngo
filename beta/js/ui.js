@@ -59,7 +59,7 @@ A.page = function (view, o) {
 };
 A.bar = (n, t) => `<div class="bar" role="progressbar" aria-valuenow="${Math.round(100 * n / (t || 1))}" aria-valuemin="0" aria-valuemax="100"><i style="width:${t ? Math.min(100, 100 * n / t) : 0}%"></i></div>`;
 A.spk = (text, g, label) => `<button class="spk" data-say="${esc(text)}"${g ? ` data-g="${g}"` : ''} aria-label="${esc(label || 'Nghe: ' + text)}">${A.ic('speaker')}</button>`;
-A.toast = function (msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(A._tt); A._tt = setTimeout(() => t.classList.remove('on'), 2600); };
+A.toast = function (msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(A._tt); A._tt = setTimeout(() => t.classList.remove('on'), ms || 2600); };
 A.modal = function (html, onOpen) {
   const m = $('#modal'); m.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false;
   const close = () => { m.hidden = true; m.innerHTML = ''; };
@@ -197,22 +197,34 @@ A.cards = function (el, cards, o = {}) {
   draw();
 };
 
-/* ---------- nói thử & chấm ---------- */
-A.sayCheck = async function (out, target, onScore) {
+/* ---------- nói thử & chấm ----------
+   4.1.1: trả về % (hoặc null khi chưa nghe được gì). Không nghe được thì có nút 🎙 Thử lại và ⌨️ micro bàn phím (how = 'kb') */
+A.sayCheck = async function (out, target, onScore, how) {
   if (!A.micKind()) {
-    out.innerHTML = `<p class="mute">Trình duyệt này chưa cho dùng micro để nhận giọng. Hãy mở web app bằng Chrome / Edge / Safari (đã cài lên hosting) và cho phép micro.</p>`; return;
+    out.innerHTML = `<p class="mute">Trình duyệt này chưa cho dùng micro để nhận giọng. Hãy mở web app bằng Chrome / Edge / Safari (đã cài lên hosting) và cho phép micro.</p>`; return null;
   }
-  out.innerHTML = `<p class="mute">🎙 Đang nghe… hãy đọc to: <b>${esc(target)}</b></p>`;
+  const hp = A.need('homo').catch(() => null); /* 4.1.1: nhóm từ đồng âm để chấm công bằng (weight = wait…) */
+  const kb = how === 'kb', live = t => { out.innerHTML = `<p class="mute">🎙 ${esc(t)}</p>`; };
+  out.innerHTML = kb ? `<p class="mute">⌨️ Dùng micro trên bàn phím và đọc: <b>${esc(target)}</b></p>` : `<p class="mute">🎙 Đang nghe… hãy đọc to: <b>${esc(target)}</b></p>`;
   try {
-    const said = await A.listen(t => { out.innerHTML = `<p class="mute">🎙 ${esc(t)}</p>`; }, Math.min(20000, 4000 + target.length * 120));
-    if (!said) { out.innerHTML = '<p class="mute">Chưa nghe thấy gì — bấm lại và nói to, rõ hơn.</p>'; return; }
-    const { pct, marks } = A.sayScore(said, target);
+    let said;
+    if (kb) { A.lastAlts = null; said = await A.kbListen(live, ''); } else said = await A.listen(live, Math.min(20000, 4000 + target.length * 120));
+    if (!said) {
+      out.innerHTML = `<div class="srx"><p class="mute">${kb ? 'Chưa có câu nào.' : 'Chưa nghe thấy gì.'} Bấm <b>🎙 Thử lại</b> và đọc to, rõ, gần micro hơn, hoặc dùng <b>micro trên bàn phím</b>${A.isIOS ? ' iPhone' : ''}.</p><div class="row"><button type="button" class="btn soft sm" data-srx="mic">🎙 Thử lại</button><button type="button" class="btn ghost sm" data-srx="kb">⌨️ Micro bàn phím</button></div></div>`;
+      $('[data-srx="mic"]', out).onclick = () => A.sayCheck(out, target, onScore);
+      $('[data-srx="kb"]', out).onclick = () => A.sayCheck(out, target, onScore, 'kb');
+      return null;
+    }
+    await hp;
+    const R = A.sayBest(A.lastAlts && A.lastAlts.said === said ? A.lastAlts.alts : [said], target), { pct, marks } = R;
+    const hn = R.homo.length ? `<div class="shomo">✓ ${R.homo.map(([t, h]) => `“${esc(h)}” đọc giống hệt “${esc(t)}”`).join(' · ')}: từ đồng âm, máy nghe không phân biệt được nên vẫn tính đúng.</div>` : '';
     const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 45 ? 1 : 0;
-    out.innerHTML = `<div class="said"><span class="stars" style="font-size:24px">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span> <b>${pct}%</b><div>${marks.map(([w, ok]) => `<span class="${ok ? 'h' : 'm'}">${esc(w)}</span>`).join(' ')}</div><div class="mute">Máy nghe được: “${esc(said)}”</div></div>`;
+    out.innerHTML = `<div class="said"><span class="stars" style="font-size:24px">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span> <b>${pct}%</b><div>${marks.map(([w, ok]) => `<span class="${ok ? 'h' : 'm'}">${esc(w)}</span>`).join(' ')}</div><div class="mute">Máy nghe được: “${esc(R.said)}”</div>${hn}</div>`;
     A.count('speak'); if (pct >= 70) A.addXP(5);
-    onScore && onScore(pct, said);
+    onScore && onScore(pct, R.said);
+    return pct;
   } catch (e) {
-    out.innerHTML = `<p class="mute">Không dùng được micro (${esc(e.message || e)}). Kiểm tra quyền micro của trình duyệt.</p>`;
+    out.innerHTML = `<p class="mute">Không dùng được micro (${esc(e.message || e)}). Kiểm tra quyền micro của trình duyệt.</p>`; return null;
   }
 };
 
