@@ -24,7 +24,7 @@ A.route('dangky', async view => {
   const P = A.P(), pr = A.prof(), first = !P.reg, l0 = P.lvl || (P.place ? { kid: P.place.kid, idx: Math.max(0, P.place.idx) } : null);
   let who = l0 ? (l0.kid ? 'kid' : (P.zones || []).includes('ielts') ? 'ielts' : 'adult') : '', lvl = l0 ? { kid: !!l0.kid, idx: l0.idx } : null, test = false;
   let zones = P.zones && P.zones.length ? [...P.zones] : null, nameDraft = pr.name, band = P.band || (who === 'ielts' ? '6.5' : '');
-  const b = A.page(view, { crumbs: first ? [] : [['home', 'Trang chủ'], ['hoso', 'Hồ sơ']], title: first ? '👋 Chào mừng đến Lingo Engo' : '👤 Cập nhật hồ sơ học', sub: first ? 'Tạo hồ sơ học của bạn trong 1 phút. App sẽ chỉ hiện các khu học, từ vựng và thử thách hợp với bạn. Có thể đổi lại bất cứ lúc nào trong Hồ sơ.' : 'Đổi tên, đối tượng, trình độ và các khu học hiện trên app.' });
+  const b = A.page(view, { crumbs: first ? [] : [['home', 'Trang chủ'], ['hoso', 'Trình độ']], title: first ? '👋 Chào mừng đến Lingo Engo' : '👤 Cập nhật hồ sơ học', sub: first ? 'Tạo hồ sơ học của bạn trong 1 phút. App sẽ chỉ hiện các khu học, từ vựng và thử thách hợp với bạn. Có thể đổi lại bất cứ lúc nào trong Hồ sơ.' : 'Đổi tên, đối tượng, trình độ và các khu học hiện trên app.' });
   const draw = () => {
     const zs = zones || suggest(who, lvl), lv = A.LEVELS.filter(x => who ? x.kid === (who === 'kid') : true);
     b.innerHTML = `<form id="rg" class="reg">

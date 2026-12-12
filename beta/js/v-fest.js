@@ -264,7 +264,7 @@ function homeFest(v) {
 /* ---------- trang quản trị ---------- */
 A.route('quantri', async view => {
   const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🛠 Quản trị viên', sub: webAdm ? 'Chỉ quản trị viên nhìn thấy trang này. Bấm Lưu để áp dụng cho mọi người dùng website (bản chính và beta).' : 'Chỉ chủ app nhìn thấy trang này. Bấm Lưu để áp dụng cho mọi người dùng đang đăng nhập Claude.' });
-  if (!A.isAdmin) { b.innerHTML = `<div class="empty"><h2>🔒 Chỉ dành cho admin</h2><p>Trang này chỉ mở được khi bạn là chủ app trên Claude, hoặc đăng nhập website bằng Gmail quản trị (vào Tài khoản › Đăng nhập). Người học khác vẫn thấy giao diện lễ theo lịch do admin đặt.</p><a class="btn" href="#home">Về trang chủ</a></div>`; return; }
+  if (!A.isAdmin) { b.innerHTML = `<div class="empty"><h2>🔒 Chỉ dành cho admin</h2><p>Trang này chỉ mở được khi bạn là chủ app trên Claude, hoặc đăng nhập website bằng Gmail quản trị (vào Hồ sơ người học › Đăng nhập). Người học khác vẫn thấy giao diện lễ theo lịch do admin đặt.</p><a class="btn" href="#home">Về trang chủ</a></div>`; return; }
   /* 4.0.0-beta.10: sửa trên bản nháp, có thanh Lưu / Huỷ; 3 chế độ Tự động · Thủ công · Tắt luôn chuyển qua lại được */
   const dr = A._qDraft || (A._qDraft = JSON.parse(JSON.stringify(cfg)));
   dr.f = dr.f || {};

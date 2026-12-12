@@ -73,7 +73,7 @@ A.route('newwords', async view => {
 /* ---------- hồ sơ người học ---------- */
 A.route('hoso', async view => {
   const P = A.P(), pr = A.prof(), l = A.myLevel(), S = A.S();
-  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '👤 Hồ sơ & trình độ', sub: 'Mỗi người học có trình độ riêng. App dựa vào đây để chọn từ mới mỗi ngày, thử thách, trò chơi, bài luyện nói và lộ trình gợi ý.' });
+  const b = A.page(view, { crumbs: [['home', 'Trang chủ']], title: '🎚 Trình độ & lộ trình', sub: 'Mỗi người học có trình độ riêng. App dựa vào đây để chọn từ mới mỗi ngày, thử thách, trò chơi, bài luyện nói và lộ trình gợi ý.' });
   const opt = L => `<button class="lvopt${l && l.kid === L.kid && l.idx === L.idx ? ' on' : ''}" data-k="${L.kid ? 1 : 0}" data-i="${L.idx}"><span>${L.emo}</span><b>${esc(L.label)}</b><small>${esc(L.sub)}</small></button>`;
   /* 4.0.0-beta.15: thẻ hồ sơ gọn trên điện thoại (ô tên không còn nằm dưới nút), ô tick cùng hàng với chữ, chọn trình độ / tick không nhảy lên đầu trang */
   const nP = A.profiles ? A.profiles().length : 1;
@@ -104,7 +104,7 @@ A.profileBox = function () {
   const box = $('#modal .box'); if (!box) return;
   const st = A.store();
   $$('[data-pid]', box).forEach(btn => { const l = A.myLevel(st.p[btn.dataset.pid] || {}); btn.insertAdjacentHTML('beforeend', `<span class="chip gray" style="margin-left:auto">${l ? esc(l.label) : 'chưa đặt trình độ'}</span>`); });
-  box.insertAdjacentHTML('beforeend', '<p style="margin-top:10px"><a href="#hoso" data-close>👤 Hồ sơ & trình độ của người đang học</a></p>');
+  box.insertAdjacentHTML('beforeend', '<p style="margin-top:10px"><a href="#hoso" data-close>🎚 Trình độ & lộ trình của người đang học</a></p>');
 };
 
 /* ---------- vòng quay & nhiệm vụ theo trình độ ---------- */

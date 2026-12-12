@@ -2,7 +2,15 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.1.0 (12/12/2026, build 261212.3)
+## Có gì mới ở 4.1.0 (12/12/2026, build 261212.4)
+- 🧑‍🎓 Trang "Hồ sơ người học" làm lại (bấm ảnh đại diện › Hồ sơ người học, trước là "Tài khoản"), như hồ sơ người chơi và ưu tiên điện thoại. Thẻ người học trên cùng có ảnh + khung đang đeo, tên, hạng + sao, danh hiệu và 4 ô ghi rõ: 🎓 Trình độ (A1…C1 hoặc Mầm & Nhí…Flyers), 🏅 Huy hiệu (số thành tựu đã mở), 🛡 Hạng (sao, hạng n/12) và 🖼 Khung (số khung đã mở, khung đang đeo). Bấm một ô là tới phần đó.
+- 🎯 Khối "Chinh phục tiếp theo": mốc kế tiếp (sao hay lên hạng), còn thiếu bao nhiêu thành tựu và EXP (2 thanh tiến độ), EXP còn thiếu đổi ra số phút học, thành tựu gần đạt nhất, phần thưởng (khung mới khi lên hạng) và nút làm ngay.
+- 🗺️ "Hành trình chinh phục": 12 hạng xếp thành một đường vuốt ngang, hạng đã qua ghi "Đã chinh phục", hạng hiện tại sáng lên với "Bạn ở đây" và sao, hạng sau ghi cần bao nhiêu thành tựu + EXP và tặng khung nào; thêm % chặng đường tới Huyền Thoại (bậc n/48).
+- 🎓 Phần Trình độ: đường A1 → C1 (bé: Mầm & Nhí → Flyers) có "Bạn ở đây", mục tiêu kế tiếp, số từ đã thuộc, bài đã học, giờ học thật, chuỗi ngày, và số từ đã chinh phục theo từng cấp CEFR (A1, A2, B1, B2, C1+).
+- 🏅 Phần Huy hiệu: số đã mở theo 5 độ hiếm, 4 huy hiệu mới đạt, 3 huy hiệu sắp mở khoá (có thanh tiến độ, bấm để làm ngay) và huy hiệu sự kiện (dịp đang diễn ra: còn mấy nhiệm vụ để nhận).
+- 🖼️ "Bộ sưu tập khung" hiện thẳng trên trang (trước nằm trong mục thu gọn): khung theo hạng, khung thành tựu, khung bản giới hạn (dịp gần nhất xếp đầu); khung chưa mở ghi rõ cách mở, bấm khung đã mở là đeo ngay.
+- ⚙️ Tài khoản & dữ liệu gọn ở cuối trang: đăng nhập & đồng bộ, ảnh đại diện · bìa · màu nền, sao lưu (ghi ngày sao lưu gần nhất), người học trên máy (thu gọn, bấm để mở). Trang "Hồ sơ & trình độ" đổi tên thành "Trình độ & lộ trình" cho khỏi trùng.
+- 🔧 Sửa lỗi trên điện thoại: 2 thanh tiến độ hạng (thành tựu, EXP) ở trang Tài khoản cũ bị đè lên dòng chữ bên cạnh.
 - 🎉 Sự kiện gọn lại: trang chủ chỉ còn một thanh nhỏ (khoảng 55px: biểu tượng dịp, tên dịp, đếm ngược, lời chào, 🎯 số nhiệm vụ đã xong). Ai muốn làm nhiệm vụ sự kiện thì bấm vào thanh là tới trang sự kiện. Bỏ nút thu gọn và 5 nút chơi nhanh trên trang chủ; sự kiện vẫn không tắt được.
 - 🎨 Trong thời gian sự kiện, cả app đổi theo dịp lễ: màu nút chính, tab đang chọn, tiêu đề mục, thanh trên và thanh tab dưới, nền app nhuốm màu của dịp (khi bạn chưa chọn màu nền riêng). Màu chữ trên nút luôn đủ tương phản. Hết dịp lễ là app về màu cũ.
 - 🏠 Trang sự kiện có nút "🏠 Trang chủ" ngay trên đầu trang và nút "Về trang chủ" ở cuối trang. Nhiệm vụ sự kiện đưa lên ngay dưới đầu trang, sau đó là 6 hoạt động, khu chơi và từ của ngày. Hiệu ứng rơi (tuyết, hoa…) hiện cả ở trang sự kiện.

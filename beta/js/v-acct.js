@@ -664,7 +664,7 @@ const grantLim = () => {
     if (!A.festLive || (A.festLframes && !A.festLframes()) || A.todayXP() < LIMXP) return;
     const P = A.P(); P.frm = P.frm || {}; let got = null;
     A.festLive().forEach(o => { const x = FR_LIM.find(f => f[2] === o.k); if (x && !P.frm[x[0]]) { P.frm[x[0]] = String(o.y); got = x; } });
-    if (got) { A.save(); setTimeout(() => { A.toast(`🎁 Bạn nhận khung ảnh bản giới hạn "${got[1]}"! Vào Tài khoản › Ảnh đại diện để dùng.`); try { A.confetti && A.confetti(document.body); } catch (e) { } }, 600); }
+    if (got) { A.save(); setTimeout(() => { A.toast(`🎁 Bạn nhận khung ảnh bản giới hạn "${got[1]}"! Vào Hồ sơ người học › Bộ sưu tập khung để đeo.`); try { A.confetti && A.confetti(document.body); } catch (e) { } }, 600); }
   } catch (e) { }
 };
 A.FRAMES_X = { FR_ACH, FR_LIM, COVERS, BGS };
@@ -703,7 +703,7 @@ const oTop = A.paintTop;
 A.paintTop = function () {
   oTop.apply(this, arguments);
   try {
-    const w = $('#who'), pr = A.prof(); if (w) { w.innerHTML = A.avatar(pr, 40); w.style.background = 'transparent'; w.title = pr.name + ' · Tài khoản'; w.setAttribute('aria-label', 'Tài khoản của ' + pr.name); w.setAttribute('aria-haspopup', 'dialog'); w.setAttribute('aria-controls', 'amenu'); if (!w.hasAttribute('aria-expanded')) w.setAttribute('aria-expanded', 'false'); }
+    const w = $('#who'), pr = A.prof(); if (w) { w.innerHTML = A.avatar(pr, 40); w.style.background = 'transparent'; w.title = pr.name + ' · Hồ sơ người học'; w.setAttribute('aria-label', 'Tài khoản của ' + pr.name); w.setAttribute('aria-haspopup', 'dialog'); w.setAttribute('aria-controls', 'amenu'); if (!w.hasAttribute('aria-expanded')) w.setAttribute('aria-expanded', 'false'); }
     const R = A.rankOf(), ch = $('#topStat .lvl'); if (ch) { ch.className = 'lvl rkc'; ch.innerHTML = A.rankChip(R); ch.title = `Hạng ${R.tier} · ${R.title} · ${R.n} thành tựu`; }
     applyBg(); grantLim();
   } catch (e) { }
@@ -726,8 +726,8 @@ const amHtml = () => {
   const st = u ? `<small class="amst ok">${A.ic('cloudok')}<span>${esc(u.email || 'Đã đăng nhập')}</span></small>` : f.on ? `<small class="amst">${A.ic('cloud')}<span>Chưa đăng nhập · tiến độ chỉ lưu trên máy này</span></small>` : '';
   return `<div class="amh">${A.avatar(pr, 56)}<div class="amhx"><b>${esc(pr.name)}</b><span class="amrk">${A.rankChip(R)}<span>${esc(R.title)}</span></span>${st}</div></div>
   <nav class="aml" role="menu" aria-label="Tài khoản">
-    ${it('taikhoan', amIc('user'), 'Tài khoản', 'Ảnh đại diện, khung, đăng nhập & đồng bộ, sao lưu')}
-    ${it('hoso', amIc('level'), 'Hồ sơ & trình độ', l ? esc(((l.emo || '') + ' ' + l.label).trim()) : 'Chưa đặt trình độ')}
+    ${it('taikhoan', amIc('user'), 'Hồ sơ người học', 'Trình độ, huy hiệu, hạng, khung · đăng nhập, sao lưu')}
+    ${it('hoso', amIc('level'), 'Trình độ & lộ trình', l ? esc(((l.emo || '') + ' ' + l.label).trim()) : 'Chưa đặt trình độ')}
     ${it('badges', amIc('medal'), 'Thành tựu & hạng', `${R.n}/${R.total} thành tựu · ${R.emo} Hạng ${esc(R.tier)} ${starTxt(R.st)}`)}
     <button type="button" class="ami" id="amSw" role="menuitem"><span class="amic" aria-hidden="true">${amIc('people')}</span><span class="amtx"><b>Đổi / thêm người học</b><small>${nP} người học trên máy này</small></span><span class="amgo" aria-hidden="true">›</span></button>
     ${A.isAdmin ? `<div class="amsep" role="separator"></div>${it('quantri', amIc('shield'), 'Quản trị viên', 'Giao diện lễ tết cho mọi người dùng', ' adm')}` : ''}
@@ -771,59 +771,195 @@ const sendWeb = async () => {
   const w = window.open(url, '_blank', 'noopener'); if (!w) { try { await navigator.clipboard.writeText(url); A.toast('Đã sao chép liên kết, dán vào trình duyệt để mở'); } catch (e) { A.modal(`<h3>Liên kết chuyển tiến độ</h3><textarea rows="5" readonly style="width:100%">${esc(url)}</textarea><div class="row" style="margin-top:8px"><button class="btn" data-close>Đóng</button></div>`); } }
 };
 
-/* ---------- trang Tài khoản ---------- */
+/* ---------- trang Hồ sơ người học (#taikhoan) ----------
+   4.1.0-beta.6: làm lại như hồ sơ người chơi, ưu tiên điện thoại. Từ trên xuống:
+   1) thẻ người học: ảnh + khung đang đeo, tên, hạng + sao, danh hiệu; 4 ô ghi rõ Trình độ · Huy hiệu · Hạng · Khung (bấm để tới phần đó);
+   2) "Chinh phục tiếp theo": mốc sao / hạng kế tiếp, còn thiếu gì, phần thưởng (khung mới), nút làm ngay;
+   3) hành trình 12 hạng (hạng đã qua, "Bạn ở đây", hạng sau cần gì và tặng khung nào);
+   4) trình độ (A1 → C1 hoặc Mầm & Nhí → Flyers) + từ vựng đã chinh phục theo cấp CEFR + số liệu học thật;
+   5) huy hiệu thành tựu: 5 độ hiếm, mới đạt, sắp đạt (có thanh tiến độ và lối làm ngay), huy hiệu sự kiện;
+   6) bộ sưu tập khung: khung theo hạng, khung thành tựu, bản giới hạn (bấm khung đã mở để đeo);
+   7) tài khoản & dữ liệu gọn ở cuối: đăng nhập & đồng bộ, ảnh đại diện & màu, sao lưu, người học trên máy. */
+let cefrTotC = null;
+const cefrTot = () => {
+  const D = window.D; if (!D || !D.cefr || !D.cefr.v) return null; if (cefrTotC) return cefrTotC;
+  const c = [0, 0, 0, 0, 0, 0];
+  D.cefr.v.forEach(L => (L || []).forEach(s => { for (const ch of String(s || '')) { const d = '123456'.indexOf(ch), e = 'abcdef'.indexOf(ch), lv = d >= 0 ? d + 1 : e >= 0 ? e + 1 : 0; if (lv) c[Math.min(5, lv)]++; } }));
+  return (cefrTotC = c);
+};
+const fmtH = m => { m = Math.floor(m || 0); return m < 60 ? `${m} phút` : `${(Math.floor(m / 6) / 10).toLocaleString('vi')} giờ`; };
 A.route('taikhoan', async view => {
-  const pr = A.prof(), P = A.P(), R = A.rankOf(), a = av(pr), l = A.myLevel && A.myLevel(), ps = A.profiles(), setIds = new Set(A.achSet().map(x => x[0]));
-  const prv = k => A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 44, '', 1);
-  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: 'Tài khoản' });
-  const zn = (A.myZones ? A.myZones() : []).map(z => ({ kids: '🧸 Trẻ em', gen: '🎓 Phổ thông', ielts: '🎯 IELTS' })[z]).join(' · ');
+  const pr = A.prof(), P = A.P(), R = A.rankOf(), a = av(pr), l = A.myLevel && A.myLevel(), ps = A.profiles(), kid = R.kid, you = kid ? 'Bé' : 'Bạn';
+  const set = A.achSet(), setIds = new Set(set.map(x => x[0])), X = R.X || expOf(P), tierOf = id => A.achTier(id, kid);
+  if (!kid && !(window.D && window.D.cefr)) { try { await A.need('cefr'); } catch (e) { } }
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: 'Hồ sơ người học' });
+
+  /* ---- khung: theo hạng (12), thành tựu, bản giới hạn ---- */
+  const rkFr = FRAMES.filter(f => f[0] !== 'none' && frLv(f, kid) != null).sort((p, q) => frLv(p, kid) - frLv(q, kid));
+  const achFr = FR_ACH.filter(f => setIds.has(f[2]) || frOwned(f[0], P));
+  const frm = P.frm || {}, fOn = { rk: rkFr.filter(f => frLv(f, kid) <= R.lv).length, ach: achFr.filter(f => frOwned(f[0], P)).length, lim: FR_LIM.filter(f => frm[f[0]]).length };
+  const frN = fOn.rk + fOn.ach + fOn.lim, frT = rkFr.length + achFr.length + FR_LIM.length;
+  const curK = (() => { const k = a.f; if (k === 'none') return 'none'; if (FRX[k]) return k; const f = FRAMES.find(y => y[0] === k); if (!f) return 'ring'; const lv = frLv(f, kid); return lv == null || R.lv < lv ? 'ring' : k; })();
+  const curName = curK === 'none' ? 'không khung' : ((FRX[curK] || FRAMES.find(y => y[0] === curK) || FRAMES[1])[1]);
+  const giftOf = lv => FRAMES.find(f => f[0] !== 'none' && frLv(f, kid) === lv);
+
+  /* ---- trình độ ---- */
+  const LVS = A.LEVELS.filter(x => x.kid === (l ? !!l.kid : kid)), lvPos = l ? LVS.findIndex(x => x.idx === l.idx) : -1;
+  const lvShort = L => L.kid ? L.label.replace(/^Bé · /, '') : L.cefr, lvSub = L => L.kid ? L.cefr : (L.label.split(' · ')[1] || '');
+
+  /* ---- huy hiệu thành tựu ---- */
+  const catOf = {}; A.achCats().forEach(c => c[2].forEach(id => { if (!catOf[id]) catOf[id] = c[0]; }));
+  const bdk = v => typeof v === 'number' ? A.dayKey(new Date(v)) : String(v || '');
+  const got = set.filter(x => P.badges[x[0]]).map((x, i) => [x, i, bdk(P.badges[x[0]])]).sort((p, q) => q[2].localeCompare(p[2]) || q[1] - p[1]).map(z => z[0]);
+  const ratio = id => { const g = A.achProg(id, P); return g ? g[0] / g[1] : -1; };
+  const pri = START[kid ? 'kid' : 'adult'], pIx = id => { const i = pri.indexOf(id); return i < 0 ? 99 : i; };
+  const near = set.filter(x => !P.badges[x[0]]).map(x => [x, Math.max(0, ratio(x[0])), tierOf(x[0]), pIx(x[0])]).sort((p, q) => q[1] - p[1] || p[2] - q[2] || p[3] - q[3]).map(z => z[0]);
+
+  /* ---- 1) thẻ người học ---- */
+  const stars = (R.top && R.st >= 3) ? '<span class="lp-st apex" aria-label="3 trên 3 sao">✦✦✦</span>' : `<span class="lp-st" aria-label="${R.st} trên 3 sao">${'★'.repeat(R.st)}<i>${'★'.repeat(3 - R.st)}</i></span>`;
+  const pill = (n, to, ic, lab, val, sub, f) => `<button type="button" class="lp-p lp-p${n}" data-to="${to}"><span class="lp-pi" aria-hidden="true">${ic}</span><span class="lp-pt"><small>${lab}</small><b>${val}</b><em>${sub}</em></span><span class="lp-pb" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, Math.round(100 * (f || 0))))}%"></i></span></button>`;
+  const pills = pill(1, 'lp-lv', l ? esc(l.emo) : '🎓', 'Trình độ', l ? esc(lvShort(l)) : 'Chưa đặt', l ? esc(lvSub(l)) : 'Kiểm tra 10 phút', l ? (lvPos + 1) / LVS.length : 0)
+    + pill(2, 'lp-ach', '🏅', 'Huy hiệu', `${R.n}<small>/${R.total}</small>`, 'thành tựu đã mở', R.n / Math.max(1, R.total))
+    + pill(3, 'lp-road', A.rankEmblem(R.lv, 30), 'Hạng', R.tier.length > 9 ? `<span class="lp-lg">${esc(R.tier)}</span>` : esc(R.tier), `<span class="lp-st">${R.top && R.st >= 3 ? '✦✦✦' : '★'.repeat(R.st) + `<i>${'★'.repeat(3 - R.st)}</i>`}</span> hạng ${R.lv}/12`, R.step / Math.max(1, R.L.length - 1))
+    + pill(4, 'lp-fr', '🖼️', 'Khung', `${frN}<small>/${frT}</small>`, 'đeo: ' + esc(curName), frN / Math.max(1, frT));
+  const hero = `<section class="lp-hero rkm-${R.mat}">
+    <div class="lp-top"><button type="button" class="lp-av" id="avOpen" aria-label="Đổi ảnh đại diện">${A.avatar(pr, 92)}<span class="lp-ed" aria-hidden="true">✎</span></button>
+      <div class="lp-id"><input class="lp-name" id="anm" type="text" value="${esc(pr.name)}" maxlength="30" aria-label="Tên người học" autocomplete="off" enterkeyhint="done">
+        <a class="lp-rk" href="#capbac" title="Xem 12 hạng và hiệu ứng">${A.rankEmblem(R.lv, 26)}<b>${esc(R.tier)}</b>${stars}</a>
+        <span class="lp-tt">${esc(R.title)}</span></div></div>
+    <div class="lp-pil">${pills}</div>
+    <div class="lp-btns"><button type="button" class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button>${A.isAdmin ? '<a class="btn sm soft adm" href="#quantri">🛠 Quản trị viên</a>' : ''}</div>
+  </section>`;
+
+  /* ---- 2) chinh phục tiếp theo ---- */
+  let goal;
+  if (!R.next) {
+    const left = set.length - R.n;
+    goal = `<section class="lp-goal top" id="lp-goal"><div class="lp-gh"><span class="lp-gi">${A.rankEmblem(12, 58, { fx: 1 })}</span><div><span class="lp-gk">👑 Đỉnh cao</span><b>${you} đã là Huyền Thoại ✦✦✦</b><p class="lp-gm">${left ? `Còn ${left} thành tựu để mở trọn bộ ${set.length}. Thử sức với những thành tựu Thần thoại nhé!` : 'Đã mở trọn bộ thành tựu. Thật phi thường!'}</p></div></div>${left ? `<div class="lp-ga"><a class="btn" href="#badges">🏅 Xem thành tựu còn lại</a></div>` : ''}</section>`;
+  } else {
+    const nx = R.next, up = !nx.st, tgt = up ? `Lên hạng ${esc(R.nx[2])}` : `Sao ${nx.st} · hạng ${esc(R.tier)}`;
+    const gift = R.top ? null : giftOf(R.lv + 1), ic = up ? A.rankEmblem(R.lv + 1, 58, { fx: 1 }) : `<span class="lp-gs" aria-hidden="true">★<b>${nx.st}</b></span>`;
+    const miss = [R.needN ? `<b>${R.needN}</b> thành tựu` : '', R.needE ? `<b>${R.needE.toLocaleString('vi')}</b> EXP` : ''].filter(Boolean).join(' và ');
+    const n0 = R.needN ? near[0] : null, go0 = n0 ? GO[n0[0]] : null, g0 = n0 ? A.achProg(n0[0], P) : null;
+    const tips = [R.needE ? `✨ ${R.needE.toLocaleString('vi')} EXP ≈ ${fmtH(R.needE)} học thật. Nhanh hơn: nhiệm vụ ngày +10, nhiệm vụ tuần +40 EXP.` : '',
+      n0 ? `🏅 Gần nhất: <b>${esc(n0[1])}</b>${g0 ? ` (${g0[0].toLocaleString('vi')}/${g0[1].toLocaleString('vi')})` : ''}: ${esc(n0[2])}.` : ''].filter(Boolean).map(t => `<p class="lp-gt">${t}</p>`).join('');
+    const rew = up ? `🎁 Phần thưởng: huy hiệu hạng ${esc(R.nx[2])}${gift ? ` + khung <b>${esc(gift[1])}</b>` : ''}` : R.top ? '🎁 Đủ 3 sao là chạm đỉnh ✦✦✦' : `🎁 Đủ 3 sao rồi lên hạng ${esc(R.nx[2])}${gift ? `: nhận khung <b>${esc(gift[1])}</b>` : ''}`;
+    const btns = (R.needN && n0 ? `<a class="btn sm" href="#${go0 || 'badges'}">🏅 ${go0 ? 'Làm thành tựu này' : 'Xem thành tựu'}</a>` : '') + (R.needE ? `<a class="btn sm${R.needN && n0 ? ' ghost' : ''}" href="#nhiemvu">🎯 Làm nhiệm vụ</a>` : '') + (!R.needN || !n0 ? `<a class="btn sm ghost" href="#${kid ? 'kids' : 'hoc'}">▶ Học ngay</a>` : '');
+    goal = `<section class="lp-goal rkm-${up ? A.rankMat(kid, R.lv + 1) : R.mat}" id="lp-goal"><div class="lp-gh"><span class="lp-gi">${ic}</span><div><span class="lp-gk">🎯 Chinh phục tiếp theo</span><b>${tgt}</b><p class="lp-gm">${miss ? `Còn ${miss} nữa` : 'Đã đủ điều kiện, sắp lên rồi!'}</p></div></div>
+      ${A.rankBars(R)}${tips}<p class="lp-gr">${rew}</p><div class="lp-ga">${btns}</div></section>`;
+  }
+
+  /* ---- 3) hành trình 12 hạng ---- */
+  const LDR = R.L, pct = Math.round(100 * R.step / Math.max(1, LDR.length - 1));
+  const road = `<section class="lp-sec lp-card" id="lp-road"><div class="lp-sh"><h2>🗺️ Hành trình chinh phục</h2><a class="lp-more" href="#capbac">12 hạng ›</a></div>
+    <p class="lp-sub">${you} đã đi <b>${pct}%</b> chặng đường tới Huyền Thoại · bậc ${R.step + 1}/${LDR.length} (12 hạng × 4 bậc)</p>
+    <div class="lp-tot" aria-hidden="true"><i style="width:${Math.max(2, pct)}%"></i></div>
+    <ol class="lp-road">${RK().map((t, i) => {
+      const lv = i + 1, st = lv < R.lv ? 'ok' : lv === R.lv ? 'cur' : 'lk', g = LDR[i * 4], gf = giftOf(lv);
+      const info = lv < R.lv ? '<small class="lp-ok">✓ Đã chinh phục</small>' : lv === R.lv ? `<small class="lp-me">${you} ở đây</small>${stars}` : `<small>${g.n} thành tựu<br>${g.e.toLocaleString('vi')} EXP</small>`;
+      return `<li class="lp-rn ${st} rkm-${t[5]}"${lv === R.lv ? ' aria-current="step"' : ''}><span class="lp-re">${A.rankEmblem(lv, lv === R.lv ? 60 : 44, { fx: lv === R.lv ? 2 : 0, lock: lv > R.lv })}</span><b>${esc(t[2])}</b>${info}${gf && lv > R.lv ? `<em class="lp-gift">🎁 ${esc(gf[1])}</em>` : ''}</li>`;
+    }).join('')}</ol></section>`;
+
+  /* ---- 4) trình độ & kiến thức đã chinh phục ---- */
+  const lvPath = `<ol class="lp-lvp">${LVS.map((x, i) => `<li class="${i < lvPos ? 'ok' : i === lvPos ? 'cur' : ''}"${i === lvPos ? ' aria-current="step"' : ''}><span>${i < lvPos ? '✓' : esc(x.emo)}</span><b>${esc(lvShort(x))}</b>${i === lvPos ? `<small>${you} ở đây</small>` : ''}</li>`).join('')}</ol>`;
+  const ct = !kid ? cefrTot() : null, CEF = ['', 'A1', 'A2', 'B1', 'B2', 'C1+'];
+  const words = ct ? `<p class="lp-h3">📘 Từ vựng đã chinh phục theo cấp CEFR</p><div class="lp-cw">${[1, 2, 3, 4, 5].map(k => { const n = cefrN(P, k), t = ct[k] || 0; return `<div class="lp-cr${l && !l.kid && l.idx + 1 === k ? ' cur' : ''}"><b>${CEF[k]}</b><span class="lp-cb"><i style="width:${t ? Math.max(n ? 2 : 0, Math.round(100 * n / t)) : 0}%"></i></span><em>${n.toLocaleString('vi')}<small>/${t.toLocaleString('vi')}</small></em></div>`; }).join('')}</div>` : '';
+  const kn = A.knownCount(P), les = Object.keys(P.done || {}).length, stk = A.streak ? A.streak() : 0, best = (P.streak || {}).best || 0;
+  const stats = `<div class="lp-kn"><span><b>${kn.toLocaleString('vi')}</b><small>từ đã thuộc</small></span><span><b>${les.toLocaleString('vi')}</b><small>bài đã học</small></span><span><b>${fmtH(X.time)}</b><small>học thật</small></span><span><b>${stk}<i aria-hidden="true">🔥</i></b><small>ngày liền<br>kỷ lục ${best}</small></span></div>`;
+  const nextLv = l && lvPos >= 0 && lvPos < LVS.length - 1 ? LVS[lvPos + 1] : null;
+  const lvSec = `<section class="lp-sec lp-card" id="lp-lv"><div class="lp-sh"><h2>🎓 Trình độ${l ? `: ${esc(l.label)}` : ''}</h2><a class="lp-more" href="#hoso">${l ? 'Đổi ›' : 'Đặt ›'}</a></div>
+    ${l ? `<p class="lp-sub">${nextLv ? `Mục tiêu kế tiếp: <b>${esc(nextLv.label)}</b>. Học đều rồi làm lại bài kiểm tra để lên trình độ.` : `${you} đang ở trình độ cao nhất của lộ trình này. Giữ phong độ nhé!`}</p>${lvPath}`
+      : `<p class="lp-sub">${you} chưa đặt trình độ. Đặt trình độ để app chọn từ mới, thử thách và bài luyện vừa sức.</p>${lvPath}`}
+    ${stats}${words}
+    <div class="lp-ga">${l ? `<a class="btn sm soft" href="#placement-new">🧭 Kiểm tra lại trình độ</a><a class="btn sm ghost" href="#hoso">Lộ trình gợi ý ›</a>` : '<a class="btn sm" href="#placement-new">🧭 Kiểm tra 10 phút</a><a class="btn sm ghost" href="#hoso">Tự chọn</a>'}</div></section>`;
+
+  /* ---- 5) huy hiệu thành tựu ---- */
+  const tiers = [1, 2, 3, 4, 5].map(t => { const ids = set.filter(x => tierOf(x[0]) === t), g = ids.filter(x => P.badges[x[0]]).length; return `<a class="lp-tc rkm-r${t}${ids.length && g === ids.length ? ' full' : ''}" href="#badges" title="${ATIER[t][1]}: ${g}/${ids.length} · ${ATIER[t][3]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><em>${g}/${ids.length}</em><small>${ATIER[t][1]}</small></a>`; }).join('');
+  const medal = x => { const t = tierOf(x[0]); return `<a class="lp-md rkm-r${t}" href="#badges" title="${esc(x[1] + ': ' + x[2])}"><span class="lp-mi mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${catOf[x[0]] || '🏅'}</span><small>${esc(x[1])}</small></a>`; };
+  const nearRow = x => { const g = A.achProg(x[0], P), t = tierOf(x[0]), go = GO[x[0]], tg = go ? 'a' : 'div'; return `<${tg}${go ? ` href="#${go}"` : ''} class="lp-nr rkm-r${t}"><span class="lp-mi mt">${catOf[x[0]] || '🏅'}</span><span class="lp-nt"><b>${esc(x[1])} <em class="frt t${t}">${ATIER[t][1]}</em></b><small>${esc(x[2])}</small>${g ? `<span class="lp-nb"><span class="apb"><i style="width:${Math.round(100 * g[0] / g[1])}%"></i></span><em>${g[0].toLocaleString('vi')}/${g[1].toLocaleString('vi')}</em></span>` : ''}</span>${go ? '<span class="lp-go" aria-hidden="true">›</span>' : ''}</${tg}>`; };
+  const evb = Object.keys(P.evb || {}), evi = A.evMissionsInfo ? (() => { try { return A.evMissionsInfo(); } catch (e) { return null; } })() : null;
+  const evChip = id => { const p = String(id).split('_'), F = (A.evBadgeInfo && A.evBadgeInfo(id)) || { ic: '🎊', n: p[1] || id, y: p[2] || '' }; return `<span class="lp-evb"><span aria-hidden="true">${F.ic}</span>${esc(F.n)} ${esc(String(F.y || ''))}</span>`; };
+  const evLive = evi && evi.c && !(P.evb || {})['fe_' + evi.c.id] ? `<a class="lp-evn" href="#sukien-${esc(evi.c.k)}"><span aria-hidden="true">${evi.c.f[1]}</span><span><b>Huy hiệu ${esc(evi.c.f[2])} ${evi.c.y}</b><small>Bản giới hạn: xong 4 nhiệm vụ sự kiện (${evi.n}/4) để nhận</small></span><span class="lp-go" aria-hidden="true">›</span></a>` : '';
+  const ev = evb.length || evLive ? `<p class="lp-h3">🎊 Huy hiệu sự kiện${evb.length ? ` · ${evb.length}` : ''}</p>${evb.length ? `<div class="lp-ev">${evb.slice(-6).reverse().map(evChip).join('')}</div>` : ''}${evLive}` : '';
+  const achSec = `<section class="lp-sec lp-card" id="lp-ach"><div class="lp-sh"><h2>🏅 Huy hiệu <small>${R.n}/${R.total} thành tựu</small></h2><a class="lp-more" href="#badges">Xem tất cả ›</a></div>
+    <p class="lp-sub">Mở bằng việc học thật. Mỗi huy hiệu đưa ${kid ? 'bé' : 'bạn'} gần hơn tới sao và hạng mới.</p>
+    <div class="lp-tcs" role="group" aria-label="Huy hiệu theo độ hiếm">${tiers}</div>
+    ${got.length ? `<p class="lp-h3">✨ Mới đạt</p><div class="lp-mds">${got.slice(0, 4).map(medal).join('')}</div>` : `<p class="lp-gt">${you} chưa có huy hiệu nào. Huy hiệu đầu tiên ở ngay dưới đây!</p>`}
+    ${near.length ? `<p class="lp-h3">🔓 Sắp mở khoá</p><div class="lp-nrs">${near.slice(0, 3).map(nearRow).join('')}</div>` : ''}${ev}</section>`;
+
+  /* ---- 6) bộ sưu tập khung ---- */
+  const prv = k => A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 52, '', 1);
+  const fBtn = (k, name, lock, why, tag, sub, cls = '') => `<button type="button" class="lp-f${cls}${curK === k ? ' on' : ''}${lock ? ' lock' : ''}" data-f="${k}" data-nm="${esc(name)}"${why ? ` data-why="${esc(why)}"` : ''} aria-pressed="${curK === k}" aria-label="${esc(name)}${lock ? ' (chưa mở)' : curK === k ? ' (đang đeo)' : ''}">${prv(k)}<small>${sub}</small>${tag}</button>`;
+  const rkRow = fBtn('none', 'Không khung', false, '', '', 'Không khung') + rkFr.map(f => { const lv = frLv(f, kid), lk = R.lv < lv; return fBtn(f[0], f[1], lk, lk ? `Khung "${f[1]}" (${FRT[f[4]]}) mở khi lên hạng ${A.rankName(lv)}. Thu thập thêm thành tựu và EXP nhé!` : '', frTag(f[4]), lk ? `🔒 ${esc(A.rankName(lv))}` : esc(f[1])); }).join('');
+  const achRow = achFr.map(([k, n, bid]) => { const own = frOwned(k, P), bd = (A.BADGES || []).find(x => x[0] === bid), r = tierOf(bid); return fBtn(k, n, !own, own ? '' : (bd ? `Khung "${n}": đạt thành tựu ${ATIER[r][1]} "${bd[1]}" (${bd[2] || ''}).` : ''), frTag(r), own ? esc(n) : '🔒 ' + esc(bd ? bd[1] : n)); }).join('');
+  const limInfo = f => { const own = frm[f[0]], live = A.festLive ? A.festLive().find(o => o.k === f[2]) : null, nx = !own && !live && A.festUpcoming ? A.festUpcoming().find(o => o.f[0] === f[2]) : null; return [live ? 0 : own ? 1 : 2, nx ? nx.start : '9999']; };
+  const limSorted = FR_LIM.map(f => [f, limInfo(f)]).sort((p, q) => p[1][0] - q[1][0] || p[1][1].localeCompare(q[1][1])).map(z => z[0]);
+  const limRow = limSorted.map(([k, n, fk]) => { const own = frm[k], live = A.festLive ? A.festLive().find(o => o.k === fk) : null, nx = !own && !live && A.festUpcoming ? A.festUpcoming().find(o => o.f[0] === fk) : null;
+    const sub = own ? `${esc(n)} ${own}` : live ? `🎁 ${A.todayXP()}/${LIMXP} XP` : nx ? `🔒 ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}` : `🔒 ${esc(n)}`;
+    return fBtn(k, n, !own, own ? '' : live ? `Đang diễn ra ${live.name}! Học thêm ${Math.max(0, LIMXP - A.todayXP())} XP hôm nay để nhận khung "${n}".` : `Khung bản giới hạn dịp ${n}: chỉ nhận được khi học ${LIMXP} XP trong dịp${nx ? ` (lần tới từ ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}/${nx.start.slice(0, 4)})` : ''}.`, frTag(4, 1), sub, ' lim'); }).join('');
+  const nf = R.top ? null : giftOf(R.lv + 1);
+  const frSec = `<section class="lp-sec lp-card" id="lp-fr"><div class="lp-sh"><h2>🖼️ Bộ sưu tập khung <small>${frN}/${frT}</small></h2></div>
+    <p class="lp-sub">${nf ? `Khung kế tiếp: <b>${esc(nf[1])}</b> (${FRT[nf[4]]}) khi lên hạng ${esc(A.rankName(R.lv + 1))}. ` : ''}Bấm khung đã mở để đeo.</p>
+    <p class="lp-fsh">🪜 Khung theo hạng <span>${fOn.rk}/${rkFr.length} · mỗi hạng tặng 1 khung</span></p><div class="lp-fs">${rkRow}</div>
+    ${achFr.length ? `<p class="lp-fsh">🏅 Khung thành tựu <span>${fOn.ach}/${achFr.length}</span></p><div class="lp-fs">${achRow}</div>` : ''}
+    <p class="lp-fsh">✨ Khung bản giới hạn <span>${fOn.lim}/${FR_LIM.length} · học ${LIMXP} XP trong dịp lễ</span></p><div class="lp-fs">${limRow}</div></section>`;
+
+  /* ---- 7) tài khoản & dữ liệu ---- */
+  const zn = (A.myZones ? A.myZones() : []).map(z => ({ kids: '🧸 Trẻ em', gen: '🎓 Phổ thông', ielts: '🎯 IELTS' })[z]).filter(Boolean).join(' · ');
   const cloudHtml = A.fire && A.fire.on ? `<div class="firebox">${A.fireBox ? A.fireBox() : ''}</div>`
     : `<p><b>${A.cloud && A.cloud.state === 'ok' ? '✅' : '💾'} ${esc((A.cloud && A.cloud.msg) || 'Chỉ lưu trên máy này')}</b></p>${IN_CLAUDE ? `<p class="mute">Đăng nhập Google / email để đồng bộ mọi máy có trên website Lingo Engo. Bấm nút dưới để mang tiến độ ở đây sang website, rồi đăng nhập trên website.</p><div class="row" style="gap:8px"><button class="btn" id="toWeb">🌐 Mang tiến độ sang website</button></div>` : ''}`;
-  b.innerHTML = `
-  <section class="acard rkm-${R.mat}">
-    <button class="acard-av" id="avOpen" title="Đổi ảnh đại diện">${A.avatar(pr, 88)}<span class="aedit">✎</span></button>
-    <div class="acard-main">
-      <input class="acard-name" id="anm" value="${esc(pr.name)}" maxlength="30" aria-label="Tên người học">
-      <div class="acard-meta">${A.rankChip(R)}<span class="chip gray">${esc(R.title)}</span>${l ? `<a class="chip gray" href="#hoso">${esc((l.emo || '') + ' ' + l.label)}</a>` : '<a class="chip gray" href="#hoso">Đặt trình độ</a>'}${zn ? `<span class="chip gray">${zn}</span>` : ''}</div>
-      <div class="rbar">${A.rankBars(R)}<small>${A.rankNext(R)} · ${R.n}/${R.total} thành tựu${R.kid ? ' của bé' : ''} · ${fmtE(R.exp)} · <a href="#nhiemvu">Kiếm EXP ›</a></small></div>
-      <div class="row" style="gap:8px;margin-top:10px"><a class="btn sm soft" href="#badges">🏅 Thành tựu</a><a class="btn sm soft" href="#hoso">🎚 Trình độ & lộ trình</a><button class="btn sm ghost" id="pSw">👥 Đổi / thêm người học</button>${A.isAdmin ? '<a class="btn sm soft adm" href="#quantri">🛠 Quản trị viên</a>' : ''}</div>
-    </div>
-  </section>
-  <details class="ib" id="avBox"><summary>🎨 Ảnh đại diện & khung</summary>
-    <p class="small mute">Biểu tượng</p><div class="avgrid">${['', ...EMO].map(e => `<button class="avopt${a.e === e ? ' on' : ''}" data-e="${e}">${e || esc((pr.name.trim()[0] || '?').toUpperCase())}</button>`).join('')}</div>
-    <p class="small mute">Màu ảnh</p><div class="swatches">${COL.map(c => `<button class="sw${a.c === c ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('')}</div>
-    <p class="small mute frleg">5 độ hiếm ${[1, 2, 3, 4, 5].map(r => frTag(r)).join(' ')}<span class="frn">càng hiếm càng nhiều hiệu ứng</span></p>
-    <p class="small mute">🪜 Khung theo hạng <span class="frn">mỗi hạng tặng một khung · 12 hạng</span></p><div class="frames">${FRAMES.filter(f => frLv(f, R.kid) != null).map(f => { const [k, n] = f, lv = frLv(f, R.kid), lk = R.lv < lv; return `<button class="fr r${f[4]}${a.f === k ? ' on' : ''}${lk ? ' lock' : ''}" data-f="${k}" data-lv="${lv}" title="${esc(n)}${f[4] ? ' · ' + FRT[f[4]] : ''}${lv > 1 ? ' · mở ở hạng ' + A.rankName(lv) : ''}">${prv(k)}<small>${lk ? '🔒 ' + A.rankName(lv) : esc(n)}</small>${frTag(f[4])}</button>`; }).join('')}</div>
-    <p class="small mute">🏅 Khung thành tựu <span class="frn">mở khi đạt thành tựu · cùng độ hiếm với thành tựu</span></p><div class="frames">${FR_ACH.filter(f => setIds.has(f[2]) || frOwned(f[0])).map(([k, n, bid]) => { const own = frOwned(k), bd = (A.BADGES || []).find(x => x[0] === bid), r = A.achTier(bid, R.kid); return `<button class="fr r${r}${a.f === k ? ' on' : ''}${own ? '' : ' lock'}" data-f="${k}" data-why="${esc(bd ? `Đạt thành tựu ${ATIER[r][1]} "${bd[1]}": ${bd[2] || ''}` : '')}" title="${esc(bd ? bd[1] + ' · ' + (bd[2] || '') : n)}">${prv(k)}<small>${own ? esc(n) : '🔒 ' + esc(bd ? bd[1] : n)}</small>${frTag(r)}</button>`; }).join('')}</div>
-    <p class="small mute">✨ Khung bản giới hạn <span class="frn">chỉ nhận được trong dịp lễ: học ${LIMXP} XP trong ngày lễ là có</span></p><div class="frames">${FR_LIM.map(([k, n, fk]) => { const own = (A.P().frm || {})[k], live = A.festLive ? A.festLive().find(o => o.k === fk) : null, nx = !own && !live && A.festUpcoming ? A.festUpcoming().find(o => o.f[0] === fk) : null; const st = own ? `${esc(n)} ${own}` : live ? `🎁 ${A.todayXP()}/${LIMXP} XP` : nx ? `🔒 ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}` : '🔒'; return `<button class="fr lim rev${a.f === k ? ' on' : ''}${own ? '' : ' lock'}" data-f="${k}" data-why="${esc(own ? '' : live ? `Đang diễn ra ${live.name}! Học thêm ${Math.max(0, LIMXP - A.todayXP())} XP hôm nay để nhận khung này.` : `Khung bản giới hạn dịp ${n}: chỉ nhận được khi học ${LIMXP} XP trong dịp${nx ? ` (lần tới từ ${nx.start.slice(8, 10)}/${nx.start.slice(5, 7)}/${nx.start.slice(0, 4)})` : ''}.`)}">${prv(k)}<small>${st}</small>${frTag(4, 1)}</button>`; }).join('')}</div>
-  </details>
-  <details class="ib" id="cvBox"><summary>🖼 Màu bìa thẻ chào & màu nền app</summary>
-    <p class="small mute">Màu bìa thẻ chào ở trang chủ <span class="frn">Tự động = theo dịp lễ khi có</span></p><div class="covers">${COVERS.map(c => `<button class="cvo${a.cv === c[0] ? ' on' : ''}" data-cv="${c[0]}"><i style="background:${c[2] ? coverCss(c) : 'linear-gradient(135deg,var(--card),color-mix(in srgb,#2563eb 14%,var(--card)))'}">${c[2] ? '' : '✨'}</i><small>${esc(c[1])}</small></button>`).join('')}</div>
-    <p class="small mute">Màu nền app <span class="frn">${BGS.length} lựa chọn, tự đổi theo chế độ sáng / tối</span></p><div class="bgs">${BGS.map(g => `<button class="bgo${a.bg === g[0] ? ' on' : ''}" data-bg="${g[0]}"><i style="background:${g[4] ? g[4] + ',' : ''}${LD(g[2], g[3])}"></i><small>${esc(g[1])}</small></button>`).join('')}</div>
-  </details>
-  <h2 class="hubh">☁️ Đăng nhập & đồng bộ</h2><div class="panel">${cloudHtml}</div>
-  <h2 class="hubh">💾 Sao lưu & chuyển máy</h2>
-  <div class="panel"><p class="small">Mã tiến độ chứa toàn bộ tiến độ trên máy này. Cất mã để không bao giờ mất, hoặc dán ở máy khác để học tiếp.</p>
-    <div class="row" style="gap:8px"><button class="btn sm" id="exp">📋 Sao chép mã</button><button class="btn sm ghost" id="expF">⬇ Tải file</button>${IN_CLAUDE ? '' : ''}</div>
-    <details style="margin-top:10px"><summary class="small">Nạp mã hoặc file từ máy khác</summary><textarea id="dataTx" rows="3" placeholder="Dán mã tiến độ (LE1…) vào đây" style="margin-top:8px;width:100%"></textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" id="imp">Nạp mã</button><label class="small">hoặc file <input type="file" id="impF" accept=".json,application/json"></label></div></details></div>
-  <h2 class="hubh">👥 Người học trên máy này <span class="mute">${ps.length}</span></h2>
-  <div class="plist">${ps.map(p => { const st = A.store().p[p.id] || {}, r = A.rankOf(st); return `<div class="prow${p.id === pr.id ? ' cur' : ''}">${A.avatar(p, 44)}<div><b>${esc(p.name)}</b><small>Hạng ${esc(r.tier)} ${starTxt(r.st)} · ${st.xp || 0} XP</small></div>${p.id === pr.id ? '<span class="chip ok">Đang học</span>' : `<button class="btn sm soft" data-sw="${p.id}">Chuyển</button>`}${ps.length > 1 ? `<button class="btn sm ghost" data-del="${p.id}" aria-label="Xoá ${esc(p.name)}">🗑</button>` : ''}</div>`; }).join('')}
-    <form class="row" id="addP" style="gap:8px;margin-top:8px"><input id="addN" placeholder="Tên người học mới" maxlength="30" style="flex:1"><button class="btn sm">＋ Thêm</button></form></div>`;
-  $('#anm', b).onchange = e => { const n = e.target.value.trim(); if (n) { A.renameProfile(pr.id, n); A.paintTop(); A.toast('Đã đổi tên'); } };
+  const S = A.S(), bk = S.bkAt ? (d => `${d.getDate()}/${d.getMonth() + 1}`)(new Date(S.bkAt)) : '';
+  const acc = `<section class="lp-sec" id="lp-acc"><div class="lp-sh"><h2>⚙️ Tài khoản & dữ liệu</h2></div>${zn ? `<p class="lp-sub">Khu học: ${zn} · <a href="#hoso">đổi</a></p>` : ''}
+    <div class="panel lp-cloud">${cloudHtml}</div>
+    <details class="ib lp-ib" id="avBox"><summary>🎨 Ảnh đại diện, bìa & màu nền</summary><div class="lp-ibd">
+      <p class="small mute">Biểu tượng</p><div class="avgrid">${['', ...EMO].map(e => `<button type="button" class="avopt${a.e === e ? ' on' : ''}" data-e="${e}">${e || esc((pr.name.trim()[0] || '?').toUpperCase())}</button>`).join('')}</div>
+      <p class="small mute">Màu ảnh</p><div class="swatches">${COL.map(c => `<button type="button" class="sw${a.c === c ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('')}</div>
+      <p class="small mute">Khung ảnh: chọn ở <button type="button" class="lp-lnk" data-to="lp-fr">Bộ sưu tập khung ↑</button></p>
+      <p class="small mute">Màu bìa thẻ chào ở trang chủ <span class="frn">Tự động = theo dịp lễ khi có</span></p><div class="covers">${COVERS.map(c => `<button type="button" class="cvo${a.cv === c[0] ? ' on' : ''}" data-cv="${c[0]}"><i style="background:${c[2] ? coverCss(c) : 'linear-gradient(135deg,var(--card),color-mix(in srgb,#2563eb 14%,var(--card)))'}">${c[2] ? '' : '✨'}</i><small>${esc(c[1])}</small></button>`).join('')}</div>
+      <p class="small mute">Màu nền app <span class="frn">${BGS.length} lựa chọn, tự đổi theo chế độ sáng / tối</span></p><div class="bgs">${BGS.map(g => `<button type="button" class="bgo${a.bg === g[0] ? ' on' : ''}" data-bg="${g[0]}"><i style="background:${g[4] ? g[4] + ',' : ''}${LD(g[2], g[3])}"></i><small>${esc(g[1])}</small></button>`).join('')}</div>
+    </div></details>
+    <details class="ib lp-ib" id="bkBox"><summary>💾 Sao lưu & chuyển máy <small>${bk ? '· lần cuối ' + bk : '· chưa sao lưu'}</small></summary><div class="lp-ibd">
+      <p class="small">Mã tiến độ chứa toàn bộ tiến độ trên máy này. Cất mã để không bao giờ mất, hoặc dán ở máy khác để học tiếp.</p>
+      <div class="row" style="gap:8px"><button type="button" class="btn sm" id="exp">📋 Sao chép mã</button><button type="button" class="btn sm ghost" id="expF">⬇ Tải file</button></div>
+      <details style="margin-top:10px"><summary class="small">Nạp mã hoặc file từ máy khác</summary><textarea id="dataTx" rows="3" placeholder="Dán mã tiến độ (LE1…) vào đây" style="margin-top:8px;width:100%"></textarea><div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm" id="imp">Nạp mã</button><label class="small">hoặc file <input type="file" id="impF" accept=".json,application/json"></label></div></details></div></details>
+    <details class="ib lp-ib" id="psBox"><summary>👥 Người học trên máy này <small>· ${ps.length}</small></summary><div class="lp-ibd">
+      <div class="plist">${ps.map(p => { const st = A.store().p[p.id] || {}, r = A.rankOf(st); return `<div class="prow${p.id === pr.id ? ' cur' : ''}">${A.avatar(p, 44)}<div><b>${esc(p.name)}</b><small>Hạng ${esc(r.tier)} ${starTxt(r.st)} · ${st.xp || 0} XP</small></div>${p.id === pr.id ? '<span class="chip ok">Đang học</span>' : `<button type="button" class="btn sm soft" data-sw="${p.id}">Chuyển</button>`}${ps.length > 1 ? `<button type="button" class="btn sm ghost" data-del="${p.id}" aria-label="Xoá ${esc(p.name)}">🗑</button>` : ''}</div>`; }).join('')}
+      <form class="row" id="addP" style="gap:8px;margin-top:8px"><input id="addN" placeholder="Tên người học mới" maxlength="30" style="flex:1"><button class="btn sm">＋ Thêm</button></form></div></div></details>
+  </section>`;
+
+  b.innerHTML = hero + goal + road + lvSec + achSec + frSec + acc;
+  b.classList.add('lp-page');
+
+  /* hành trình: cuộn tới hạng hiện tại; dải khung: giữ chỗ cuộn khi vẽ lại */
+  const keepX = A._lpX; A._lpX = null;
+  requestAnimationFrame(() => {
+    const r = $('.lp-road', b), c = r && r.querySelector('.cur'); if (r && c) r.scrollLeft = Math.max(0, c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2);
+    if (keepX) $$('.lp-fs', b).forEach((s, i) => { if (keepX[i]) s.scrollLeft = keepX[i]; });
+    else $$('.lp-fs', b).forEach(s => { const on = s.querySelector('.lp-f.on'); if (on && on.offsetLeft > s.clientWidth - 40) s.scrollLeft = on.offsetLeft - 16; });
+  });
+
+  const nm = $('#anm', b);
+  nm.onchange = e => { const n = e.target.value.trim(); if (n) { A.renameProfile(pr.id, n); A.paintTop(); A.toast('Đã đổi tên'); } };
+  nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
   $('#avOpen', b).onclick = () => { const d = $('#avBox', b); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('#pSw', b).onclick = () => A.profileBox();
-  const avClick = e => {
-    const x = e.target.closest('button'); if (!x) return;
-    if (x.dataset.e !== undefined && x.classList.contains('avopt')) setAv({ e: x.dataset.e });
+  b.addEventListener('click', e => {
+    const to = e.target.closest('[data-to]');
+    if (to) { const s = document.getElementById(to.dataset.to); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const x = e.target.closest('button'); if (!x || !b.contains(x)) return;
+    let msg = '';
+    if (x.dataset.f !== undefined) { if (x.classList.contains('lock')) return A.toast(x.dataset.why || `Khung này mở ở hạng ${A.rankName(+x.dataset.lv || 2)}. Thu thập thêm thành tựu nhé!`); if (x.dataset.f === curK) return; setAv({ f: x.dataset.f }); msg = x.dataset.f === 'none' ? 'Đã bỏ khung' : `Đã đeo khung ${x.dataset.nm || ''}`; }
+    else if (x.dataset.e !== undefined && x.classList.contains('avopt')) setAv({ e: x.dataset.e });
     else if (x.dataset.c) setAv({ c: x.dataset.c });
-    else if (x.dataset.f) { if (x.classList.contains('lock')) return A.toast(x.dataset.why || `Khung này mở ở hạng ${A.rankName(+x.dataset.lv)}. Thu thập thêm thành tựu nhé!`); setAv({ f: x.dataset.f }); }
-    else if (x.dataset.bg !== undefined) setAv({ bg: x.dataset.bg });
+    else if (x.dataset.bg !== undefined && x.classList.contains('bgo')) setAv({ bg: x.dataset.bg });
     else if (x.dataset.cv) setAv({ cv: x.dataset.cv });
     else return;
-    const op = { av: $('#avBox').open, cv: $('#cvBox').open };
-    A._noScroll = true; const y = scrollY; A.render().then(() => { const d = $('#avBox'), c = $('#cvBox'); if (d) d.open = op.av; if (c) c.open = op.cv; scrollTo(0, y); });
-  };
-  $('#avBox', b).onclick = avClick; $('#cvBox', b).onclick = avClick;
+    if (msg) A.toast(msg);
+    const op = { av: $('#avBox', b).open, bk: $('#bkBox', b).open, ps: $('#psBox', b).open };
+    A._lpX = $$('.lp-fs', b).map(s => s.scrollLeft);
+    A._noScroll = true; const y = scrollY;
+    A.render().then(() => { const v = $('#view'); [['#avBox', op.av], ['#bkBox', op.bk], ['#psBox', op.ps]].forEach(([s, o]) => { const d = v && $(s, v); if (d) d.open = o; }); scrollTo(0, y); });
+  });
   const tw = $('#toWeb', b); if (tw) tw.onclick = sendWeb;
   $('#exp', b).onclick = () => A.copyCode($('#dataTx', b));
   $('#expF', b).onclick = () => A.saveFile();
@@ -835,7 +971,7 @@ A.route('taikhoan', async view => {
     if (s) { A.switchProfile(s.dataset.sw); A.paintTop(); A.render(); A.toast('Đã chuyển sang ' + A.prof().name); }
     if (d) { const p = A.profiles().find(x => x.id === d.dataset.del); if (p && await A.confirmBox(`Xoá người học “${p.name}” và toàn bộ tiến độ?`, 'Xoá')) { A.deleteProfile(p.id); A.paintTop(); A.render(); } }
   };
-  $('#addP', b).onsubmit = e => { e.preventDefault(); A.addProfile($('#addN', b).value.trim()); A.paintTop(); A.render(); A.toast('Đã tạo ' + A.prof().name); };
+  $('#addP', b).onsubmit = e => { e.preventDefault(); const n = $('#addN', b).value.trim(); A.addProfile(n); A.paintTop(); A.render(); A.toast('Đã tạo ' + A.prof().name); };
 });
 
 /* hộp chọn người học: dùng ảnh đại diện + cấp bậc */
@@ -844,7 +980,7 @@ A.profileBox = function () {
   oBox.apply(this, arguments);
   const box = $('#modal .box'); if (!box) return; const st = A.store();
   $$('[data-pid]', box).forEach(btn => { const p = A.profiles().find(x => x.id === btn.dataset.pid), w = btn.querySelector('.who'); if (p && w) w.outerHTML = A.avatar(p, 40); });
-  const lk = box.querySelector('a[href="#caidat"]'); if (lk) { lk.setAttribute('href', '#taikhoan'); lk.textContent = 'Quản lý trong Tài khoản'; }
+  const lk = box.querySelector('a[href="#caidat"]'); if (lk) { lk.setAttribute('href', '#taikhoan'); lk.textContent = 'Quản lý trong Hồ sơ người học'; }
 };
 
 /* Cài đặt: bỏ các mục đã chuyển sang Tài khoản */
@@ -857,9 +993,9 @@ A.render = async function () {
       $$('.sec', v).forEach(s => { const t = s.textContent; if (/Người học|được lưu ở đâu|Sao lưu & chuyển máy/.test(t)) { const nx = s.nextElementSibling; if (nx && nx.classList.contains('panel')) nx.remove(); s.remove(); } });
       $$('.firebox', v).forEach(x => x.remove());
       /* 4.0.0-beta.15: Cài đặt là tab riêng; Tài khoản mở từ ảnh đại diện. Dòng này chỉ đường và mở đúng menu ảnh đại diện (không dẫn thẳng tới trang Tài khoản để hai lối không trùng nhau) */
-      const pb = $('.pb', v); if (pb) { pb.insertAdjacentHTML('afterbegin', `<button type="button" class="toacct" id="toAcct">${A.avatar(A.prof(), 40)}<div><b>Tài khoản · ${esc(A.prof().name)}</b><small>Hồ sơ, đăng nhập & đồng bộ, sao lưu, người học: bấm ảnh đại diện ở góc trên bên phải</small></div><span aria-hidden="true">›</span></button>`); $('#toAcct', pb).onclick = () => A.acctMenu(); }
+      const pb = $('.pb', v); if (pb) { pb.insertAdjacentHTML('afterbegin', `<button type="button" class="toacct" id="toAcct">${A.avatar(A.prof(), 40)}<div><b>Hồ sơ người học · ${esc(A.prof().name)}</b><small>Trình độ, huy hiệu, hạng, khung, đăng nhập & đồng bộ, sao lưu, người học: bấm ảnh đại diện ở góc trên bên phải</small></div><span aria-hidden="true">›</span></button>`); $('#toAcct', pb).onclick = () => A.acctMenu(); }
     }
-    if (n === 'hoso' && v) { $$('.crumb', v).forEach(c => { if (!c.querySelector('a[href="#taikhoan"]')) c.insertAdjacentHTML('beforeend', ' <a href="#taikhoan">Tài khoản</a> ›'); }); }
+    if (n === 'hoso' && v) { $$('.crumb', v).forEach(c => { if (!c.querySelector('a[href="#taikhoan"]')) c.insertAdjacentHTML('beforeend', ' <a href="#taikhoan">Hồ sơ người học</a> ›'); }); }
   } catch (e) { console.warn(e); }
   return r;
 };

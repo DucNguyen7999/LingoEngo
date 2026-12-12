@@ -37,7 +37,7 @@ A.sideAcct = (g = groupOf((A.current || {}).name || 'home')) => {
   if (u) { sub = esc(u.email || 'Đã đăng nhập'); st = `<span class="sst ok" title="Đã đăng nhập, tiến độ tự đồng bộ">${A.ic('cloudok')}</span>`; }
   else if (f.on) { sub = 'Chưa đăng nhập'; st = `<span class="sst" title="Chưa đăng nhập, tiến độ chỉ lưu trên máy này">${A.ic('cloud')}</span>`; }
   else { try { sub = esc(A.rankText()); } catch (e) { sub = 'Tài khoản'; } }
-  return `<a class="sacct" href="#taikhoan"${g === 'taikhoan' ? ' aria-current="page"' : ''} title="Tài khoản${u ? ' · ' + esc(u.email || '') : ''}">${A.avatar ? A.avatar(pr, 34) : ''}<span class="stx"><b>${esc(pr.name || 'Tài khoản')}</b><small>${sub}</small></span>${st}</a>`;
+  return `<a class="sacct" href="#taikhoan"${g === 'taikhoan' ? ' aria-current="page"' : ''} title="Hồ sơ người học${u ? ' · ' + esc(u.email || '') : ''}">${A.avatar ? A.avatar(pr, 34) : ''}<span class="stx"><b>${esc(pr.name || 'Tài khoản')}</b><small>${sub}</small></span>${st}</a>`;
 };
 window.addEventListener('le-fire-user', () => document.querySelectorAll('#side .sacct').forEach(el => { el.outerHTML = A.sideAcct(); }));
 A.paintNav = function (name) {
