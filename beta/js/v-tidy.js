@@ -151,6 +151,8 @@ A.goBack = () => {
 const oPage = A.page;
 A.page = function (view) {
   const b = oPage.apply(this, arguments);
+  /* 4.1.0-beta.5: biểu tượng đầu tiêu đề tách riêng, để giao diện lễ (chữ tô màu chuyển sắc) không biến biểu tượng thành mảng màu */
+  try { const h1 = $('.hd h1', view), t = h1 ? h1.textContent : ''; const m = t.match(/^((?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*))\s*/u); if (m && h1.children.length === 0) h1.innerHTML = `<span class="h1e" aria-hidden="true">${m[1]}</span> ${esc(t.slice(m[0].length))}`; } catch (e) { }
   try {
     const n = (A.current || {}).name;
     if (n && !ROOTS.includes(n)) {

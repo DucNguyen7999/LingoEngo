@@ -2,7 +2,11 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.1.0 (12/12/2026, build 261212.1)
+## Có gì mới ở 4.1.0 (12/12/2026, build 261212.2)
+- 📱 Gọn cho điện thoại: thẻ sự kiện trên trang chủ thấp còn khoảng 200px (trước gần 490px), nên nút "Học từ mới" hiện ngay trên màn hình đầu. Thẻ chỉ còn tên dịp và đếm ngược, lời chào, 5 nút chơi nhanh và thanh nhiệm vụ; lời nhắn và từ của ngày chuyển vào trang sự kiện (màn hình rộng vẫn hiện trên thẻ). Thu gọn còn một dải thấp.
+- 🎮 Trang sự kiện sắp lại cho điện thoại: 6 hoạt động đưa lên ngay dưới đầu trang (3 ô một hàng), trò đang chơi hiện ngay dưới các ô (mở trang là trang trí), nhiệm vụ sự kiện xuống cuối; thêm hàng "từ của ngày" vuốt ngang, bấm để nghe.
+- 🎯 Trang Nhiệm vụ & EXP gom 3 loại nhiệm vụ vào một thanh chọn Hôm nay · Tuần · Sự kiện (có số đã xong), số liệu hôm nay và tuần này thành 3 ô; trang ngắn còn khoảng 2/3. Thẻ nhiệm vụ gọn hơn trên điện thoại (cả ở trang Tiến độ).
+- 🎨 Khi có giao diện lễ, biểu tượng đầu tiêu đề trang giữ đúng màu (trước đây bị tô thành một mảng màu).
 - 🎉 Sự kiện không tắt được nữa, chỉ thu gọn: thẻ sự kiện trên trang chủ bỏ nút ✕, thay bằng nút thu gọn ở góc. Thu gọn còn một dải nhỏ (biểu tượng, lời chào, nhiệm vụ n/4), bấm vào là mở lại; app nhớ thu gọn hay mở theo từng dịp trên máy. Trang Quản trị viên cũng bỏ công tắc tắt băng chào.
 - 🎮 Mỗi dịp lễ (19 dịp và mùa hè) có trang sự kiện riêng với 6 hoạt động: 🎁 Quà hôm nay (mỗi ngày một hộp quà, đoán từ tiếng Anh bên trong); trang trí cảnh của dịp (cây thông Giáng sinh, cây mai ngày Tết, đêm hội trăng rằm, ngôi nhà Halloween…: trả lời đúng một từ là treo thêm một món, đủ 24 món); 🃏 lật thẻ ghép đôi từ và nghĩa; 🔤 xếp chữ (xem hình, nghe, xếp chữ cái); 💌 thiệp chúc mừng (3 lời chúc tiếng Anh, gửi tới ai, hình dán, đọc to để chấm điểm, lưu ảnh); 🎯 đố nhanh 10 câu.
 - 🎯 Nhiệm vụ sự kiện, tính khi sự kiện đang diễn ra: mở quà 3 ngày khác nhau (dịp ngắn thì ít ngày hơn), trả lời đúng một nửa số từ của dịp (thường là 12 từ), thắng 2 trò chơi sự kiện, làm thiệp và đọc to lời chúc. Mỗi nhiệm vụ +25 EXP, xong cả 4 thêm +50 EXP và huy hiệu giới hạn của dịp năm đó (ví dụ "Giáng sinh 2026"). Có ở trang sự kiện và trang Nhiệm vụ & EXP.

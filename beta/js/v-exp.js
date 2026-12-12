@@ -94,8 +94,8 @@ A.route('nhiemvu', async view => {
   A.checkBadges();
   const P = A.P(), X = A.expOf(P), R = A.rankOf ? A.rankOf(P) : null, kid = isKid(P), W = weekList(P);
   const b = A.page(view, { crumbs: [['home', 'Hôm nay']], title: '🎯 Nhiệm vụ & EXP', sub: `EXP dùng để lên sao và lên hạng, cùng với thành tựu. ${kid ? 'Bé' : 'Bạn'} kiếm EXP bằng cách học thật và làm nhiệm vụ.` });
-  const top = `<section class="nvexp${R ? ' rkm-' + R.mat : ''}"><div class="nvx1"><small>Tổng EXP</small><b>${X.total.toLocaleString('vi')}</b><small>${fmtMin(X.time)} đã học = ${X.time.toLocaleString('vi')} EXP · nhiệm vụ = ${X.mis.toLocaleString('vi')} EXP</small></div>
-    <div class="nvx2"><span>⏱ Hôm nay đã học <b>${fmtMin(X.todayMin)}</b> <em>+${Math.floor(X.todayMin + 1e-6)} EXP</em></span><span>🎯 Nhiệm vụ hôm nay <em>+${X.todayMis} EXP</em></span><span>📅 Tuần này <em>+${X.week.toLocaleString('vi')} EXP</em></span></div>
+  const top = `<section class="nvexp${R ? ' rkm-' + R.mat : ''}"><div class="nvx1"><small>Tổng EXP</small><b>${X.total.toLocaleString('vi')}</b><small><span>${fmtMin(X.time)} đã học = ${X.time.toLocaleString('vi')} EXP</span> · <span>nhiệm vụ = ${X.mis.toLocaleString('vi')} EXP</span></small></div>
+    <div class="nvx2 nvx2g"><span>⏱ Hôm nay đã học<b>${fmtMin(X.todayMin)}</b><em>+${Math.floor(X.todayMin + 1e-6)} EXP</em></span><span>🎯 Nhiệm vụ<b>+${X.todayMis} EXP</b><i>hôm nay</i></span><span>📅 Tuần này<b>+${X.week.toLocaleString('vi')} EXP</b><i>học + nhiệm vụ</i></span></div>
     ${R ? `<div class="nvx3"><a href="#badges" class="nvrk">${A.rankChip(R)}</a>${A.rankBars(R)}<small>${A.rankNext(R)}</small></div>` : ''}</section>`;
   const how = `<details class="ib nvhow"><summary>Cách tính EXP</summary><ul>
     <li>⏱ <b>Học thật: 1 phút = 1 EXP.</b> Chỉ tính khi ${kid ? 'bé' : 'bạn'} đang ở bài học, app đang mở trước mặt và có thao tác (chạm, gõ, cuộn) trong 1 phút gần nhất, hoặc app đang đọc cho ${kid ? 'bé' : 'bạn'} nghe. Để treo app, ẩn app, chuyển sang app khác, đứng ở trang chủ, menu hay cài đặt: không tính. Tối đa 6 giờ mỗi ngày.</li>
@@ -104,6 +104,20 @@ A.route('nhiemvu', async view => {
     <li>🎉 <b>Nhiệm vụ sự kiện</b> (khi có dịp lễ hoặc sự kiện theo mùa): +${A.EV_RULE ? A.EV_RULE.m : 25} EXP mỗi nhiệm vụ, xong cả 4 thêm +${A.EV_RULE ? A.EV_RULE.all : 50} EXP và huy hiệu giới hạn.</li>
     <li>⭐ <b>EXP khác XP.</b> XP là điểm bài tập (mục tiêu ngày, chuỗi ngày). EXP là kinh nghiệm để lên sao, lên hạng: mỗi sao cần đủ cả thành tựu và EXP.</li>
     <li>🧾 Nhiệm vụ ${kid ? 'bé' : 'bạn'} đã xong trước bản này được tính bù EXP một lần.</li></ul></details>`;
-  b.innerHTML = `${top}${A.questCard ? A.questCard() : ''}${weekCard(W)}${A.evMissionsCard ? A.evMissionsCard() : ''}${histCard(P, X)}${how}`;
+  /* 4.1.0-beta.5: 3 loại nhiệm vụ gom vào một thanh chọn (điện thoại không phải cuộn qua 3 thẻ dài) */
+  const qn = A.questN ? A.questN() : 0, wn = W.list.filter(m => m.ok).length, ei = A.evMissionsInfo ? A.evMissionsInfo() : null;
+  const T = [['day', '🎯', 'Hôm nay', qn, 3, A.questCard ? A.questCard() : ''], ['week', '📅', 'Tuần', wn, 3, weekCard(W)]];
+  if (ei && A.evMissionsCard) T.push(['ev', ei.c.f[1], 'Sự kiện', ei.n, 4, A.evMissionsCard()]);
+  let cur = 'day'; try { cur = sessionStorage.getItem('le.nvtab') || 'day'; } catch (e) { }
+  if (!T.find(t => t[0] === cur)) cur = 'day';
+  const tabs = `<div class="nvtabs" role="tablist" aria-label="Loại nhiệm vụ" style="--n:${T.length}">${T.map(([id, ic, nm, n, z]) => `<button type="button" role="tab" class="nvtab${n >= z ? ' done' : ''}" id="nvt-${id}" data-nvt="${id}" aria-selected="${id === cur}" aria-controls="nvp-${id}"><span aria-hidden="true">${ic}</span><b>${nm}</b><small>${n >= z ? '✓' : `${n}/${z}`}</small></button>`).join('')}</div>
+    ${T.map(([id, , , , , h]) => `<div class="nvtp" role="tabpanel" id="nvp-${id}" aria-labelledby="nvt-${id}"${id === cur ? '' : ' hidden'}>${h}</div>`).join('')}`;
+  b.innerHTML = `${top}${tabs}${histCard(P, X)}${how}`;
+  const tb = [...b.querySelectorAll('.nvtab')];
+  tb.forEach(t => t.onclick = () => {
+    const id = t.dataset.nvt; try { sessionStorage.setItem('le.nvtab', id); } catch (e) { }
+    tb.forEach(x => x.setAttribute('aria-selected', String(x === t)));
+    b.querySelectorAll('.nvtp').forEach(p => { p.hidden = p.id !== 'nvp-' + id; });
+  });
 });
 })();

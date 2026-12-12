@@ -233,25 +233,28 @@ const CHEV = d => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="
 function festBanner(o, c, themed) {
   const k = o.f[0], fc = fcfg(k), L = A.evLook ? A.evLook(k) : null, st = styOf(k), ev = o.f[8] || '', nm = o.f[2];
   const hi = L ? L.hi : st[3], fxk = L ? L.fx : st[1], deco = st[4] || '';
-  const id = c ? c.id : k, mini = colGet(id), bits = c && A.evCardBits ? A.evCardBits(c) : { cd: '', acts: '', pill: '', prog: '' };
+  const id = c ? c.id : k, mini = colGet(id), bits = c && A.evCardBits ? A.evCardBits(c) : { acts: '', pill: '', bar: '', short: '' };
   const inl = !themed && L ? ` style="${L.vars}"` : '';
+  const lab = `${esc(nm)}${bits.short ? ` · <span class="fcdt">${esc(bits.short)}</span>` : ''}`;
   if (mini) return `<section class="fban fmini fb-${esc(k)}" data-k="${esc(k)}" data-id="${esc(id)}"${inl} aria-label="${esc(nm)}">
-    <button class="fminib" type="button" aria-expanded="false" aria-label="Mở thẻ sự kiện ${esc(nm)}"><span class="fme" aria-hidden="true">${o.f[1]}</span><span class="fmt"><small>${esc(nm)}</small><b class="fhi" lang="en">${esc(hi)}</b></span>${bits.pill}<span class="fcoli" aria-hidden="true">${CHEV(1)}</span></button></section>`;
+    <button class="fminib" type="button" aria-expanded="false" aria-label="Mở thẻ sự kiện ${esc(nm)}"><span class="fme" aria-hidden="true">${o.f[1]}</span><span class="fmt"><small>${lab}</small><b class="fhi" lang="en">${esc(hi)}</b></span>${bits.pill}<span class="fcoli" aria-hidden="true">${CHEV(1)}</span></button></section>`;
+  /* 4.1.0-beta.5: thẻ gọn cho điện thoại (đa số người học dùng điện thoại). Trên điện thoại chỉ còn: tên dịp + đếm ngược, lời chào,
+     5 nút chơi nhanh, tiến độ nhiệm vụ. Lời nhắn và từ của ngày chỉ hiện trên màn hình rộng (điện thoại xem ở trang sự kiện). */
   let ws = A.festWordsToday ? A.festWordsToday(k, 6) : [];
   if (!ws.length) ws = (FW[k] ? FW[k].split(';').map(x => x.split('|')) : (A.eventWords ? A.eventWords(ev || k) : [])).slice(0, 5);
   let li = 0; const letters = fxk === 'wave' && themed ? hi.split(' ').map(w => `<span class="fwrd">${[...w].map(ch => `<span style="--i:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ') : esc(hi);
-  const tw = Array.from({ length: 12 }, (_, i) => `<i class="tk" style="left:${(i * 37 + 5) % 96}%;top:${(i * 53 + 7) % 88}%;animation-delay:${((i * 0.43) % 3).toFixed(2)}s"></i>`).join('');
+  const tw = Array.from({ length: 9 }, (_, i) => `<i class="tk" style="left:${(i * 37 + 5) % 96}%;top:${(i * 53 + 7) % 88}%;animation-delay:${((i * 0.43) % 3).toFixed(2)}s"></i>`).join('');
   const fw = deco.includes('fireworks') ? [[16, 24, '#ffd43b', 0], [70, 18, '#ff8787', 1.1], [44, 12, '#74c0fc', 2.2], [86, 52, '#ffd43b', 3], [28, 60, '#ffa8a8', 1.7]].map(([x, y, col, d]) => `<i class="fw" style="left:${x}%;top:${y}%;--c:${col};animation-delay:${d}s"></i>`).join('') : '';
   const gar = deco.includes('garland') ? `<div class="garl" aria-hidden="true">${Array.from({ length: 30 }, (_, i) => `<i style="--c:${['#ff6b6b', '#ffd43b', '#69db7c', '#74c0fc', '#f783ac'][i % 5]};animation-delay:${((i % 4) * 0.35).toFixed(2)}s"></i>`).join('')}</div>` : '';
-  const art = deco.includes('moon') ? `<span class="fmoon"></span><span class="fbig">${o.f[1]}</span>` : `<span class="fbig${fxk === 'beat' ? ' beat' : ''}">${o.f[1]}</span>`;
-  const hasW = !!FESTS.find(f => f[0] === k);
-  return `<section class="fban fb-${esc(k)}" data-k="${esc(k)}" data-id="${esc(id)}"${inl} aria-label="${esc(nm)}">${gar}<div class="ffx" aria-hidden="true">${tw}${fw}</div>
-    <div class="ftx"><small class="flab">${o.f[1]} ${esc(nm)}</small><b class="fhi" lang="en">${letters}</b><p>${esc(fc.msg || o.f[7])}</p>${bits.cd}
+  return `<section class="fban fcomp fb-${esc(k)}" data-k="${esc(k)}" data-id="${esc(id)}"${inl} aria-label="${esc(nm)}">${gar}<div class="ffx" aria-hidden="true">${tw}${fw}</div>
+    <a class="fhd" href="#sukien-${esc(k)}" aria-label="Vào sự kiện ${esc(nm)}"><span class="fhe${deco.includes('moon') ? ' moon' : ''}${fxk === 'beat' ? ' beat' : ''}" aria-hidden="true">${o.f[1]}</span><span class="fht"><small class="flab">${lab}</small><b class="fhi" lang="en">${letters}</b></span></a>
+    <p class="fmsg">${esc(fc.msg || o.f[7])}</p>
     ${ws.length ? `<div class="fws">${ws.map(w => `<button class="fwd" data-say="${esc(w[0])}" title="Bấm để nghe"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join('')}</div>` : ''}
-    ${bits.acts}${bits.prog}
-    <div class="fbtns"><a class="btn fgo" href="#sukien-${esc(k)}">🎉 Vào sự kiện →</a>${hasW ? `<a class="fsub" href="#lehoi-${esc(k)}">📚 Từ vựng dịp này</a>` : ''}</div></div>
-    <div class="fart" aria-hidden="true">${art}</div><button class="fcol" type="button" aria-expanded="true" aria-label="Thu gọn thẻ sự kiện ${esc(nm)}" title="Thu gọn">${CHEV(0)}</button></section>`;
+    ${bits.acts}${bits.bar || `<div class="fpr"><a class="fgo2" href="#sukien-${esc(k)}">Vào sự kiện ›</a></div>`}
+    <button class="fcol" type="button" aria-expanded="true" aria-label="Thu gọn thẻ sự kiện ${esc(nm)}" title="Thu gọn">${CHEV(0)}</button></section>`;
 }
+/* lời nhắn của dịp (quản trị viên sửa được) — trang sự kiện hiện lời nhắn này */
+A.festMsg = k => { const f = FESTS.find(x => x[0] === k); return f ? (fcfg(k).msg || f[7]) : ''; };
 /* gắn nút: thu gọn / mở (chỉ đổi thẻ, không vẽ lại cả trang), quà hôm nay, nạp 6 từ của ngày */
 function bindBanner(v, o, c, themed) {
   const b = $('.fban', v); if (!b) return;
@@ -260,7 +263,7 @@ function bindBanner(v, o, c, themed) {
   const mb = $('.fminib', b); if (mb) mb.onclick = () => swap(false);
   $$('[data-evgift]', b).forEach(x => { x.onclick = () => A.evGift && A.evGift(x.dataset.evgift); });
   const k = o.f[0];
-  if (!mb && !(window.D && D.festw) && A.need) A.need('festw').then(() => { const ws = A.festWordsToday(k, 6); let box = $('.fws', b); if (!box && ws.length) { const p = $('.ftx > p', b); if (p) p.insertAdjacentHTML('afterend', '<div class="fws"></div>'); box = $('.fws', b); } if (box && ws.length) box.innerHTML = ws.map(w => `<button class="fwd" data-say="${esc(w[0])}" title="Bấm để nghe"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join(''); }).catch(() => { });
+  if (!mb && !(window.D && D.festw) && A.need) A.need('festw').then(() => { const ws = A.festWordsToday(k, 6); let box = $('.fws', b); if (!box && ws.length) { const p = $('.fmsg', b); if (p) p.insertAdjacentHTML('afterend', '<div class="fws"></div>'); box = $('.fws', b); } if (box && ws.length) box.innerHTML = ws.map(w => `<button class="fwd" data-say="${esc(w[0])}" title="Bấm để nghe"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join(''); }).catch(() => { });
 }
 function homeFest(v) {
   const op = preview || A.festNow(), hero = $('.hero', v);

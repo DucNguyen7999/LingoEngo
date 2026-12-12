@@ -95,6 +95,15 @@ const cdText = c => {
   return c.start ? `📅 Sự kiện bắt đầu từ ${vnD(c.start)}` : '';
 };
 A.evCountdown = cdText;
+/* đếm ngược ngắn cho nhãn thẻ trang chủ (4.1.0-beta.5) */
+const cdShort = c => {
+  const t = c.today;
+  if (c.day) { const n = dB(t, c.day); if (n > 0) return `còn ${n} ngày`; if (n === 0) return 'hôm nay!'; }
+  if (c.live && c.end) { const n = dB(t, c.end); return n > 0 ? `sự kiện còn ${n} ngày` : 'ngày cuối sự kiện'; }
+  if (c.live) return 'đang diễn ra';
+  return c.start ? `từ ${vnD(c.start)}` : '';
+};
+A.evCountShort = cdShort;
 
 /* ---------- nhiệm vụ sự kiện ---------- */
 const st = (c, P = A.P()) => {
@@ -145,7 +154,7 @@ A.evBadgeInfo = id => { const p = String(id).split('_'), k = p[1], y = p[2]; if 
 
 /* ---------- phần gắn vào thẻ sự kiện trên trang chủ (v-fest.js) ---------- */
 A.evCardBits = c => {
-  if (!c) return { cd: '', acts: '', pill: '', prog: '' };
+  if (!c) return { cd: '', acts: '', pill: '', prog: '', bar: '', short: '' };
   const L = missions(c), n = L.filter(m => m.ok).length, gOpen = giftOpen(c), sc = scn(c.k), k = esc(c.k);
   const cd = cdText(c);
   const pill = c.live ? `<span class="fpill"><span>🎯 ${n}/4</span>${gOpen ? '' : '<span class="fgift" title="Quà hôm nay chưa mở">🎁<i></i></span>'}</span>` : '<span class="fpill"><span>🎮 Chơi thử</span></span>';
@@ -156,8 +165,12 @@ A.evCardBits = c => {
     <a class="factb" href="#sukien-${k}-abc"><span aria-hidden="true">🔤</span>Xếp chữ</a>
     <a class="factb" href="#sukien-${k}-card"><span aria-hidden="true">💌</span>Thiệp</a></div>`;
   const prog = c.live ? `🎯 Nhiệm vụ sự kiện ${n}/4 · +${EV.m} EXP mỗi nhiệm vụ` : `🎮 Chưa tới ngày sự kiện: chơi thử được, nhiệm vụ tính khi sự kiện bắt đầu`;
-  return { cd: cd ? `<span class="fcd">${esc(cd)}</span>` : '', acts, pill, prog: `<span class="fprog">${esc(prog)}</span>` };
+  const bar = c.live ? `<div class="fpr"><span class="fprt">🎯 Nhiệm vụ ${n}/4</span><span class="fbar" aria-hidden="true"><i style="width:${Math.round(100 * n / 4)}%"></i></span><a class="fgo2" href="#sukien-${k}">Vào sự kiện ›</a></div>`
+    : `<div class="fpr"><span class="fprt">🎮 Chơi thử${c.start ? ` · nhiệm vụ tính từ ${vnD(c.start)}` : ''}</span><a class="fgo2" href="#sukien-${k}">Vào ›</a></div>`;
+  return { cd: cd ? `<span class="fcd">${esc(cd)}</span>` : '', acts, pill, prog: `<span class="fprog">${esc(prog)}</span>`, bar, short: cdShort(c) };
 };
+/* số nhiệm vụ sự kiện đã xong (cho thanh chọn ở trang Nhiệm vụ & EXP) */
+A.evMissionsInfo = () => { const c = A.evHome(); if (!c || !c.live) return null; return { c, n: missions(c).filter(m => m.ok).length }; };
 
 /* ---------- 🎁 quà mỗi ngày ---------- */
 A.evGift = (k, after) => {
@@ -231,7 +244,7 @@ const bindScene = (c, root) => {
       if (ok) {
         hit(c.k, i); if (learn(c.k, i)) A.count('newword'); A.addXP(1, 'Trang trí sự kiện'); A.save();
         b.classList.add('on', 'pop'); b.textContent = w[2]; b.setAttribute('aria-label', w[0]);
-        const sn = $('.sksn', root); if (sn) sn.textContent = `${got(c.k).length}/${W.length}`;
+        const sn = $('.sksn', root); if (sn) sn.textContent = `${got(c.k).length}/${W.length}`; const dt = document.querySelector('.skab[data-act="deco"] small'); if (dt) dt.textContent = `${got(c.k).length}/${W.length} món`;
         setTimeout(() => { q.innerHTML = `<p class="sksok">🎉 Đã treo <b lang="en">${esc(w[0])}</b> ${w[2]}! Chạm ô trống khác để treo tiếp.</p>`; evCheck(c); updMissions(c); }, 700);
       } else { A.miss && A.miss(w[0], w[1], 'event'); setTimeout(() => { q.innerHTML = `<p class="mute">Chưa đúng: “${esc(w[1])}” là <b lang="en">${esc(w[0])}</b>. Chạm lại ô này để thử lần nữa.</p>`; }, 1300); }
     };
@@ -388,13 +401,14 @@ const statusLine = c => { if (!c.live) return '🎮 Chưa tới thời gian sự
 const bindMissions = (c, v) => { $$('.skmw [data-go]', v).forEach(b => b.onclick = () => run(c, v, b.dataset.go)); };
 const run = (c, v, act) => {
   const z = $('#skz', v);
-  if (act === 'gift') return A.evGift(c.k, () => { updMissions(ctxOf(c.k)); const gb = $('.skab[data-act="gift"] small', v); if (gb) gb.textContent = 'Đã mở hôm nay ✓'; });
-  if (act === 'deco') { const d = $('#skdeco', v); d && d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (act === 'gift') return A.evGift(c.k, () => { updMissions(ctxOf(c.k)); const gb = $('.skab[data-act="gift"] small', v); if (gb) gb.textContent = 'Đã mở ✓'; });
   if (act === 'quiz' || act === 'words') return A.go('lehoi-' + c.k);
   if (!z) return;
   z.onclick = null;
-  if (act === 'mem') memory(c, z); else if (act === 'abc') scramble(c, z); else if (act === 'card') cardMaker(c, z); else return;
-  setTimeout(() => z.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  if (act === 'deco') { z.innerHTML = sceneHTML(c); bindScene(c, z); }
+  else if (act === 'mem') memory(c, z); else if (act === 'abc') scramble(c, z); else if (act === 'card') cardMaker(c, z); else return;
+  $$('.skab', v).forEach(x => { const on = x.dataset.act === act; x.classList.toggle('on', on); if (on) x.setAttribute('aria-pressed', 'true'); else x.removeAttribute('aria-pressed'); });
+  const r = z.getBoundingClientRect(); if (r.top < 70 || r.top > innerHeight * 0.55) setTimeout(() => z.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 };
 
 A.route('sukien', async (view, args) => {
@@ -411,26 +425,27 @@ A.route('sukien', async (view, args) => {
   const c = ctxOf(k), L = look(k), W = words(k), f = c.f, sc = scn(k), act = args[1];
   A.remember && A.remember('sukien-' + k, 'Sự kiện ' + f[2]);
   evCheck(c);
-  const b = A.page(view, { crumbs: [['home', 'Hôm nay'], ['event', 'Sự kiện']], title: `${f[1]} Sự kiện ${f[2]}`, sub: c.live ? 'Đang diễn ra: chơi các hoạt động, làm nhiệm vụ sự kiện để nhận EXP và huy hiệu giới hạn.' : 'Chưa tới thời gian sự kiện: bạn vẫn chơi thử được; quà, nhiệm vụ và EXP tính khi sự kiện bắt đầu.' });
+  const b = A.page(view, { crumbs: [['home', 'Hôm nay'], ['event', 'Sự kiện']], title: `${f[1]} Sự kiện ${f[2]}`, sub: c.live ? 'Chơi để học từ của dịp; nhiệm vụ sự kiện cho EXP và huy hiệu giới hạn.' : 'Chưa tới ngày sự kiện: chơi thử được; quà, nhiệm vụ và EXP tính khi sự kiện bắt đầu.' });
   curView = view;
   const tw = Array.from({ length: 10 }, (_, i) => `<i class="tk" style="left:${(i * 37 + 5) % 96}%;top:${(i * 53 + 7) % 88}%;animation-delay:${((i * 0.43) % 3).toFixed(2)}s"></i>`).join('');
   const lh = c.k !== 'summer' && ((window.D || {}).festw || {})[k];
-  const tiles = [['gift', '🎁', 'Quà hôm nay', !c.live ? 'Có trong thời gian sự kiện' : giftOpen(c) ? 'Đã mở hôm nay ✓' : 'Mở quà, đoán từ, +2 XP'],
-    ['deco', sc[1], 'Trang trí', `Trả lời để treo món trang trí · ${got(k).length}/${W.length}`],
-    ['mem', '🃏', 'Lật thẻ ghép đôi', '6 cặp từ · nhớ nghĩa'],
-    ['abc', '🔤', 'Xếp chữ', 'Nghe và xếp 5 từ'],
-    ['card', '💌', 'Thiệp chúc mừng', 'Đọc to lời chúc, lưu ảnh'],
-    ...(lh ? [['quiz', '🎯', 'Đố nhanh 10 câu', `${W.length} từ có câu ví dụ`]] : [])];
+  const tiles = [['gift', '🎁', 'Quà hôm nay', !c.live ? 'Khi có sự kiện' : giftOpen(c) ? 'Đã mở ✓' : 'Chưa mở'],
+    ['deco', sc[1], 'Trang trí', `${got(k).length}/${W.length} món`],
+    ['mem', '🃏', 'Lật thẻ', '6 cặp từ'],
+    ['abc', '🔤', 'Xếp chữ', '5 từ'],
+    ['card', '💌', 'Làm thiệp', 'Đọc to, lưu ảnh'],
+    ...(lh ? [['quiz', '🎯', 'Đố nhanh', '10 câu']] : [])];
+  const msg = A.festMsg ? A.festMsg(k) : '';
+  let wd = A.festWordsToday ? A.festWordsToday(k, 6) : []; if (!wd.length) wd = W.slice(0, 6);
   b.innerHTML = `<section class="skh" style="${L.vars}"><div class="skhx" aria-hidden="true">${tw}</div>
-      <div class="skht"><small>${f[1]} ${esc(f[2])}${c.start ? ` · ${vnD(c.start)}${c.end ? ' – ' + vnD(c.end) : ''}` : ''}</small><b class="skhi" lang="en">${esc(L.hi)}</b>
-      <span class="skcd2">${esc(cdText(c))}</span><span class="skhs">${esc(statusLine(c))}</span></div><span class="skhe" aria-hidden="true">${sc[1]}</span></section>
+      <div class="skht"><small>${esc(f[2])}${c.start ? ` · ${vnD(c.start)}${c.end ? ' – ' + vnD(c.end) : ''}` : ''}</small><b class="skhi" lang="en">${esc(L.hi)}</b>
+      ${msg ? `<span class="skhm">${esc(msg)}</span>` : ''}<span class="skcd2">${esc(cdText(c))}</span><span class="skhs">${esc(statusLine(c))}</span></div><span class="skhe" aria-hidden="true">${sc[1]}</span></section>
+    ${wd.length ? `<div class="skwd" role="group" aria-label="Từ của ngày (bấm để nghe)">${wd.map(w => `<button type="button" class="skwc" data-say="${esc(w[0])}"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join('')}</div>` : ''}
+    <div class="ska" role="group" aria-label="Hoạt động sự kiện">${tiles.map(([a, e, t, s]) => `<button type="button" class="skab${a === 'deco' ? ' on' : ''}" data-act="${a}"${a === 'deco' ? ' aria-pressed="true"' : ''}><span class="skai" aria-hidden="true">${e}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>
+    <div id="skz" class="skz">${sceneHTML(c)}</div>
     ${mCard(c)}
-    <h2 class="hubh">🎮 Hoạt động</h2>
-    <div class="ska">${tiles.map(([a, e, t, s]) => `<button type="button" class="skab" data-act="${a}"><span class="skai" aria-hidden="true">${e}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>
-    <div id="skz" class="skz"></div>
-    ${sceneHTML(c)}
     <p class="small mute skft">${lh ? `<a href="#lehoi-${esc(k)}">📚 Xem đủ ${W.length} từ của dịp này</a> · ` : ''}<a href="#event">🎊 Sự kiện khác</a> · Nhiệm vụ sự kiện: mỗi nhiệm vụ +${EV.m} EXP, xong cả 4 thêm +${EV.all} EXP và huy hiệu giới hạn (tính vào thành tựu huy hiệu sự kiện).</p>`;
-  bindMissions(c, view); bindScene(c, b);
+  bindMissions(c, view); bindScene(c, $('#skz', b));
   b.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t) run(c, view, t.dataset.act); });
   if (act) setTimeout(() => run(c, view, act === 'gift' ? 'gift' : act), 120);
 });
