@@ -21,6 +21,8 @@ A.addXP = function (n, why) {
     if (+n > 0 && !ONBOARD.has(nm)) {
       const h = new Date().getHours(); P.flags = P.flags || {}; if (h >= 22 || h < 4) P.flags.owl = 1; if (h >= 4 && h < 7) P.flags.early = 1;
       const z = A.zoneOf(nm); if (z) { const c = cd(); c[{ kids: 'xk', gen: 'xg', ielts: 'xi' }[z]] = 1; }
+      /* 4.1.1-beta.1: XP theo từng trang trong ngày, để nhiệm vụ người lớn đo việc học ở khu Phổ thông / IELTS */
+      if (nm) { const c = cd(); c.rx = c.rx || {}; c.rx[nm] = (c.rx[nm] || 0) + +n; }
       if (nm && !(A.NOSTUDY && A.NOSTUDY.has(nm))) { P.seenX = P.seenX || {}; if (!P.seenX[nm]) P.seenX[nm] = today(); }
     }
     checkQuests();
@@ -37,10 +39,35 @@ const SPECIAL = [ // theo thứ trong tuần (0 = CN)
   ['game', '🎮', 'Chơi 3 lượt trò chơi', 3, '#games', ['game', 'kplay']],
   ['les', '📚', 'Hoàn thành 2 bài học / bài tập mới', 2, '#map', null],
   ['fun', '🎵', 'Đọc 1 truyện, hát 1 bài hoặc chơi 2 lượt', 2, '#kplay', ['kstory', 'ksong', 'game', 'kplay']]];
+/* 4.1.1-beta.1: nhiệm vụ thứ 3 của người lớn tách hẳn khỏi khu Trẻ em: theo khu đã chọn (Phổ thông, IELTS) và trình độ.
+   Đo bằng XP kiếm được trong ngày ở các trang của khu (c.rx), nên làm bài nào trong khu cũng tính. */
+const RX_GEN = ['gen', 'vocab', 'phr', 'dlg', 'gram', 'moet', 'exam', 'read', 'cloze', 'stress', 'lis'];
+const RX_IEL = ['ielts', 'il', 'ir', 'w1', 'w2', 'spk', 'colo', 'sp26', 'ietrend'];
+const RX_IRL = ['il', 'ir'], RX_GRL = ['read', 'lis', 'dlg'];
+const rxSum = (c, L) => L.reduce((n, r) => n + ((c.rx || {})[r] || 0), 0);
+const adultSp = (P, dow, c) => {
+  const Z = A.myZones ? A.myZones(P) : ['gen', 'ielts'], g = Z.includes('gen'), i = Z.includes('ielts');
+  const l = A.myLevel && A.myLevel(P), ix = l && !l.kid ? l.idx : 1, T = ix <= 0 ? 20 : ix <= 2 ? 30 : 40;
+  const GEN = ['zg', '🎓', `Học Phổ thông: đạt ${T} XP (từ vựng, ngữ pháp, hội thoại, đọc, nghe)`, T, '#gen', rxSum(c, RX_GEN)];
+  const IEL = ['zi', '🎯', `Học IELTS: đạt ${T} XP (Reading, Listening, Speaking, Writing)`, T, '#ielts', rxSum(c, RX_IEL)];
+  const IRL = ['zr', '📖', `IELTS Reading hoặc Listening: đạt ${T} XP`, T, '#ielts', rxSum(c, RX_IRL)];
+  const GRL = ['zr', '📖', `Đọc, nghe hoặc hội thoại Phổ thông: đạt ${T} XP`, T, '#gen', rxSum(c, RX_GRL)];
+  switch (dow) {
+    case 1: return g ? GEN : i ? IEL : null;
+    case 3: return ['spk', '🗣', i ? 'Luyện nói 1 lần (IELTS Speaking, micro hoặc nói với AI)' : 'Luyện nói 1 lần (micro, đóng vai hoặc nói với AI)', 1, i ? '#sp26' : '#aitalk', (c.speak || 0) + (c.aitalk || 0) + (c.roleplay || 0)];
+    case 4: return ['nw', '📘', `Học ${l && l.nw ? Math.min(10, l.nw) : 10} từ mới`, l && l.nw ? Math.min(10, l.nw) : 10, '#newwords', c.newword || 0];
+    case 5: return i ? IRL : g ? GRL : null;
+    case 6: return i ? IEL : g ? GEN : null;
+    default: return null;
+  }
+};
 const quests = (k = today()) => {
   const P = A.P(), c = (A.P().cd || {})[k] || {}, d = new Date(k + 'T12:00:00'), lk = A.myLevel && A.myLevel(), kid = A.isKid ? A.isKid() : !!(lk && lk.kid), sp0 = SPECIAL[d.getDay()];
   /* 4.0.0-beta.11: hồ sơ trẻ em: nhiệm vụ chỉ dẫn tới khu Trẻ em */
-  const sp = !kid ? sp0 : sp0[0] === 'srs' ? ['kp', '🎪', 'Chơi 3 lượt Bé vui chơi hoặc trò chơi', 3, '#kplay', ['kplay', 'game', 'kpuzzle']]
+  const ad = kid ? null : adultSp(P, d.getDay(), c);
+  if (ad) return [['daily', '⚡', 'Hoàn thành Thử thách hôm nay', 1, '#daily', P.done['daily:' + k] ? 1 : 0],
+    ['xp', '⭐', `Đạt mục tiêu ${A.S().goal} XP trong ngày`, A.S().goal, '#review', P.days[k] || 0], ad];
+  const sp = !kid ? (sp0[0] === 'fun' || sp0[0] === 'game' ? SPECIAL[0] : sp0) : sp0[0] === 'srs' ? ['kp', '🎪', 'Chơi 3 lượt Bé vui chơi hoặc trò chơi', 3, '#kplay', ['kplay', 'game', 'kpuzzle']]
     : sp0[0] === 'game' ? ['game', '🎮', 'Chơi 3 lượt trò chơi của bé', 3, '#kplay', ['game', 'kplay', 'kpuzzle']]
     : sp0[0] === 'spk' ? ['spk', '🗣', 'Luyện nói 1 lần (nói với bạn AI hoặc ghi âm nói theo)', 1, '#aitalk', ['speak', 'aitalk', 'krec']]
     : sp0[0] === 'les' ? ['les', '📚', 'Hoàn thành 2 bài học / trò chơi mới', 2, '#kids', null] : sp0;
