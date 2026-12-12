@@ -2,7 +2,9 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.1.1 (12/12/2026, build 261212.7)
+## Có gì mới ở 4.1.1 (12/12/2026, build 261212.8)
+- ☁️ Bản chính thức và bản beta dùng chung tiến độ học: đăng nhập cùng một tài khoản (Google hoặc email) là tiến độ có trên mọi máy, dù bạn mở bản nào. Lần đầu mở bản mới, tiến độ beta trước đây được gộp vào tài khoản một lần.
+- 🔒 Đồng bộ an toàn hơn: khi hai nơi cùng có tiến độ (hai máy, hoặc bản chính và beta), app gộp từng phần thay vì lấy cả khối của bên lưu sau. XP, EXP, phút học lấy số lớn hơn; từ đã thuộc, bài đã làm, huy hiệu, ngày học, khung được giữ đủ của cả hai bên; thẻ ôn lấy lần ôn gần nhất. Máy chưa học gì không bao giờ ghi đè tiến độ trên tài khoản.
 - 🎯 Nhiệm vụ hôm nay của người lớn tách hẳn khỏi khu Trẻ em: không còn nhiệm vụ "Đọc 1 truyện, hát 1 bài hoặc chơi 2 lượt" hay trò chơi của bé. Hồ sơ trẻ em vẫn chỉ có nhiệm vụ của bé.
 - 🎓 Nhiệm vụ mới cho người lớn theo khu bạn chọn và trình độ: Thứ Hai học Phổ thông (đạt 20–40 XP tuỳ trình độ ở từ vựng, ngữ pháp, hội thoại, đọc, nghe); Thứ Năm học 10 từ mới; Thứ Sáu IELTS Reading hoặc Listening (chưa chọn IELTS thì là đọc, nghe, hội thoại Phổ thông); Thứ Bảy học IELTS (Reading, Listening, Speaking, Writing). Thứ Tư luyện nói dẫn thẳng tới IELTS Speaking nếu bạn học IELTS. Chủ nhật ôn thẻ, Thứ Ba làm 2 bài như cũ.
 - 📊 App ghi XP bạn kiếm ở từng trang trong ngày, nên làm bài nào trong khu cũng được tính cho nhiệm vụ của khu đó.

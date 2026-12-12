@@ -1094,5 +1094,5 @@ let migDone = false;
 const oRender2 = A.render;
 A.render = async function () { if (!migDone) { migDone = true; migrateAll(); } return oRender2.apply(this, arguments); };
 setTimeout(applyBg, 0);
-if (A.channel) setTimeout(() => { try { if (A.seededFromMain && !localStorage.getItem('lingoengo.betaseen')) { localStorage.setItem('lingoengo.betaseen', '1'); A.toast('Bản BETA: đã chép tiến độ bản chính để thử. Bản chính không bị thay đổi.'); } } catch (e) { } }, 1800);
+if (A.channel) setTimeout(() => { try { if ((A.seededFromMain || A.mergedFromMain) && !localStorage.getItem('lingoengo.betaseen')) { localStorage.setItem('lingoengo.betaseen', '1'); A.toast('Bản BETA dùng chung tiến độ với bản chính. Đăng nhập cùng tài khoản là đồng bộ trên mọi máy.'); } } catch (e) { } }, 1800);
 })();

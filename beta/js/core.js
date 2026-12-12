@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '4.1.1', build: '261212.7', channel: window.LE_CHANNEL || '' };
+const App = window.App = { routes: {}, ver: '4.1.1', build: '261212.8', channel: window.LE_CHANNEL || '' };
 if (App.channel) App.ver += '-' + App.channel + '.' + (window.LE_BETA || 1);
 const D = window.D = window.D || {};
 
@@ -69,11 +69,17 @@ App.needKids = () => App.need('kids', 'camx', ...IMGK).then(r => { const K = D.k
 App.src = f => { for (const k of IMGK) if (D[k] && D[k][f]) return D[k][f]; return 'img/' + f; };
 
 /* ---------- lưu trữ (localStorage, có dự phòng trong bộ nhớ) ---------- */
-/* 4.0.0: kênh beta (window.LE_CHANNEL='beta') dùng kho riêng 'thta.beta.v1' + IndexedDB riêng; lần đầu chép (chỉ đọc) tiến độ bản chính. KHÔNG bao giờ ghi vào 'thta.v1' từ bản beta. */
+/* 4.0.0: kênh beta (window.LE_CHANNEL='beta') dùng kho riêng 'thta.beta.v1' + IndexedDB riêng. KHÔNG bao giờ ghi vào 'thta.v1' từ bản beta (tránh 2 thẻ đè nhau).
+   4.1.1-beta.2: bản chính và beta CHUNG tiến độ: mỗi lần mở, beta gộp (theo từng trường) tiến độ bản chính trên máy này vào kho của mình; trên mạng cả hai dùng chung users/<uid>/p. */
 const KEY = App.channel ? 'thta.' + App.channel + '.v1' : 'thta.v1';
 let mem = null, canStore = true;
 function readStore() {
-  try { let s = localStorage.getItem(KEY); if (!s && App.channel) { s = localStorage.getItem('thta.v1'); if (s) App.seededFromMain = true; } return s ? JSON.parse(s) : null; } catch (e) { canStore = false; return null; }
+  try {
+    const rd = k => { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; };
+    let s = rd(KEY);
+    if (App.channel) { const m = rd('thta.v1'); if (m && m.profiles && m.p) { if (!s) { s = m; App.seededFromMain = true; } else { const g = mergeStores(s, m); if (!sameStore(g, s)) { s = g; App.mergedFromMain = true; } } } }
+    return s;
+  } catch (e) { canStore = false; return null; }
 }
 /* 3.8.0: bản sao thứ hai trong IndexedDB (cùng máy). localStorage hỏng / đầy / bị xoá riêng thì vẫn còn bản này. */
 const IDB = (() => {
@@ -102,12 +108,86 @@ function initStore() {
     try { localStorage.setItem(KEY + '.backup', JSON.stringify({ from: mem.appVer, at: new Date().toISOString(), data: mem })); } catch (e) { }
     App.upgradedFrom = mem.appVer;
   }
-  if (mem.appVer !== App.ver) { mem.appVer = App.ver; mem.schema = 2; App.save(true, true); }
+  if (mem.appVer !== App.ver || App.mergedFromMain) { mem.appVer = App.ver; mem.schema = 2; App.save(true, true); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
 }
 let saveT = 0;
 /* có tiến độ thật chưa (máy mới, chưa học gì thì không được ghi đè bản trên mây) */
 function hasProgress(m) { return !!m && m.profiles.some(p => { const d = m.p[p.id] || {}; return d.xp > 0 || Object.keys(d.done || {}).length || Object.keys(d.known || {}).length || Object.keys(d.srs || {}).length || Object.keys(d.writing || {}).length; }); }
+/* ---------- 4.1.1-beta.2: GỘP tiến độ theo từng trường (không ghi đè cả khối) ----------
+   Dùng khi gộp bản chính ↔ beta, máy này ↔ tài khoản. Không bao giờ làm mất tiến độ của bên nào:
+   số đếm/XP/EXP lấy lớn hơn, danh sách (đã thuộc, bài đã làm, huy hiệu, ngày học…) lấy hợp của hai bên,
+   thẻ ôn tập lấy bản ôn gần nhất, chuỗi ngày lấy bản học gần nhất; còn cài đặt/lựa chọn thì bên lưu sau thắng. */
+const isO = x => !!x && typeof x === 'object' && !Array.isArray(x);
+function deepM(n, o) {
+  if (n === undefined || n === null) return o === undefined ? n : o;
+  if (o === undefined || o === null) return n;
+  if (Array.isArray(n) && Array.isArray(o)) { if (n.concat(o).every(x => x === null || typeof x !== 'object')) { const r = n.slice(); o.forEach(x => { if (!r.includes(x)) r.push(x); }); return r; } return n; }
+  if (isO(n) && isO(o)) { const r = {}; new Set([...Object.keys(o), ...Object.keys(n)]).forEach(k => { r[k] = deepM(n[k], o[k]); }); return r; }
+  if (typeof n === 'number' && typeof o === 'number') return Math.max(n, o);
+  return n;
+}
+/* trường là "lựa chọn" (bên lưu sau thắng cả khối) và trường mà từng mục là lựa chọn (bên lưu sau thắng theo mục) */
+const M_NEW = new Set(['lvl', 'place', 'zones', 'who', 'band', 'freeze', 'pet']);
+const M_NEWKEY = new Set(['miss', 'cd', 'nw']);
+function mergeP(n, o) {
+  if (!o) return n; if (!n) return o;
+  const r = {};
+  new Set([...Object.keys(o), ...Object.keys(n)]).forEach(k => {
+    const a = n[k], b = o[k];
+    if (a === undefined) { r[k] = b; return; } if (b === undefined) { r[k] = a; return; }
+    if (k === 'reg') r[k] = a || b;
+    else if (M_NEW.has(k)) r[k] = a;
+    else if (M_NEWKEY.has(k) && isO(a) && isO(b)) r[k] = Object.assign({}, b, a);
+    else if (k === 'srs' && isO(a) && isO(b)) {
+      /* thẻ [hạn, khoảng, ef, lần, quên]: ngày ôn gần nhất = hạn − khoảng → giữ bản ôn sau cùng */
+      const s = Object.assign({}, b); const last = c => Array.isArray(c) ? (c[0] || 0) - (c[1] || 0) : -1e9;
+      Object.keys(a).forEach(id => { const x = a[id], y = b[id]; if (!y) { s[id] = x; return; } const lx = last(x), ly = last(y); s[id] = lx > ly ? x : ly > lx ? y : ((x[3] || 0) + (x[4] || 0) >= (y[3] || 0) + (y[4] || 0) ? x : y); });
+      r[k] = s;
+    } else if (k === 'streak' && isO(a) && isO(b)) {
+      const la = a.last || '', lb = b.last || '', w = la > lb ? a : lb > la ? b : ((a.count || 0) >= (b.count || 0) ? a : b);
+      r[k] = Object.assign({}, b, a, { last: w.last, count: w.count || 0, best: Math.max(a.best || 0, b.best || 0, w.count || 0) });
+    } else r[k] = deepM(a, b);
+  });
+  return r;
+}
+const nmKey = s => String(s || '').trim().toLowerCase();
+function mergeStores(a, b) {
+  const ok = x => x && Array.isArray(x.profiles) && x.profiles.length && x.p;
+  if (!ok(b)) return a; if (!ok(a)) return b;
+  if (!hasProgress(b)) return a; if (!hasProgress(a)) return b;
+  const bNew = (b.savedAt || 0) > (a.savedAt || 0), N = bNew ? b : a, O = bNew ? a : b;
+  const del = Object.assign({}, O.delP || {}, N.delP || {});
+  const profs = N.profiles.map(p => Object.assign({}, p)), P = {}, map = {};
+  N.profiles.forEach(p => { P[p.id] = N.p[p.id]; });
+  O.profiles.forEach(p => {
+    let id = p.id;
+    if (!profs.some(x => x.id === id)) {
+      /* cùng tên nhưng khác mã (đăng ký riêng ở 2 nơi) → cùng một người học */
+      const twin = profs.find(x => nmKey(x.name) === nmKey(p.name) && !O.profiles.some(y => y.id === x.id) && !Object.values(map).includes(x.id));
+      if (twin) id = twin.id; else profs.push(Object.assign({}, p));
+    } else { const i = profs.findIndex(x => x.id === id); profs[i] = Object.assign({}, p, profs[i]); }
+    map[p.id] = id;
+    P[id] = mergeP(P[id], O.p[p.id]);
+  });
+  const keep = profs.filter(p => !del[p.id]);
+  const out = Object.assign({}, O, N, { profiles: keep.length ? keep : profs, p: {}, set: Object.assign({}, O.set || {}, N.set || {}), savedAt: Math.max(a.savedAt || 0, b.savedAt || 0) });
+  if (Object.keys(del).length) out.delP = del;
+  out.profiles.forEach(p => { out.p[p.id] = P[p.id] || blankData(); });
+  if (!out.profiles.some(p => p.id === out.cur)) out.cur = out.profiles.some(p => p.id === map[out.cur]) ? map[out.cur] : out.profiles[0].id;
+  return out;
+}
+/* so sánh nội dung (bỏ qua thứ tự khoá, mốc lưu, phiên bản) */
+const stab = x => Array.isArray(x) ? '[' + x.map(stab).join(',') + ']' : isO(x) ? '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + stab(x[k])).join(',') + '}' : JSON.stringify(x === undefined ? null : x);
+function sameStore(a, b) { if (!a || !b) return a === b; const f = x => stab({ pr: x.profiles, p: x.p, set: x.set, cur: x.cur, del: x.delP || null }); return f(a) === f(b); }
+App.mergeStores = mergeStores;
+App.sameStore = sameStore;
+/* gộp một bản khác (từ tài khoản / bản chính) vào tiến độ đang dùng; trả về true nếu tiến độ trên máy đổi */
+App.mergeIn = (d, msg) => {
+  if (!d || !d.profiles || !d.p) return false;
+  const g = mergeStores(mem, d); if (sameStore(g, mem)) return false;
+  return App.adoptStore(g, msg);
+};
 App.save = function (now, quiet) {
   clearTimeout(saveT);
   const go = () => { if (!quiet && hasProgress(mem)) mem.savedAt = Date.now(); const js = JSON.stringify(mem); try { localStorage.setItem(KEY, js); canStore = true; } catch (e) { canStore = false; } IDB.put(KEY, js).then(r => { idbOK = r !== null; }); App.cloudPush && App.cloudPush(); App.onSaved && App.onSaved(); };
@@ -117,9 +197,10 @@ App.idbCheck = async () => {
   try {
     const js = await IDB.get(KEY); if (!js) { if (hasProgress(mem)) IDB.put(KEY, JSON.stringify(mem)); return; }
     idbOK = true; const d = JSON.parse(js); if (!d || !d.profiles || !d.p) return;
-    if (hasProgress(d) && (!hasProgress(mem) || (d.savedAt || 0) > (mem.savedAt || 0))) {
+    const g = mergeStores(mem, d); /* 4.1.1-beta.2: gộp theo trường thay vì lấy cả khối */
+    if (hasProgress(d) && !sameStore(g, mem)) {
       try { if (hasProgress(mem)) localStorage.setItem(KEY + '.before-idb', JSON.stringify(mem)); } catch (e) { }
-      mem = d; initStoreFix(); mem.appVer = App.ver; try { localStorage.setItem(KEY, JSON.stringify(mem)); canStore = true; } catch (e) { }
+      mem = g; initStoreFix(); mem.appVer = App.ver; try { localStorage.setItem(KEY, JSON.stringify(mem)); canStore = true; } catch (e) { }
       App.paintTop && App.paintTop(); App._noScroll = true; App.render && App.render(); App.toast('Đã khôi phục tiến độ đã lưu trên máy này');
     }
   } catch (e) { }
@@ -189,7 +270,7 @@ App.switchProfile = id => { if (mem.p[id]) { mem.cur = id; App.save(true); } };
 App.renameProfile = (id, name) => { const p = mem.profiles.find(x => x.id === id); if (p && name.trim()) { p.name = name.trim().slice(0, 30); App.save(); } };
 App.deleteProfile = function (id) {
   if (mem.profiles.length < 2) return false;
-  mem.profiles = mem.profiles.filter(p => p.id !== id); delete mem.p[id];
+  mem.profiles = mem.profiles.filter(p => p.id !== id); delete mem.p[id]; (mem.delP = mem.delP || {})[id] = Date.now();
   if (mem.cur === id) mem.cur = mem.profiles[0].id; App.save(true); return true;
 };
 App.exportData = () => JSON.stringify({ app: 'tu-hoc-tieng-anh', ver: App.ver, at: new Date().toISOString(), data: mem });

@@ -9,9 +9,11 @@ const inClaude = /claude|anthropic/.test(location.hostname);
 A.fire = { on: !!(CFG && CFG.apiKey && !inClaude), user: null, state: 'off' };
 if (!A.fire.on) return;
 const V = '13.4.0', CDN = `https://www.gstatic.com/firebasejs/${V}/`;
-const CHUNK = 200000, PC = A.channel ? 'p' + A.channel[0] : 'p'; /* beta → users/<uid>/pb */
+/* 4.1.1-beta.2: bản chính và beta dùng CHUNG users/<uid>/p và GỘP theo từng trường (A.mergeStores) thay vì bản mới hơn thay cả khối.
+   users/<uid>/pb (tiến độ riêng của beta trước đây) được gộp vào p một lần trên mỗi máy rồi để nguyên làm bản dự phòng. */
+const CHUNK = 200000, PC = 'p', PBM = 'lingoengo.pbm.';
 let F = null, auth = null, fs = null, uid = null, unsub = null, wT = 0, busy = false, again = false, lastRemote = 0;
-const dev = (() => { try { let d = localStorage.getItem('lingoengo.dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('lingoengo.dev', d); } return d; } catch (e) { return 'x'; } })();
+const dev = (() => { try { let d = localStorage.getItem('lingoengo.dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('lingoengo.dev', d); } return d + (A.channel ? '.' + A.channel : ''); } catch (e) { return 'x'; } })(); /* beta có mã máy riêng để bản chính cùng máy vẫn nhận được bản beta ghi */
 const setSt = (state, msg) => { A.fire.state = state; A.cloud = { state: state === 'ok' ? 'ok' : state === 'sync' ? 'sync' : 'off', at: state === 'ok' ? Date.now() : 0, msg }; paint(); };
 const paint = () => { document.querySelectorAll('.firebox').forEach(el => { el.innerHTML = boxHtml(); }); };
 async function load() {
@@ -26,15 +28,24 @@ async function load() {
 const col = () => F.st.collection(fs, 'users', uid, PC);
 async function readRemote(pc = PC) {
   const meta = await F.st.getDoc(F.st.doc(fs, 'users', uid, pc, 'meta'));
-  if (!meta.exists() && pc !== 'p') return readRemote('p');
   if (!meta.exists()) return null;
   const m = meta.data(); let txt = '';
   for (let i = 0; i < m.n; i++) { const c = await F.st.getDoc(F.st.doc(fs, 'users', uid, pc, 'c' + i)); txt += c.exists() ? c.data().t : ''; }
   return { m, d: JSON.parse(txt) };
 }
+/* gộp bản trên mạng vào máy; trả về true nếu bản trên mạng còn thiếu gì đó của máy này (cần ghi lên) */
+function mergeRemote(r, msg) {
+  if (!r || !r.d || !r.d.profiles) return A.hasProgress();
+  lastRemote = r.m.savedAt;
+  A.mergeIn(r.d, msg);
+  return A.hasProgress() && !A.sameStore(A.store(), r.d);
+}
 async function write() {
   if (!uid || !A.hasProgress()) return; if (busy) { again = true; return; } busy = true;
   try {
+    /* trước khi ghi: nếu nơi khác (bản chính, máy khác) đã ghi bản mà máy này chưa thấy thì gộp vào trước, không ghi đè */
+    const mt = await F.st.getDoc(F.st.doc(fs, 'users', uid, PC, 'meta'));
+    if (mt.exists() && mt.data().savedAt !== lastRemote && mt.data().dev !== dev) { const r = await readRemote(); if (!mergeRemote(r, 'Đã gộp tiến độ mới từ tài khoản')) { setSt('ok', 'Đã đồng bộ với tài khoản ' + (A.fire.user.email || '')); busy = false; if (again) { again = false; write(); } return; } A.store().savedAt = Math.max(Date.now(), (lastRemote || 0) + 1); }
     const txt = A.exportData ? JSON.stringify(A.store()) : '', n = Math.ceil(txt.length / CHUNK) || 1, at = A.savedAt() || Date.now();
     for (let i = 0; i < n; i++) await F.st.setDoc(F.st.doc(fs, 'users', uid, PC, 'c' + i), { t: txt.slice(i * CHUNK, (i + 1) * CHUNK) });
     lastRemote = at;
@@ -48,14 +59,18 @@ async function start(user) {
   setSt('sync', 'Đang đồng bộ với tài khoản của bạn…');
   try {
     const r = await readRemote();
-    if (r && r.d && (r.m.savedAt > A.savedAt() || !A.hasProgress())) { lastRemote = r.m.savedAt; A.adoptStore(r.d, 'Đã lấy tiến độ từ tài khoản của bạn'); }
+    let need = mergeRemote(r, 'Đã lấy tiến độ từ tài khoản của bạn');
+    /* gộp một lần tiến độ beta cũ (users/<uid>/pb) */
+    let pbk = PBM + uid, pbDone = true; try { pbDone = !!localStorage.getItem(pbk); } catch (e) { }
+    if (!pbDone) { try { const rb = await readRemote('pb'); if (rb && rb.d && A.mergeIn(rb.d, 'Đã gộp tiến độ bản beta vào tài khoản')) need = true; if (rb && rb.d && A.hasProgress() && r && r.d && !A.sameStore(A.store(), r.d)) need = true; } catch (e) { pbDone = null; } }
     if ((A.current || {}).name === 'dangky' && A.P().reg) location.hash = '#home';
-    if (A.hasProgress() && (!r || A.savedAt() > r.m.savedAt)) await write(); else setSt('ok', 'Đã đồng bộ với tài khoản ' + (user.email || ''));
+    if (need) { A.store().savedAt = Math.max(Date.now(), (lastRemote || 0) + 1); A.save(true, true); clearTimeout(wT); await write(); } else setSt('ok', 'Đã đồng bộ với tài khoản ' + (user.email || ''));
+    if (pbDone === false) try { localStorage.setItem(pbk, '1'); } catch (e) { }
     /* máy khác lưu bản mới hơn → tự lấy về */
     unsub && unsub();
     unsub = F.st.onSnapshot(F.st.doc(fs, 'users', uid, PC, 'meta'), async s => {
       if (!s.exists() || s.metadata.hasPendingWrites) return; const m = s.data();
-      if (m.dev !== dev && m.savedAt > A.savedAt() && m.savedAt !== lastRemote) { lastRemote = m.savedAt; try { const r2 = await readRemote(); if (r2 && r2.d) A.adoptStore(r2.d, 'Đã cập nhật tiến độ từ máy khác'); } catch (e) { } }
+      if (m.dev !== dev && m.savedAt !== lastRemote) { lastRemote = m.savedAt; try { const r2 = await readRemote(); if (r2 && r2.d && mergeRemote(r2, 'Đã cập nhật tiến độ từ máy khác')) { A.store().savedAt = Math.max(Date.now(), (lastRemote || 0) + 1); A.save(true, true); } } catch (e) { } }
     });
   } catch (e) { setSt('err', 'Chưa đồng bộ được (mất mạng?), tiến độ vẫn lưu trên máy này'); }
 }
