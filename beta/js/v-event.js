@@ -10,7 +10,8 @@
 (function () {
 'use strict';
 const A = window.App, { esc, $, $$ } = A;
-const EV = { m: 25, all: 50 };
+/* 4.1.1-beta.2: người dùng yêu cầu giảm 50% EXP nhiệm vụ (25 → 12, đủ cả → 25) và thêm nhiệm vụ sự kiện để có thêm cách kiếm EXP */
+const EV = { m: 12, all: 25 };
 A.EV_RULE = EV;
 const SUMMER = ['summer', '🏖️', 'Hè rực rỡ', null, 'balloons', '#0284c7', '#f59e0b', 'Hello summer! Học từ vựng du lịch và kỳ nghỉ nhé.', 'summer'];
 const STY_SUMMER = ['fun', 'shine', ['#0c4a6e', '#0369a1', '#b45309'], 'Hello Summer!', ''];
@@ -109,16 +110,22 @@ A.evCountShort = cdShort;
 const st = (c, P = A.P()) => {
   P.fe = P.fe || {};
   if (!P.fe[c.id]) { P.fe[c.id] = {}; const ks = Object.keys(P.fe); if (ks.length > 30) ks.slice(0, ks.length - 30).forEach(x => delete P.fe[x]); }
-  const s = P.fe[c.id]; s.g = s.g || {}; s.gw = s.gw || {}; s.ok = s.ok || []; s.m = s.m || 0; s.c = s.c || 0; s.r = s.r || {}; return s;
+  const s = P.fe[c.id]; s.g = s.g || {}; s.gw = s.gw || {}; s.ok = s.ok || []; s.m = s.m || 0; s.c = s.c || 0; s.r = s.r || {}; s.sd = s.sd || {}; return s;
 };
 const giftNeed = c => (c.src === 'admin' ? 3 : Math.max(1, Math.min(3, c.len - 1)));
 const wordNeed = c => Math.min(12, Math.max(4, Math.ceil(words(c.k).length / 2)));
+const decoNeed = c => Math.max(wordNeed(c) + 1, Math.min(24, words(c.k).length));
+const dayNeed = c => (c.src === 'admin' ? 4 : Math.max(1, Math.min(4, c.len)));
 const missions = (c, P = A.P()) => {
   const s = st(c, P), gN = giftNeed(c), wN = wordNeed(c);
   return [['g', '🎁', `Mở quà ${gN} ngày khác nhau`, Object.keys(s.g).length, gN, 'gift'],
     ['w', '📚', `Trả lời đúng ${wN} từ khác nhau của dịp`, s.ok.length, wN, 'deco'],
     ['m', '🎮', 'Thắng 2 trò chơi sự kiện (lật thẻ, xếp chữ)', s.m, 2, 'mem'],
-    ['c', '💌', 'Làm thiệp và đọc to lời chúc', s.c, 1, 'card']]
+    ['c', '💌', 'Làm thiệp và đọc to lời chúc', s.c, 1, 'card'],
+    /* 4.1.1-beta.2: 3 nhiệm vụ thêm */
+    ['d', '🎄', `Trang trí đủ cảnh: trả lời đúng ${decoNeed(c)} từ của dịp`, s.ok.length, decoNeed(c), 'deco'],
+    ['m5', '🏆', 'Thắng 5 trò chơi sự kiện', s.m, 5, 'abc'],
+    ['sd', '📅', `Học ${dayNeed(c)} ngày khác nhau trong dịp lễ (bài nào cũng được)`, Object.keys(s.sd).length, dayNeed(c), '']]
     .map(([id, ic, tx, v, need, go]) => ({ id, ic, tx, v: Math.min(v, need), need, go, ok: v >= need || !!s.r[id] }));
 };
 A.evMissions = missions;
@@ -131,7 +138,7 @@ const evCheck = c => {
     if (L.every(m => s.r[m.id]) && !s.r.all) { s.r.all = 1; gave += A.expGive ? A.expGive(EV.all, P) : 0; P.evb = P.evb || {}; P.evb['fe_' + c.id] = Date.now(); badge = true; }
     if (!gave && !badge) return;
     A.save();
-    if (badge) { setTimeout(() => A.toast(`🏅 Huy hiệu sự kiện ${c.f[2]} ${c.y}! Xong cả 4 nhiệm vụ: +${EV.m + EV.all} EXP`), 600); try { A.confetti && A.confetti(document.body); } catch (e) { } }
+    if (badge) { setTimeout(() => A.toast(`🏅 Huy hiệu sự kiện ${c.f[2]} ${c.y}! Xong cả ${L.length} nhiệm vụ: +${EV.m + EV.all} EXP`), 600); try { A.confetti && A.confetti(document.body); } catch (e) { } }
     else if (fin) setTimeout(() => A.toast(`🎯 Xong nhiệm vụ sự kiện: ${fin.tx} · +${EV.m} EXP`), 600);
     A.checkBadges && A.checkBadges();
   } catch (e) { console.warn(e); } finally { busy = false; }
@@ -157,20 +164,23 @@ A.evCardBits = c => {
   if (!c) return { cd: '', acts: '', pill: '', prog: '', bar: '', short: '' };
   const L = missions(c), n = L.filter(m => m.ok).length, gOpen = giftOpen(c), sc = scn(c.k), k = esc(c.k);
   const cd = cdText(c);
-  const pill = c.live ? `<span class="fpill"><span>🎯 ${n}/4</span>${gOpen ? '' : '<span class="fgift" title="Quà hôm nay chưa mở">🎁<i></i></span>'}</span>` : '<span class="fpill"><span>🎮 Chơi thử</span></span>';
+  const pill = c.live ? `<span class="fpill"><span>🎯 ${n}/${L.length}</span>${gOpen ? '' : '<span class="fgift" title="Quà hôm nay chưa mở">🎁<i></i></span>'}</span>` : '<span class="fpill"><span>🎮 Chơi thử</span></span>';
   const acts = `<div class="fact" role="group" aria-label="Hoạt động sự kiện">
     <button type="button" class="factb" data-evgift="${k}"><span aria-hidden="true">🎁</span>Mở quà${c.live && !gOpen ? '<i class="fdot" aria-label="chưa mở"></i>' : ''}</button>
     <a class="factb" href="#sukien-${k}-deco"><span aria-hidden="true">${sc[1]}</span>Trang trí</a>
     <a class="factb" href="#sukien-${k}-mem"><span aria-hidden="true">🃏</span>Lật thẻ</a>
     <a class="factb" href="#sukien-${k}-abc"><span aria-hidden="true">🔤</span>Xếp chữ</a>
     <a class="factb" href="#sukien-${k}-card"><span aria-hidden="true">💌</span>Thiệp</a></div>`;
-  const prog = c.live ? `🎯 Nhiệm vụ sự kiện ${n}/4 · +${EV.m} EXP mỗi nhiệm vụ` : `🎮 Chưa tới ngày sự kiện: chơi thử được, nhiệm vụ tính khi sự kiện bắt đầu`;
-  const bar = c.live ? `<div class="fpr"><span class="fprt">🎯 Nhiệm vụ ${n}/4</span><span class="fbar" aria-hidden="true"><i style="width:${Math.round(100 * n / 4)}%"></i></span><a class="fgo2" href="#sukien-${k}">Vào sự kiện ›</a></div>`
+  const prog = c.live ? `🎯 Nhiệm vụ sự kiện ${n}/${L.length} · +${EV.m} EXP mỗi nhiệm vụ` : `🎮 Chưa tới ngày sự kiện: chơi thử được, nhiệm vụ tính khi sự kiện bắt đầu`;
+  const bar = c.live ? `<div class="fpr"><span class="fprt">🎯 Nhiệm vụ ${n}/${L.length}</span><span class="fbar" aria-hidden="true"><i style="width:${Math.round(100 * n / L.length)}%"></i></span><a class="fgo2" href="#sukien-${k}">Vào sự kiện ›</a></div>`
     : `<div class="fpr"><span class="fprt">🎮 Chơi thử${c.start ? ` · nhiệm vụ tính từ ${vnD(c.start)}` : ''}</span><a class="fgo2" href="#sukien-${k}">Vào ›</a></div>`;
   return { cd: cd ? `<span class="fcd">${esc(cd)}</span>` : '', acts, pill, prog: `<span class="fprog">${esc(prog)}</span>`, bar, short: cdShort(c) };
 };
 /* số nhiệm vụ sự kiện đã xong (cho thanh chọn ở trang Nhiệm vụ & EXP) */
-A.evMissionsInfo = () => { const c = A.evHome(); if (!c || !c.live) return null; return { c, n: missions(c).filter(m => m.ok).length }; };
+A.evMissionsInfo = () => { const c = A.evHome(); if (!c || !c.live) return null; const L = missions(c); return { c, n: L.filter(m => m.ok).length, z: L.length }; };
+/* 4.1.1-beta.2: ngày có học (có XP) trong dịp lễ, cho nhiệm vụ "Học N ngày trong dịp" */
+const oXP = A.addXP;
+A.addXP = function (n) { const r = oXP.apply(this, arguments); try { if (+n > 0) { const c = A.evHome && A.evHome(); if (c && c.live) { const s = st(c); if (!s.sd[c.today]) { s.sd[c.today] = 1; evCheck(c); } } } } catch (e) { } return r; };
 
 /* ---------- 🎁 quà mỗi ngày ---------- */
 A.evGift = (k, after) => {
@@ -211,10 +221,11 @@ const refresh = () => { const y = scrollY; A._noScroll = true; Promise.resolve(A
 const mCard = (c, opts = {}) => {
   const L = missions(c), n = L.filter(m => m.ok).length, s = st(c), all = !!s.r.all, lk = look(c.k);
   const sub = !c.live ? `Chưa tới thời gian sự kiện${c.start ? ` (bắt đầu ${vnD(c.start)})` : ''}: nhiệm vụ và EXP tính khi sự kiện bắt đầu`
-    : all ? `Xong cả 4! Đã nhận huy hiệu giới hạn ${c.f[2]} ${c.y}` : `Mỗi nhiệm vụ +${EV.m} EXP · xong cả 4 thêm +${EV.all} EXP và huy hiệu giới hạn ${c.f[2]} ${c.y}`;
-  return `<section class="nvwk skmw${all ? ' won' : ''}${c.live ? '' : ' off'}" style="${lk.vars}"><div class="nvwh"><span class="qxr sm" style="--p:${Math.round(100 * n / 4)}"><b>${n}/4</b></span><span><b>${opts.title || '🎯 Nhiệm vụ sự kiện'}</b><small>${esc(sub)}</small></span></div>
+    : all ? `Xong cả ${L.length}! Đã nhận huy hiệu giới hạn ${c.f[2]} ${c.y}` : `Mỗi nhiệm vụ +${EV.m} EXP · xong cả ${L.length} thêm +${EV.all} EXP và huy hiệu giới hạn ${c.f[2]} ${c.y}`;
+  return `<section class="nvwk skmw${all ? ' won' : ''}${c.live ? '' : ' off'}" style="${lk.vars}"><div class="nvwh"><span class="qxr sm" style="--p:${Math.round(100 * n / L.length)}"><b>${n}/${L.length}</b></span><span><b>${opts.title || '🎯 Nhiệm vụ sự kiện'}</b><small>${esc(sub)}</small></span></div>
     <div class="nvwl">${L.map(m => { const pc = m.ok ? 100 : Math.round(100 * m.v / m.need);
-      return `<${opts.link ? `a href="#sukien-${esc(c.k)}-${m.go}"` : `button type="button" data-go="${m.go}"`} class="nvwi${m.ok ? ' ok' : ''}"><span class="nvwe" aria-hidden="true">${m.ok ? '✓' : m.ic}</span><span class="nvwt"><b>${esc(m.tx)}</b><span class="apb"><i style="width:${pc}%"></i></span></span><span class="nvwn">${m.ok ? `+${EV.m} EXP ✓` : `${m.v}/${m.need}`}</span></${opts.link ? 'a' : 'button'}>`; }).join('')}</div></section>`;
+      const tg = !m.go ? 'a href="#hoc"' : opts.link ? `a href="#sukien-${esc(c.k)}-${m.go}"` : `button type="button" data-go="${m.go}"`, te = tg.startsWith('a') ? 'a' : 'button';
+      return `<${tg} class="nvwi${m.ok ? ' ok' : ''}"><span class="nvwe" aria-hidden="true">${m.ok ? '✓' : m.ic}</span><span class="nvwt"><b>${esc(m.tx)}</b><span class="apb"><i style="width:${pc}%"></i></span></span><span class="nvwn">${m.ok ? `+${EV.m} EXP ✓` : `${m.v}/${m.need}`}</span></${te}>`; }).join('')}</div></section>`;
 };
 /* thẻ nhiệm vụ sự kiện cho trang Nhiệm vụ & EXP */
 A.evMissionsCard = () => { const c = A.evHome(); if (!c || !c.live) return ''; return mCard(c, { link: 1, title: `${c.f[1]} Nhiệm vụ sự kiện ${esc(c.f[2])}` }); };
@@ -398,7 +409,7 @@ const savePng = async (c, S, g, L) => {
 /* cập nhật thẻ nhiệm vụ trên trang sự kiện mà không vẽ lại cả trang (đang chơi dở không bị mất) */
 let curView = null;
 const updMissions = c => { try { const v = curView; if (!v || !v.isConnected) return; const old = $('.skmw', v); if (old) { old.outerHTML = mCard(c); bindMissions(c, v); } const sb = $('.skhs', v); if (sb) sb.innerHTML = statusLine(c); } catch (e) { } };
-const statusLine = c => { if (!c.live) return '🎮 Chưa tới thời gian sự kiện: chơi thử được, quà và nhiệm vụ tính khi sự kiện bắt đầu'; const L = missions(c), n = L.filter(m => m.ok).length; return `Đang diễn ra · nhiệm vụ ${n}/4 · ${giftOpen(c) ? 'đã mở quà hôm nay ✓' : 'quà hôm nay chưa mở 🎁'}`; };
+const statusLine = c => { if (!c.live) return '🎮 Chưa tới thời gian sự kiện: chơi thử được, quà và nhiệm vụ tính khi sự kiện bắt đầu'; const L = missions(c), n = L.filter(m => m.ok).length; return `Đang diễn ra · nhiệm vụ ${n}/${L.length} · ${giftOpen(c) ? 'đã mở quà hôm nay ✓' : 'quà hôm nay chưa mở 🎁'}`; };
 const bindMissions = (c, v) => { $$('.skmw [data-go]', v).forEach(b => b.onclick = () => run(c, v, b.dataset.go)); };
 const run = (c, v, act) => {
   const z = $('#skz', v);
@@ -445,7 +456,7 @@ A.route('sukien', async (view, args) => {
     <div class="ska" role="group" aria-label="Hoạt động sự kiện">${tiles.map(([a, e, t, s]) => `<button type="button" class="skab${a === 'deco' ? ' on' : ''}" data-act="${a}"${a === 'deco' ? ' aria-pressed="true"' : ''}><span class="skai" aria-hidden="true">${e}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>
     <div id="skz" class="skz">${sceneHTML(c)}</div>
     ${wd.length ? `<div class="skwd" role="group" aria-label="Từ của ngày (bấm để nghe)">${wd.map(w => `<button type="button" class="skwc" data-say="${esc(w[0])}"><span lang="en">${w[2] ? w[2] + ' ' : ''}${esc(w[0])}</span><small>${esc(w[1])}</small></button>`).join('')}</div>` : ''}
-    <p class="small mute skft">${lh ? `<a href="#lehoi-${esc(k)}">📚 Xem đủ ${W.length} từ của dịp này</a> · ` : ''}<a href="#event">🎊 Sự kiện khác</a> · Nhiệm vụ sự kiện: mỗi nhiệm vụ +${EV.m} EXP, xong cả 4 thêm +${EV.all} EXP và huy hiệu giới hạn (tính vào thành tựu huy hiệu sự kiện).</p>
+    <p class="small mute skft">${lh ? `<a href="#lehoi-${esc(k)}">📚 Xem đủ ${W.length} từ của dịp này</a> · ` : ''}<a href="#event">🎊 Sự kiện khác</a> · Nhiệm vụ sự kiện: mỗi nhiệm vụ +${EV.m} EXP, xong cả 7 thêm +${EV.all} EXP và huy hiệu giới hạn (tính vào thành tựu huy hiệu sự kiện).</p>
     <div class="skhome"><a class="btn" href="#home">🏠 Về trang chủ</a></div>`;
   bindMissions(c, view); bindScene(c, $('#skz', b));
   b.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t) run(c, view, t.dataset.act); });

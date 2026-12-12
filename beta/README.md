@@ -2,7 +2,11 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.1.1 (12/12/2026, build 261212.8)
+## Có gì mới ở 4.1.1 (13/12/2026, build 261213.1)
+- ✨ EXP thưởng từ nhiệm vụ giảm một nửa: nhiệm vụ hôm nay +5 EXP (trước +10), ngày hoàn hảo +10 (trước +20), nhiệm vụ tuần +20 (trước +40), xong cả tuần +30 (trước +60), nhiệm vụ sự kiện +12 (trước +25), xong cả sự kiện +25 (trước +50). EXP đã nhận trước đây giữ nguyên, không ai tụt hạng.
+- 🎮 Chơi trò chơi cũng được EXP: +2 EXP mỗi lượt chơi xong (trò chơi từ vựng, khu vui chơi của bé, câu đố hình, trò chơi sự kiện), tối đa +10 EXP mỗi ngày.
+- 🎉 Nhiệm vụ sự kiện tăng từ 4 lên 7: thêm "Trang trí đủ cảnh" (trả lời đúng hết các từ của dịp), "Thắng 5 trò chơi sự kiện" và "Học N ngày khác nhau trong dịp lễ" (bài nào cũng tính). Xong cả 7 mới nhận huy hiệu giới hạn.
+- ⭐ Hạng càng cao càng nhiều sao: Tân Binh → Vàng 3 sao, Bạch Kim → Tinh Anh 4 sao, Cao Thủ → Huyền Thoại 5 sao (Huyền Thoại đủ sao hiện ✦✦✦✦✦). Mốc thành tựu và EXP để lên hạng giữ nguyên, các sao chia đều ở giữa. Hạng và số sao bạn đang có được giữ nguyên.
 - ☁️ Bản chính thức và bản beta dùng chung tiến độ học: đăng nhập cùng một tài khoản (Google hoặc email) là tiến độ có trên mọi máy, dù bạn mở bản nào. Lần đầu mở bản mới, tiến độ beta trước đây được gộp vào tài khoản một lần.
 - 🔒 Đồng bộ an toàn hơn: khi hai nơi cùng có tiến độ (hai máy, hoặc bản chính và beta), app gộp từng phần thay vì lấy cả khối của bên lưu sau. XP, EXP, phút học lấy số lớn hơn; từ đã thuộc, bài đã làm, huy hiệu, ngày học, khung được giữ đủ của cả hai bên; thẻ ôn lấy lần ôn gần nhất. Máy chưa học gì không bao giờ ghi đè tiến độ trên tài khoản.
 - 🎯 Nhiệm vụ hôm nay của người lớn tách hẳn khỏi khu Trẻ em: không còn nhiệm vụ "Đọc 1 truyện, hát 1 bài hoặc chơi 2 lượt" hay trò chơi của bé. Hồ sơ trẻ em vẫn chỉ có nhiệm vụ của bé.

@@ -3,6 +3,7 @@
 'use strict';
 const A = window.App, D = window.D, { esc, $, $$ } = A;
 const today = () => A.dayKey();
+const ER = () => ({ q: 5, pf: 10, ...(A.EXP_RULE || {}) });
 const cd = (k = today()) => { const P = A.P(); P.cd = P.cd || {}; if (!P.cd[k]) { P.cd[k] = { d0: Object.keys(P.done).length }; } return P.cd[k]; };
 
 /* ---------- đếm hoạt động theo ngày ---------- */
@@ -81,7 +82,7 @@ function checkQuests() {
   const P = A.P(), k = today(), c = cd(k); P.pf = P.pf || {};
   const qs = quests(k); if (qs[2][0] === 'les') c.les = qs[2][5];
   /* 4.1.0-beta.3: mỗi nhiệm vụ xong +10 EXP, ngày hoàn hảo thêm +20 EXP (EXP để lên sao, v-exp.js) */
-  const EQ = (A.EXP_RULE || {}).q || 10, EPF = (A.EXP_RULE || {}).pf || 20, eg = n => (A.expGive ? A.expGive(n, P) : 0);
+  const EQ = ER().q, EPF = ER().pf, eg = n => (A.expGive ? A.expGive(n, P) : 0);
   let fin = null; qs.forEach(q => { if (q[5] >= q[3] && !c['q_' + q[0]]) { c['q_' + q[0]] = 1; P.qtot = (P.qtot || 0) + 1; eg(EQ); fin = q; } });
   if (qs.every(q => q[5] >= q[3]) && !P.pf[k]) { P.pf[k] = 1; eg(EPF); oXP.call(A, 20); A.toast(`⭐ Ngày hoàn hảo! Xong cả 3 nhiệm vụ: +20 XP · +${EQ + EPF} EXP`); try { A.confetti && A.confetti(document.body); } catch (e) { } }
   else if (fin) { const n = qs.filter(q => q[5] >= q[3]).length; setTimeout(() => A.toast(`✅ Xong nhiệm vụ: ${fin[2]} (${n}/3) · +${EQ} EXP`), 700); }
@@ -99,15 +100,15 @@ A.questN = () => qState().n;
 A.questCard = () => {
   const { qs, n } = qState(), pop = popNew(qs), won = n >= 3;
   return `<section class="qx${won ? ' won' : ''}" id="nvday"><div class="qxh"><span class="qxr" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span>
-    <span class="qxht"><b>🎯 Nhiệm vụ hôm nay</b><small>${won ? '⭐ Ngày hoàn hảo! Đã nhận +20 XP và +20 EXP' : `Mỗi nhiệm vụ +10 EXP · xong cả 3 = ⭐ Ngày hoàn hảo +20 XP +20 EXP · còn ${leftToday()}`}</small></span>
+    <span class="qxht"><b>🎯 Nhiệm vụ hôm nay</b><small>${won ? `⭐ Ngày hoàn hảo! Đã nhận +20 XP và +${ER().pf} EXP` : `Mỗi nhiệm vụ +${ER().q} EXP · xong cả 3 = ⭐ Ngày hoàn hảo +20 XP +${ER().pf} EXP · còn ${leftToday()}`}</small></span>
     <span class="qxg${n === 2 ? ' near' : ''}" aria-hidden="true">${won ? '🏆' : '🎁'}</span></div>
     <div class="qxl">${qs.map(([id, ic, tx, need, href, v], i) => { const ok = v >= need, vv = Math.min(v, need), pc = Math.round(100 * vv / need);
-      return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? '+10 EXP ✓' : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
+      return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? `+${ER().q} EXP ✓` : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
 };
 A.questN = () => qState().n;
 A.questStrip = () => {
   const { qs, n } = qState(), won = n >= 3;
-  return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#nhiemvu" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? 'Đã xong cả 3 · +20 XP · +50 EXP' : `Mỗi nhiệm vụ +10 EXP · còn ${leftToday()}`}</small></span></a>
+  return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#nhiemvu" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? `Đã xong cả 3 · +20 XP · +${3 * ER().q + ER().pf} EXP` : `Mỗi nhiệm vụ +${ER().q} EXP · còn ${leftToday()}`}</small></span></a>
     <div class="qxsl">${qs.map(([id, ic, tx, need, href, v], i) => { const ok = v >= need, vv = Math.min(v, need); return `<a class="qxc c${i}${ok ? ' ok' : ''}" href="${href}" title="${esc(tx)}"><span aria-hidden="true">${ok ? '✓' : ic}</span><b>${esc(id === 'xp' ? need + ' XP' : QSHORT[id] || tx)}</b><small>${ok ? 'Xong' : `${vv}/${need}`}</small><em style="width:${Math.round(100 * vv / need)}%"></em></a>`; }).join('')}</div></section>`;
 };
 /* bấm dải nhiệm vụ trên trang chủ → mở trang Nhiệm vụ & EXP (4.1.0-beta.3) */
