@@ -1085,14 +1085,19 @@ A.route('badges', async view => {
   }).join('')}</div>`;
   const exp = `Hạng tính theo hai điều kiện: số thành tựu ${kid ? 'bé' : 'bạn'} mở được và EXP (giờ học thật + nhiệm vụ). Vào hạng mới là 0 sao. Tân Binh → Vàng có 3 sao ★, Bạch Kim → Tinh Anh 4 sao, Cao Thủ → Huyền Thoại 5 sao; đủ sao và đủ điều kiện kế tiếp là lên hạng. Hạng càng cao càng cần nhiều thành tựu và EXP hơn, huy hiệu càng lộng lẫy (ánh kim → hào quang → tia sáng → lửa → sấm sét → vòng tinh tú). Mỗi hạng tặng một khung ảnh.`;
   const sum = `<div class="atsum" role="group" aria-label="Thành tựu theo độ hiếm">${[1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t], g = L.filter(id => P.badges[id]).length; return `<button type="button" class="atc at${t} rkm-${M[2]}${L.length && g === L.length ? ' full' : ''}" data-tj="${t}" title="${M[1]}: ${M[3]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em></button>`; }).join('')}</div>`;
+  /* 4.2.0-beta.2: trang này từng dài ~19.000px trên điện thoại vì hiện đủ 150 thành tựu. Mỗi nhóm chỉ hiện 6 thẻ đầu
+     (đã đạt trước, rồi gần đạt nhất), bấm "Xem thêm" để mở hết nhóm đó. */
+  const AK = 6, limL = ids => `<div class="achs${ids.length > AK ? ' achlim' : ''}">${ids.map(card).join('')}</div>${ids.length > AK ? `<button type="button" class="btn sm soft achmore" data-more="${ids.length - AK}" aria-expanded="false">Xem thêm ${ids.length - AK} thành tựu</button>` : ''}`;
   const secT = [1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t]; if (!L.length) return ''; const g = L.filter(id => P.badges[id]).length;
-    return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}"><h2 class="ath"><b class="atb mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em><small>${M[3]}</small></h2><div class="achs">${sortIds(L).map(card).join('')}</div></section>`; }).join('');
-  const secC = cats.map(([e, t, ids]) => { const g = ids.filter(id => P.badges[id]).length; return `<h2 class="hubh">${e} ${esc(t)} <span class="mute">${g}/${ids.length}</span></h2><div class="achs">${ids.map(card).join('')}</div>`; }).join('');
+    return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}"><h2 class="ath"><b class="atb mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em><small>${M[3]}</small></h2>${limL(sortIds(L))}</section>`; }).join('');
+  const secC = cats.map(([e, t, ids]) => { const g = ids.filter(id => P.badges[id]).length; return `<h2 class="hubh">${e} ${esc(t)} <span class="mute">${g}/${ids.length}</span></h2>${limL(sortIds(ids))}`; }).join('');
   b.innerHTML = `${mode}${hero}${path}
     <div class="achhd"><h2 class="hubh">🪜 12 hạng <span class="mute">${R.lv}/${R.max}</span></h2><a class="btn sm soft" href="#capbac">✨ Xem huy hiệu & hiệu ứng</a></div><p class="small mute rkexp">${exp}</p>${ladder}
     <div class="achhd"><h2 class="hubh">🏅 Thành tựu <span class="mute">${R.n}/${R.total}</span></h2><div class="achseg" role="group" aria-label="Xem thành tựu theo"><button type="button" data-achv="tier" class="${vw === 'tier' ? 'on' : ''}" aria-pressed="${vw === 'tier'}">Theo độ hiếm</button><button type="button" data-achv="cat" class="${vw === 'cat' ? 'on' : ''}" aria-pressed="${vw === 'cat'}">Theo nhóm</button></div></div>
     ${sum}<div id="achList" class="achl-${vw}">${vw === 'tier' ? secT : secC}</div>`;
   b.addEventListener('click', e => {
+    const mo = e.target.closest('.achmore');
+    if (mo) { const g = mo.previousElementSibling, op = g.classList.toggle('open'); mo.setAttribute('aria-expanded', op); mo.textContent = op ? 'Thu gọn' : `Xem thêm ${mo.dataset.more} thành tựu`; if (!op) g.scrollIntoView({ block: 'nearest' }); return; }
     const v = e.target.closest('[data-achv]'), j = e.target.closest('[data-tj]');
     if (v && v.dataset.achv !== vw) { S.achv = v.dataset.achv; A.save(); A._noScroll = true; const y = scrollY; A.render().then(() => scrollTo(0, y)); }
     if (j) {
