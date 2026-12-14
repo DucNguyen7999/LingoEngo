@@ -25,7 +25,8 @@ const FAM = [
 ].map(([id, ico, vn, en, ids]) => ({ id, ico, vn, en, t: ids.split(' ').map(x => x.split('.').map(Number)) }));
 A.vocabFam = FAM;
 const famOf = (li, ti) => FAM.find(f => f.t.some(([a, b]) => a === li && b === ti));
-const lvChip = li => `<span class="chip" style="background:${LVL[li][1]};color:#fff">${LVL[li][0]}</span>`;
+const lvN = li => LVL[li][0] === 'CN' && A.lang && A.lang() === 'en' ? 'SP' : LVL[li][0];
+const lvChip = li => `<span class="chip" style="background:${LVL[li][1]};color:#fff">${lvN(li)}</span>`;
 /* 4.1.0: cấp CEFR thật của từng từ (data/cefr.js: CEFR-J Wordlist 1.5 + Octanove C1/C2; từ không có trong danh sách thì ước tính).
    Chủ đề hiện cấp theo từ bên trong (vd. "A2–B1"); lọc "Theo cấp độ" và từ mới mỗi ngày dùng cấp thật này. Mã tiến độ v:<cấp>.<chủ đề>.<từ> giữ nguyên. */
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], CEFR_C = ['#16a34a', '#0891b2', '#2563eb', '#7c3aed', '#be123c', '#9d174d'];

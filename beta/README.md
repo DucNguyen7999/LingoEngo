@@ -2,7 +2,12 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.1 (14/12/2026, build 261214.6)
+## Có gì mới ở 4.2.1 (14/12/2026, build 261214.7)
+- 🌐 Giao diện English giờ là tiếng Anh toàn bộ, kể cả hướng dẫn: thêm khoảng 1.300 câu dịch (hướng dẫn và lộ trình IELTS, giải thích ngữ pháp, đề Speaking 2026, hướng dẫn Writing Task 1 và 2, Cambridge, SGK, truyện và bài hát của bé, tiêu đề bài đọc, mẹo luyện nói…). Từ điển giao diện tăng từ 3.906 lên 5.248 mục.
+- 🌐 Sửa chữ tiếng Việt còn sót ở giao diện English: trình độ ("Mới bắt đầu"…), thứ T2…CN trên lịch (Mon…Sun), tên tháng ("December missions"), lời chào khi tạo hồ sơ, chọn giọng nam / nữ, "Anh – Anh", sao, số khung, huy hiệu sự kiện trong Hồ sơ người học và nhãn "Đang đeo" trên khung.
+- 🌐 Câu đố ở giao diện English hỏi bằng tiếng Anh (ví dụ Which word means "…"?) nhưng vẫn giữ nghĩa tiếng Việt của từ; nhiệm vụ thống nhất gọi là "mission".
+- 📱 Chữ tiếng Anh dài không còn bị cắt trên điện thoại (thẻ Hồ sơ người học, hành trình 12 hạng, nút, ô hoạt động sự kiện); ngày ở trang sự kiện viết kiểu tiếng Anh (6 Mar – 8 Mar).
+- 🔧 Huy hiệu sự kiện ghi đúng "xong 7 nhiệm vụ sự kiện" (trước ghi nhầm 4). Tiêu đề mục có nút dài (ví dụ "Học đủ 24 từ có câu ví dụ") tự xuống dòng thay vì bị cắt, ở cả giao diện tiếng Việt.
 - 🗺️ Hồ sơ người học › Hành trình chinh phục: trên máy tính hiện đủ 12 hạng thành 2 hàng (trước đây bị khuất, không cuộn được); trên điện thoại có nút ‹ › để xem hạng trước và sau.
 - 🖼️ Bộ sưu tập khung gọn hơn: chọn theo loại (Đã mở, Theo hạng, Thành tựu, Dịp lễ, Tháng, Hiếm, Thử thách, Công sức), mỗi lúc chỉ hiện một loại; "Đã mở" gom mọi khung bạn có để đổi khung nhanh.
 - ⛰ Thử thách hiếm (tab mới "Hiếm" ở trang Nhiệm vụ): 10 thử thách cày lâu dài như Người sắt, Chuỗi hoàn hảo, Thợ săn từ, Giọng vàng, Trí nhớ kim cương, Không tì vết, Kỳ thủ, Đồng hồ cát, Bốn mùa, Cúp vàng. Mỗi thử thách 3 bậc: +80, +160, +300 EXP; bậc III tặng khung và huy hiệu hiếm. Bé có mốc nhẹ hơn.

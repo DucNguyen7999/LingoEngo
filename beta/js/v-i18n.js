@@ -50,7 +50,12 @@
   /* chữ tiếng Anh thường dài hơn: cho xuống dòng thay vì tràn ngang trên điện thoại */
   const st = document.createElement('style');
   st.textContent = 'html[lang=en] .sec{flex-wrap:wrap;row-gap:6px}html[lang=en] .sec .chip,html[lang=en] .sec .btn{white-space:normal;max-width:100%}'
-    + 'html[lang=en] select{max-width:100%;min-width:0}html[lang=en] label{max-width:100%;min-width:0}html[lang=en] .btn,html[lang=en] button{overflow-wrap:anywhere}';
+    + 'html[lang=en] select{max-width:100%;min-width:0}html[lang=en] label{max-width:100%;min-width:0}html[lang=en] .btn,html[lang=en] button{overflow-wrap:anywhere}'
+    + 'html[lang=en] .lp-f.on::after{content:"Wearing"}'
+    + 'html[lang=en] .lp-rn>b{white-space:normal;font-size:12px;letter-spacing:-.01em}html[lang=en] .skab small,html[lang=en] .skht small{white-space:normal;overflow:visible}html[lang=en] .lp-kn b{white-space:normal;font-size:14px}html[lang=en] .lp-pt>b{white-space:normal;line-height:1.2;font-size:15px}html[lang=en] .skwc small{white-space:normal}html[lang=en] .lp-more{white-space:nowrap;overflow:visible;flex-shrink:0}'
+    /* 4.2.1-beta.6: chữ tiếng Anh dài hơn bị cắt trên điện thoại → cho xuống dòng */
+    + 'html[lang=en] .lp-pt>em,html[lang=en] .rk2l,html[lang=en] .lp-gift{white-space:normal;line-height:1.25}'
+    + 'html[lang=en] .btn{white-space:normal;height:auto;text-align:center}';
   document.head.appendChild(st);
   const SRC = window.LE_EN || {};
   const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ]/;
@@ -59,20 +64,23 @@
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const k in SRC) {
     const v = SRC[k]; if (v == null) continue;
-    if (k.indexOf('{}') < 0) { exact.set(k, v); continue; }
-    const parts = k.split('{}');
+    if (k.indexOf('{}') < 0 && k.indexOf('{=}') < 0) { exact.set(k, v); continue; }
+    /* {=} = phần giữ nguyên (nghĩa tiếng Việt của từ, câu dịch…): '"{=}" là từ nào?' → 'Which word means "{}"?' */
+    const raw = (k.match(/\{=?\}/g) || []).map(x => x === '{=}');
+    const parts = k.split(/\{=?\}/);
     const lits = parts.filter(Boolean); if (!/[A-Za-zÀ-ỹ]{2}/.test(lits.join(''))) continue;
     const re = new RegExp('^' + parts.map(reEsc).join('(.+?)') + '$');
     const key = lits.reduce((a, b) => b.length > a.length ? b : a, '');
-    tmpl.push({ re, key, v, n: lits.join('').length });
+    tmpl.push({ re, key, v, raw, n: lits.join('').length });
   }
   tmpl.sort((a, b) => b.n - a.n);
   /* "🎓 Phổ thông" cũng dịch được "Phổ thông" (biểu tượng đứng riêng) */
-  const LE = /^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}\s]+/u;
+  const LE = /^(?:\d\uFE0F?\u20E3)?[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}\s]+/u;
   [...exact.keys()].forEach(k => { const k2 = k.replace(LE, ''); if (k2 && k2 !== k && VI.test(k2) && !exact.has(k2)) exact.set(k2, exact.get(k).replace(LE, '')); });
   /* "Mức gợi ý:" cũng dịch được "Mức gợi ý" (chữ bị tách khỏi dấu hai chấm, dấu chấm, …) */
   const TP = /[\s:：.…!?›]+$/;
   [...exact.keys()].forEach(k => { const k2 = k.replace(TP, ''); if (k2 && k2 !== k && !exact.has(k2)) exact.set(k2, exact.get(k).replace(TP, '')); });
+  const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const fill = (v, caps) => { let i = 0; return v.replace(/\{(\d?)\}/g, (m, d) => { const c = caps[d ? +d - 1 : i++]; return c == null ? '' : c; }); };
   const cache = new Map();
   const SEP = /(\s*(?:[·•|:;,!?()\[\]"“”«»/+=…]|\s[–—-]\s|\d[\d.,%:/h×]*|[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{2600}-\u{27BF}]+)\s*)/u;
@@ -83,7 +91,7 @@
     let out = exact.has(n) ? exact.get(n) : null;
     if (out == null && (deep || 0) < 4) {
       /* biểu tượng đầu câu đứng riêng: "📘 Học từ mới" → "📘 " + dịch("Học từ mới") */
-      const m0 = n.match(/^([^\wÀ-ỹ"“(]+)(.+)$/u);
+      const m0 = n.match(/^((?:[^\wÀ-ỹ"“(]|\d\uFE0F?\u20E3)+)(.+)$/u);
       if (m0 && exact.has(m0[2])) out = m0[1] + exact.get(m0[2]);
     }
     if (out == null) {
@@ -92,14 +100,14 @@
         const m = n.match(t.re); if (!m) continue;
         /* chỉ nhận khi mọi phần được ghép vào (tên, số…) không còn chữ tiếng Việt chưa dịch được */
         let ok = true;
-        const caps = m.slice(1).map(c => { if (!VI.test(c)) return c; const t2 = (deep || 0) < 5 ? tr(c, (deep || 0) + 1) : null; if (t2 == null) ok = false; return t2; });
+        const caps = m.slice(1).map((c, ci) => { if (t.raw[ci]) return c; if (!VI.test(c)) return exact.has(c.trim()) ? c.replace(c.trim(), exact.get(c.trim())) : c; const t2 = (deep || 0) < 5 ? tr(c, (deep || 0) + 1) : null; if (t2 == null) { ok = false; return t2; } return c.match(/^\s*/)[0] + t2 + c.match(/\s*$/)[0]; });
         if (!ok) continue;
-        out = fill(t.v, caps); break;
+        out = fill(t.v, caps).replace(/\b([Mm])onth (1[0-2]|[1-9])(?![\d/])/g, (x, M, d) => MN[d - 1]); break;
       }
     }
     if (out == null && (deep || 0) < 4) {
       /* bỏ biểu tượng/dấu đầu câu: "🎯 Nhiệm vụ" → "🎯 " + dịch("Nhiệm vụ") */
-      const m = n.match(/^([^\wÀ-ỹ]+)(.+)$/u);
+      const m = n.match(/^((?:[^\wÀ-ỹ]|\d\uFE0F?\u20E3)+)(.+)$/u);
       if (m && VI.test(m[2])) { const t2 = tr(m[2], (deep || 0) + 1); if (t2 != null) out = m[1] + t2; }
       if (out == null) {
         const m2 = n.match(/^(.+?)([\s.:!?…]*[^\wÀ-ỹ\s]*)$/u);
@@ -109,7 +117,7 @@
         /* ghép từng đoạn ngăn bởi số, dấu chấm giữa, ngoặc…: chỉ dùng khi mọi đoạn tiếng Việt đều có trong từ điển */
         const segs = n.split(SEP); let ok = segs.length > 1;
         if (ok) {
-          const res = segs.map(x => { if (!VI.test(x)) return x; if (!/\S\s+\S/.test(x.trim()) && x.trim().length < 5 && !exact.has(x.trim())) { ok = false; return x; } const lead = x.match(/^\s*/)[0], tail = x.match(/\s*$/)[0]; const t = tr(x, (deep || 0) + 1); if (t == null) { ok = false; return x; } return lead + t + tail; });
+          const res = segs.map(x => { if (!VI.test(x)) { const xt = x.trim(); return xt && exact.has(xt) && /[A-Za-z]{2}/.test(xt) ? x.replace(xt, exact.get(xt)) : x; } if (!/\S\s+\S/.test(x.trim()) && x.trim().length < 5 && !exact.has(x.trim())) { ok = false; return x; } const lead = x.match(/^\s*/)[0], tail = x.match(/\s*$/)[0]; const t = tr(x, (deep || 0) + 1); if (t == null) { ok = false; return x; } return lead + t + tail; });
           if (ok) out = res.join('');
         }
       }
@@ -132,16 +140,27 @@
   A.missing = new Set();
 
   const SKIP_TAG = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1, CODE: 1 };
-  const SKIP_SEL = '[data-noi18n],.vn,.vi,.svn,.plvn,.bedvn,.lp-evn,.evi,[contenteditable="true"]';
+  const SKIP_SEL = '[data-noi18n],.vn,.vi,.svn,.plvn,.bedvn,.evi,[contenteditable="true"]';
   const skipEl = el => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { if (SKIP_TAG[e.tagName]) return true; } return !!(el && el.closest && el.closest(SKIP_SEL)); };
   const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-tip'];
   /* chữ không dấu nhưng có trong từ điển (vd. "Khung") */
   const isUI = s => VI.test(s) || (s.length < 40 && (exact.has(norm(s)) || exact.has(norm(s).replace(LE, ''))));
+  /* 4.2.1-beta.6: tiêu đề bài tiếng Việt kèm tên tiếng Anh ngay dưới (<h3>vn</h3><span class="en">en · …</span>) → dùng tên tiếng Anh */
+  const pairEn = node => {
+    const el = node.parentElement, nx = el && el.nextElementSibling;
+    if (!el || el.tagName !== 'H3' || !nx || !nx.classList.contains('en') || nx.children.length) return false;
+    let en = (nx.textContent || '').trim(); if (VI.test(en)) en = tr(en); if (!en) return false;
+    const i = en.indexOf(' · '), head = i > 0 ? en.slice(0, i) : en, rest = i > 0 ? en.slice(i + 3) : '';
+    const lead = (node.nodeValue.match(/^\s*(?:⭐\s*)?/) || [''])[0];
+    node.nodeValue = lead + head;
+    if (rest) nx.textContent = rest; else nx.style.display = 'none';
+    return true;
+  };
   function doText(node) {
     const s = node.nodeValue; if (!s || !isUI(s)) return;
     if (skipEl(node.parentElement)) return;
     const t = tr(s);
-    if (t == null) { A.missing.add(norm(s)); return; }
+    if (t == null) { if (!pairEn(node)) A.missing.add(norm(s)); return; }
     const lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0];
     const nv = lead + t + tail; if (nv !== s) node.nodeValue = nv;
   }
@@ -156,7 +175,7 @@
     const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode: n => n.nodeType === 1 ? (SKIP_TAG[n.tagName] || (n.matches && n.matches(SKIP_SEL)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) : NodeFilter.FILTER_ACCEPT
     });
-    let n; while ((n = it.nextNode())) { if (n.nodeType === 3) { const s = n.nodeValue; if (s && isUI(s)) { const t = tr(s); if (t == null) A.missing.add(norm(s)); else { const lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0]; if (lead + t + tail !== s) n.nodeValue = lead + t + tail; } } } else doAttrs(n); }
+    let n; while ((n = it.nextNode())) { if (n.nodeType === 3) { const s = n.nodeValue; if (s && isUI(s)) { const t = tr(s); if (t == null) { if (!pairEn(n)) A.missing.add(norm(s)); } else { const lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0]; if (lead + t + tail !== s) n.nodeValue = lead + t + tail; } } } else doAttrs(n); }
   }
   const mo = new MutationObserver(list => {
     for (const m of list) {

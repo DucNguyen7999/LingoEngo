@@ -203,7 +203,7 @@ async function saveReport(pr, P, W, R) {
   const K = [[W.tMin, 'phút học'], [W.act + '/7', 'ngày có học'], [W.tXP, 'XP'], [W.known, 'thẻ đã biết']];
   K.forEach(([v, t], j) => { const X = 100 + j * 225; x.fillStyle = '#f1f5ff'; box(X, 320, 205, 150, 24); x.fillStyle = '#1d4ed8'; x.font = F(800, 54); x.fillText(String(v), X + 22, 400); x.fillStyle = '#5b6270'; x.font = F(500, 24); x.fillText(t, X + 22, 444); });
   x.fillStyle = '#14161a'; x.font = F(800, 34); x.fillText('Thời gian học mỗi ngày (phút)', 100, 540);
-  const mx = Math.max(10, ...W.mins), DN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const mx = Math.max(10, ...W.mins), DN = A.lang && A.lang() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   W.days.forEach((k, j) => { const X = 110 + j * 128, h = Math.round(220 * W.mins[j] / mx); x.fillStyle = '#e3e7ef'; box(X, 570, 84, 220, 16); if (h) { const bg = x.createLinearGradient(0, 790 - h, 0, 790); bg.addColorStop(0, '#22d3ee'); bg.addColorStop(1, '#2563eb'); x.fillStyle = bg; box(X, 790 - h, 84, h, 16); } x.fillStyle = '#5b6270'; x.font = F(700, 24); x.textAlign = 'center'; x.fillText(DN[new Date(k + 'T12:00').getDay()], X + 42, 826); x.fillStyle = '#14161a'; x.fillText(String(W.mins[j]), X + 42, 790 - h - 10 < 600 ? 600 : 790 - h - 10); x.textAlign = 'left'; });
   const L = [['✍️ Chữ đã tập viết', W.trace], ['🎙 Lượt nói theo', W.rec], ['🎪 Lượt chơi', W.games], ['🏅 Thành tựu', W.badges]];
   x.font = F(500, 30); L.forEach(([t, v], j) => { const Y = 900 + j * 52; x.fillStyle = '#14161a'; x.fillText(t, 100, Y); x.font = F(800, 30); x.textAlign = 'right'; x.fillText(String(v), 980, Y); x.textAlign = 'left'; x.font = F(500, 30); });
