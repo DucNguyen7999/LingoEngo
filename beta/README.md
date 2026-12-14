@@ -2,7 +2,10 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.1 (14/12/2026, build 261214.3)
+## Có gì mới ở 4.2.1 (14/12/2026, build 261214.4)
+- 🏅 Thành tựu người lớn tăng từ 161 lên 250 (thêm 89), trẻ em từ 129 lên 160 (thêm 31): thêm bậc dễ để luôn có mục tiêu gần (5 ngày học, 1 giờ học thật, 25 bài, 10 nhiệm vụ…) và bậc khó cho người học lâu năm (chuỗi 500 ngày, 500 giờ học thật, 100.000 XP, 52 tuần đủ nhiệm vụ…). Có cả thành tựu trọn bộ: đọc hiểu, điền từ, chủ đề Speaking, tình huống AI Đời sống và Công việc, 112 bài SGK.
+- 🪜 Số thành tựu cần cho mỗi hạng tăng theo bộ mới (người lớn: Sắt 6, Đồng 16, Bạc 26, Vàng 39 … Huyền Thoại 179; trẻ em: Sắt 5 … Huyền Thoại 115). Hạng và sao bạn đã đạt được giữ nguyên, không ai bị tụt.
+- 🔧 Sửa thành tựu "Trọn bộ nghe hiểu": app có 20 bài nghe hiểu nhưng thành tựu đòi 27 bài nên không ai mở được.
 - 📅 Nhiệm vụ tuần nhiều hơn: 5 nhiệm vụ mỗi tuần (2 cố định + 3 đổi theo tuần, thêm "ngày hoàn hảo", trò chơi, cho thú cưng ăn). Thưởng tăng: +30 EXP mỗi nhiệm vụ, xong cả 5 thêm +60 EXP.
 - 🗓 Nhiệm vụ tháng mới (tab "Tháng" ở trang Nhiệm vụ): 6 nhiệm vụ mỗi tháng, +60 EXP mỗi nhiệm vụ, xong cả 6 thêm +150 EXP, kèm khung ảnh của tháng và huy hiệu tháng (bản giới hạn, chỉ nhận được trong đúng tháng đó).
 - ⭐ EXP cần để lên sao tăng gấp đôi ở mọi hạng (Huyền Thoại đủ 5 sao: 32.000 EXP người lớn, 16.000 EXP trẻ em). Sao và hạng bạn đã đạt được giữ nguyên, không ai bị tụt.

@@ -252,6 +252,136 @@ const NEW4 = [['wk1', 'Tuần trọn vẹn', 'Xong đủ nhiệm vụ tuần l�
   ['lim3', 'Nhà sưu tầm', 'Có 3 khung bản giới hạn bất kỳ', P => limN(P) >= 3],
   ['lim10', 'Bảo tàng khung', 'Có 10 khung bản giới hạn bất kỳ', P => limN(P) >= 10]];
 NEW4.forEach(m => { if (!A.BADGES.some(b => b[0] === m[0])) A.BADGES.push(m); });
+/* 4.2.1-beta.3: người dùng yêu cầu 250 thành tựu người lớn (161 → 250, thêm 89) và tự quyết cho trẻ em (129 → 160, thêm 31).
+   Phần lớn là bậc cao hơn / thấp hơn của chuỗi có sẵn để luôn có mục tiêu gần; tất cả chỉ mở bằng việc học thật.
+   [id, tên, mô tả, giá trị, mốc, độ hiếm 1–5, bộ: a = người lớn, k = trẻ em, ak = cả hai, nhóm] */
+const pfN = P => Object.keys(P.pf || {}).length, dN = P => dayKeys(P).length, hrs = P => sumOf(P.mins) / 60, evN = P => Object.keys(P.evb || {}).length;
+const bandMax = P => Object.values(P.done || {}).reduce((m, d) => Math.max(m, (d && +d.band) || 0), 0);
+const gameN = P => cn(P, 'game') + cn(P, 'kplay');
+const NEW5 = [
+  /* bền bỉ */
+  ['s45', 'Bốn mươi lăm ngày lửa', 'Học 45 ngày liên tiếp', P => P.streak.best, 45, 4, 'a', 's'],
+  ['s150', 'Một trăm rưỡi ngày', 'Học 150 ngày liên tiếp', P => P.streak.best, 150, 5, 'a', 's'],
+  ['s500', 'Năm trăm ngày bất bại', 'Học 500 ngày liên tiếp', P => P.streak.best, 500, 5, 'a', 's'],
+  ['d5', 'Năm ngày học', 'Có 5 ngày học (không cần liên tiếp)', P => dN(P), 5, 1, 'ak', 's'],
+  ['d20', 'Hai mươi ngày học', 'Có 20 ngày học', P => dN(P), 20, 2, 'ak', 's'],
+  ['d75', '75 ngày học', 'Có 75 ngày học', P => dN(P), 75, 3, 'a', 's'],
+  ['d250', '250 ngày học', 'Có 250 ngày học', P => dN(P), 250, 4, 'a', 's'],
+  ['d500', '500 ngày học', 'Có 500 ngày học', P => dN(P), 500, 5, 'a', 's'],
+  ['min45', 'Bốn lăm phút say mê', 'Học thật 45 phút trong một ngày', P => maxOf(P.mins), 45, 3, 'k', 's'],
+  ['min90', 'Chín mươi phút bền bỉ', 'Học thật 90 phút trong một ngày', P => maxOf(P.mins), 90, 3, 'a', 's'],
+  ['min120', 'Hai giờ không rời', 'Học thật 2 giờ trong một ngày', P => maxOf(P.mins), 120, 4, 'a', 's'],
+  ['hours1', 'Giờ học đầu tiên', 'Tổng thời gian học thật đạt 1 giờ', P => hrs(P), 1, 1, 'a', 's'],
+  ['hours5', 'Năm giờ học thật', 'Tổng thời gian học thật đạt 5 giờ', P => hrs(P), 5, 2, 'ak', 's'],
+  ['hours50', '50 giờ học thật', 'Tổng thời gian học thật đạt 50 giờ', P => hrs(P), 50, 4, 'a', 's'],
+  ['hours200', '200 giờ học thật', 'Tổng thời gian học thật đạt 200 giờ', P => hrs(P), 200, 5, 'a', 's'],
+  ['hours500', '500 giờ học thật', 'Tổng thời gian học thật đạt 500 giờ', P => hrs(P), 500, 5, 'a', 's'],
+  ['weekend10', 'Mười cuối tuần', 'Học cả thứ Bảy và Chủ nhật ở 10 tuần khác nhau', P => weekendN(P), 10, 3, 'a', 's'],
+  /* XP */
+  ['xp2000', '2.000 XP', 'Tích luỹ 2.000 XP', P => P.xp, 2000, 2, 'ak', 'x'],
+  ['xp50000', '50.000 XP', 'Tích luỹ 50.000 XP', P => P.xp, 50000, 5, 'a', 'x'],
+  ['xp100000', '100.000 XP', 'Tích luỹ 100.000 XP', P => P.xp, 100000, 5, 'a', 'x'],
+  ['xpw3000', 'Tuần huyền thoại', 'Đạt 3.000 XP trong một tuần', P => weekMaxXP(P), 3000, 5, 'a', 'x'],
+  ['xpw200', 'Tuần đầu tiên chăm chỉ', 'Đạt 200 XP trong một tuần', P => weekMaxXP(P), 200, 2, 'k', 'x'],
+  /* từ vựng */
+  ['w200', '200 từ', 'Thuộc 200 từ / thẻ', P => A.knownCount(P), 200, 2, 'a', 'v'],
+  ['w1500', '1.500 từ', 'Thuộc 1.500 từ / thẻ', P => A.knownCount(P), 1500, 3, 'a', 'v'],
+  ['w5500', 'Thư viện sống', 'Thuộc 5.500 từ / thẻ', P => A.knownCount(P), 5500, 5, 'a', 'v'],
+  ['spec500', 'Từ điển chuyên ngành', 'Thuộc 500 từ chuyên ngành', P => preKnown(P, 'v:4.'), 500, 5, 'a', 'v'],
+  ['phr20', 'Câu cửa miệng', 'Thuộc 20 câu hay dùng', P => preKnown(P, 'p:'), 20, 2, 'a', 'v'],
+  ['phr100', 'Trọn bộ câu hay dùng', 'Thuộc cả 100 câu hay dùng', P => preKnown(P, 'p:'), 100, 4, 'a', 'v'],
+  ['colo300', 'Nói như người bản xứ', 'Thuộc 300 collocation', P => preKnown(P, 'c:'), 300, 4, 'a', 'v'],
+  ['colo500', 'Bậc thầy collocation', 'Thuộc 500 collocation', P => preKnown(P, 'c:'), 500, 5, 'a', 'v'],
+  ['vq25', '25 chủ đề', 'Làm xong bài kiểm tra của 25 chủ đề từ vựng', P => doneN(P, 'vq:'), 25, 3, 'a', 'v'],
+  ['rv500', 'Ôn chăm', 'Ôn 500 thẻ đến hạn', P => srsN(P), 500, 3, 'a', 'v'],
+  ['rv2000', 'Ôn bền bỉ', 'Ôn 2.000 thẻ đến hạn', P => srsN(P), 2000, 4, 'a', 'v'],
+  ['fix50', 'Sửa sai', 'Luyện lại và gỡ 50 lượt từ hay sai', P => cn(P, 'fixed'), 50, 3, 'a', 'v'],
+  ['fix500', 'Không còn lỗi', 'Luyện lại và gỡ 500 lượt từ hay sai', P => cn(P, 'fixed'), 500, 5, 'a', 'v'],
+  ['cards50', 'Lật thẻ chăm chỉ', 'Học 50 lượt thẻ ghi nhớ', P => cn(P, 'cards'), 50, 2, 'a', 'v'],
+  /* bài học */
+  ['l25', '25 bài', 'Hoàn thành 25 bài', P => Object.keys(P.done).length, 25, 2, 'a', 'l'],
+  ['l150', '150 bài', 'Hoàn thành 150 bài', P => Object.keys(P.done).length, 150, 3, 'a', 'l'],
+  ['l750', '750 bài', 'Hoàn thành 750 bài', P => Object.keys(P.done).length, 750, 5, 'a', 'l'],
+  ['perf3', 'Ba lần tuyệt đối', 'Làm đúng 100% ở 3 bài (mỗi bài từ 5 câu)', P => perfN(P), 3, 2, 'a', 'l'],
+  ['perf25', '25 điểm tuyệt đối', 'Làm đúng 100% ở 25 bài', P => perfN(P), 25, 3, 'a', 'l'],
+  ['perf100', 'Trăm điểm tuyệt đối', 'Làm đúng 100% ở 100 bài', P => perfN(P), 100, 5, 'a', 'l'],
+  ['gram5', 'Ngữ pháp khởi động', 'Làm xong 5 bài ngữ pháp', P => doneN(P, 'gram:'), 5, 1, 'a', 'l'],
+  ['lis5', 'Đôi tai chăm chỉ', 'Làm xong 5 bài nghe hiểu', P => doneN(P, 'lis:'), 5, 2, 'a', 'l'],
+  ['read5', 'Đọc hiểu khởi động', 'Làm xong 5 bài đọc hiểu', P => doneN(P, 'read:'), 5, 2, 'a', 'l'],
+  ['readall', 'Trọn bộ đọc hiểu', 'Làm xong cả 16 bài đọc hiểu', P => doneN(P, 'read:'), 16, 4, 'a', 'l'],
+  ['cloze5', 'Điền từ khởi động', 'Làm xong 5 bài điền từ', P => doneN(P, 'cloze:'), 5, 2, 'a', 'l'],
+  ['clozeall', 'Trọn bộ điền từ', 'Làm xong cả 16 bài điền từ', P => doneN(P, 'cloze:'), 16, 4, 'a', 'l'],
+  ['dlg10', 'Mười hội thoại', 'Nghe hoặc đóng vai 10 hội thoại', P => doneN(P, 'dlg'), 10, 2, 'a', 'l'],
+  ['role25', 'Nhập vai say mê', 'Đóng vai trong hội thoại 25 lần', P => cn(P, 'roleplay'), 25, 3, 'a', 'l'],
+  /* nói & phát âm */
+  ['talk10', 'Mở lời', 'Luyện nói 10 lần', P => cn(P, 'speak') + cn(P, 'krec'), 10, 1, 'a', 't'],
+  ['talk100', 'Trăm lần cất tiếng', 'Luyện nói 100 lần', P => cn(P, 'speak') + cn(P, 'krec'), 100, 3, 'a', 't'],
+  ['talk1000', 'Nghìn lần cất tiếng', 'Luyện nói 1.000 lần', P => cn(P, 'speak'), 1000, 5, 'a', 't'],
+  ['ai10', 'Mười buổi với AI', 'Hoàn thành 10 buổi luyện nói với AI', P => cn(P, 'aitalk'), 10, 2, 'a', 't'],
+  ['ai250', 'Đối thoại không ngừng', 'Hoàn thành 250 buổi luyện nói với AI', P => cn(P, 'aitalk'), 250, 5, 'a', 't'],
+  ['ailifeall', 'Trọn bộ Đời sống', 'Luyện nói với AI ở cả 15 tình huống Đời sống', P => aiTopicsN(P, 'life'), 15, 4, 'a', 't'],
+  ['aiworkall', 'Trọn bộ Công việc', 'Luyện nói với AI ở cả 10 tình huống Công việc', P => aiTopicsN(P, 'work'), 10, 4, 'a', 't'],
+  ['pair50', 'Tai nhạy âm', 'Luyện 50 lượt cặp âm dễ nhầm', P => cn(P, 'phonpair'), 50, 3, 'a', 't'],
+  /* IELTS */
+  ['ir1', 'Bài Reading đầu tiên', 'Làm xong 1 bộ IELTS Reading', P => doneN(P, 'ir:'), 1, 2, 'a', 'i'],
+  ['il1', 'Bài Listening đầu tiên', 'Làm xong 1 bộ IELTS Listening', P => doneN(P, 'il:'), 1, 2, 'a', 'i'],
+  ['band55', 'Band 5.5+', 'Đạt band 5.5 trở lên ở Reading hoặc Listening', P => bandMax(P), 5.5, 2, 'a', 'i'],
+  ['write5', 'Năm bài viết', 'Viết 5 bài từ 100 chữ', P => wordsW(P), 5, 3, 'a', 'i'],
+  ['aiw5', 'Năm bài AI chấm', 'Nộp 5 bài Writing cho AI chấm', P => aiwN(P), 5, 3, 'a', 'i'],
+  ['sp10', 'Mười câu Part 1', 'Luyện 10 câu Speaking 2026 Part 1', P => doneN(P, 's26:p1.'), 10, 2, 'a', 'i'],
+  ['spk5', 'Năm chủ đề Speaking', 'Luyện xong 5 chủ đề IELTS Speaking', P => doneN(P, 'spk:'), 5, 2, 'a', 'i'],
+  ['spkall', 'Trọn bộ chủ đề Speaking', 'Luyện xong cả 22 chủ đề IELTS Speaking', P => doneN(P, 'spk:'), 22, 4, 'a', 'i'],
+  /* nhiệm vụ, trò chơi, sự kiện, EXP */
+  ['pf50', '50 ngày hoàn hảo', 'Có 50 ngày xong cả 3 nhiệm vụ', P => pfN(P), 50, 4, 'a', 'q'],
+  ['pf200', '200 ngày hoàn hảo', 'Có 200 ngày xong cả 3 nhiệm vụ', P => pfN(P), 200, 5, 'a', 'q'],
+  ['q10', 'Mười nhiệm vụ', 'Hoàn thành 10 nhiệm vụ ngày', P => (P.qtot || 0), 10, 1, 'ak', 'q'],
+  ['q600', 'Huyền thoại nhiệm vụ', 'Hoàn thành 600 nhiệm vụ ngày', P => (P.qtot || 0), 600, 5, 'a', 'q'],
+  ['daily3', 'Thử thách khởi động', 'Hoàn thành Thử thách hôm nay 3 lần', P => doneN(P, 'daily:'), 3, 1, 'a', 'q'],
+  ['daily60', 'Hai tháng thử thách', 'Hoàn thành Thử thách hôm nay 60 lần', P => doneN(P, 'daily:'), 60, 4, 'a', 'q'],
+  ['game100', 'Trăm lượt chơi', 'Chơi 100 lượt trò chơi', P => gameN(P), 100, 3, 'ak', 'q'],
+  ['game500', 'Huyền thoại trò chơi', 'Chơi 500 lượt trò chơi', P => gameN(P), 500, 5, 'a', 'q'],
+  ['event2', 'Hai mùa lễ hội', 'Nhận 2 huy hiệu sự kiện', P => evN(P), 2, 3, 'ak', 'q'],
+  ['event7', 'Bảy mùa lễ hội', 'Nhận 7 huy hiệu sự kiện', P => evN(P), 7, 4, 'a', 'q'],
+  ['event19', 'Trọn vòng lễ hội', 'Nhận 19 huy hiệu sự kiện', P => evN(P), 19, 5, 'a', 'q'],
+  ['fw50a', 'Mùa lễ của người lớn', 'Thuộc 50 từ vựng dịp lễ', P => fwN(P), 50, 3, 'a', 'q'],
+  ['fw200', 'Từ điển lễ hội', 'Thuộc 200 từ vựng dịp lễ', P => fwN(P), 200, 5, 'a', 'q'],
+  ['wk3', 'Ba tuần trọn vẹn', 'Xong đủ nhiệm vụ tuần 3 lần', P => wqN(P), 3, 3, 'ak', 'q'],
+  ['wk20', 'Hai mươi tuần trọn vẹn', 'Xong đủ nhiệm vụ tuần 20 lần', P => wqN(P), 20, 4, 'a', 'q'],
+  ['wk52', 'Một năm trọn tuần', 'Xong đủ nhiệm vụ tuần 52 lần', P => wqN(P), 52, 5, 'a', 'q'],
+  ['mo3', 'Ba tháng trọn vẹn', 'Xong đủ nhiệm vụ tháng 3 lần', P => mqN(P), 3, 4, 'ak', 'q'],
+  ['mo24', 'Hai năm trọn tháng', 'Xong đủ nhiệm vụ tháng 24 lần', P => mqN(P), 24, 5, 'a', 'q'],
+  ['exp300', 'EXP đầu tiên', 'Đạt 300 EXP', P => expT(P), 300, 1, 'ak', 'q'],
+  ['exp2500', '2.500 EXP', 'Đạt 2.500 EXP', P => expT(P), 2500, 3, 'a', 'q'],
+  ['exp10k', 'Mười nghìn EXP', 'Đạt 10.000 EXP', P => expT(P), 10000, 4, 'a', 'q'],
+  ['exp32k', 'Đỉnh Huyền Thoại', 'Đạt 32.000 EXP', P => expT(P), 32000, 5, 'a', 'q'],
+  ['lim5', 'Tủ khung quý', 'Có 5 khung bản giới hạn bất kỳ', P => limN(P), 5, 4, 'a', 'q'],
+  ['lim20', 'Viện bảo tàng khung', 'Có 20 khung bản giới hạn bất kỳ', P => limN(P), 20, 5, 'a', 'q'],
+  ['lb3', 'Huy hiệu quý', 'Có 3 huy hiệu giới hạn (tháng hoặc chiến công hiếm)', P => Object.keys(P.lb || {}).length, 3, 4, 'a', 'q'],
+  /* trẻ em */
+  ['k20', 'Hai mươi thẻ', 'Bé biết 20 thẻ hình', P => kidKnown(P), 20, 1, 'k', 'k'],
+  ['k150', 'Trăm rưỡi thẻ', 'Bé biết 150 thẻ hình', P => kidKnown(P), 150, 3, 'k', 'k'],
+  ['k400', 'Bốn trăm thẻ', 'Bé biết 400 thẻ hình', P => kidKnown(P), 400, 5, 'k', 'k'],
+  ['sgk5', 'Năm bài SGK', 'Học xong 5 bài SGK tiểu học', P => doneN(P, 'sgk:'), 5, 2, 'k', 'k'],
+  ['sgk80', 'Học sinh xuất sắc', 'Học xong 80 bài SGK tiểu học', P => doneN(P, 'sgk:'), 80, 4, 'k', 'k'],
+  ['sgkall', 'Trọn bộ SGK', 'Học xong cả 112 bài SGK tiểu học', P => doneN(P, 'sgk:'), 112, 5, 'k', 'k'],
+  ['story3', 'Ba câu chuyện', 'Đọc xong truyện tranh 3 lần', P => cn(P, 'kstory'), 3, 2, 'k', 'k'],
+  ['story30', 'Bé mê đọc sách', 'Đọc xong truyện tranh 30 lần', P => cn(P, 'kstory'), 30, 4, 'k', 'k'],
+  ['song5', 'Năm bài hát', 'Hát cùng app 5 lần', P => cn(P, 'ksong'), 5, 1, 'k', 'k'],
+  ['song100', 'Ca sĩ trăm bài', 'Hát cùng app 100 lần', P => cn(P, 'ksong'), 100, 5, 'k', 'k'],
+  ['rec100', 'Giọng kim cương', 'Ghi âm nói theo 100 lần', P => cn(P, 'krec'), 100, 5, 'k', 'k'],
+  ['kai100', 'Bé trò chuyện trăm buổi', 'Trò chuyện xong 100 buổi với bạn AI', P => cn(P, 'aitalk'), 100, 5, 'k', 'k'],
+  ['kplay500', 'Huyền thoại vui chơi', 'Chơi 500 lượt ở Khu vui chơi', P => cn(P, 'kplay'), 500, 5, 'k', 'k'],
+  ['puz300', 'Siêu thám tử', 'Chơi Câu đố hình 300 lượt', P => cn(P, 'kpuzzle'), 300, 5, 'k', 'k'],
+  ['feed300', 'Bạn thân của thú cưng', 'Cho thú cưng ăn 300 lần', P => cn(P, 'kpetfeed'), 300, 5, 'k', 'k'],
+  ['color10', 'Hoạ sĩ chăm chỉ', 'Tô xong 10 bức tranh theo nhiệm vụ', P => doneN(P, 'kcolor:'), 10, 3, 'k', 'k'],
+  ['count50', 'Thần đồng đếm số', 'Chơi Đếm số 50 lần', P => cn(P, 'kcount'), 50, 4, 'k', 'k'],
+  ['abc50', 'Thần đồng chữ cái', 'Chơi Bong bóng chữ cái 50 lần', P => cn(P, 'kbubble'), 50, 4, 'k', 'k'],
+  ['print5', 'Bé làm bài in', 'In 5 phiếu bài tập', P => cn(P, 'kprint'), 5, 2, 'k', 'k']];
+
+NEW5.forEach(([id, n, d, f, t]) => { if (!A.BADGES.some(b => b[0] === id)) A.BADGES.push([id, n, d, P => f(P) >= t]); });
+const NEW5ID = new Set(NEW5.map(x => x[0]));
+/* 4.1.0-beta.3 có "Làm xong cả 27 bài nghe hiểu" nhưng app chỉ có 20 bài: sửa thành 20 */
+{ const b = A.BADGES.find(x => x[0] === 'lisall'); if (b) { b[2] = 'Làm xong cả 20 bài nghe hiểu'; b[3] = P => doneN(P, 'lis:') >= 20; } }
 /* thành tựu mới của bản này (để giữ hạng cũ: hạng sàn tính theo thành tựu đã có trước bản này) */
 const ADDED = { adult: new Set(['s21', 's200', 'd50', 'd150', 'd300', 'min60', 'hours3', 'hours30', 'hours100', 'weekend4', 'xp5000', 'xpday50', 'xpday200', 'xpw500', 'xpw1500',
   'w4000', 'w5000', 'cA1', 'cA2', 'cB1', 'cB2', 'cC1', 'vq10', 'vq50', 'vq100', 'rv300', 'rv3000', 'fix100', 'spec200', 'phr50', 'colo100',
@@ -262,6 +392,7 @@ const ADDED = { adult: new Set(['s21', 's200', 'd50', 'd150', 'd300', 'min60', '
     'k50', 'sgk25', 'sgk50', 'cam2', 'l250', 'perf10', 'rv100', 'rv300', 'fix100', 'game200', 'kplay100', 'kplay300', 'count20', 'abc20', 'simon20', 'puz100',
     'story10', 'song50', 'talk200', 'rec50', 'kai20', 'kai50', 'tracelow', 'feed100', 'bed100']) };
 NEW4.forEach(m => { ADDED.adult.add(m[0]); ADDED.kid.add(m[0]); });
+NEW5.forEach(m => { ADDED.adult.add(m[0]); ADDED.kid.add(m[0]); });
 A._achAdded = ADDED;
 
 /* ---------- hai bộ thành tựu riêng: trẻ em (làm được hết trong khu Trẻ em) và người lớn ----------
@@ -398,7 +529,7 @@ pg('phr50:50', P => preKnown(P, 'p:'));
 pg('colo100:100', P => preKnown(P, 'c:'));
 pg('perf10:10 perf50:50', perfN);
 pg('gram25:25 gramall:42', P => doneN(P, 'gram:'));
-pg('lisall:27', P => doneN(P, 'lis:'));
+pg('lisall:20', P => doneN(P, 'lis:'));
 pg('read10:10', P => doneN(P, 'read:'));
 pg('cloze10:10', P => doneN(P, 'cloze:'));
 pg('stress6:6', P => doneN(P, 'stress:'));
@@ -427,6 +558,14 @@ pg('wk1:1 wk10:10 wk30:30', wqN);
 pg('mo1:1 mo6:6 mo12:12', mqN);
 pg('exp1k:1000 exp5k:5000 exp20k:20000', expT);
 pg('lim3:3 lim10:10', limN);
+/* 4.2.1-beta.3: độ hiếm, thanh tiến độ và nhóm của 110 thành tựu mới */
+const CATI = { adult: { s: 0, x: 1, v: 2, l: 3, t: 4, i: 5, q: 6 }, kid: { s: 0, x: 0, l: 2, t: 4, q: 1 } };
+const kidCat = (id, g) => /^(wk|mo|exp|lim|lb)\d/.test(id) ? 6 : /^game/.test(id) ? 3 : g !== 'k' ? CATI.kid[g] : /^(k\d|sgk)/.test(id) ? 2 : /^(story|song|rec|kai)/.test(id) ? 4 : /^feed/.test(id) ? 5 : 3;
+NEW5.forEach(([id, , , f, t, r, st, g]) => {
+  TIERS[id] = r; PROG[id] = [f, t];
+  if (st.includes('a')) { const i = /^(wk|mo|exp|lim|lb)\d/.test(id) ? 7 : CATI.adult[g]; CAT.adult[i][2].push(id); }
+  if (st.includes('k')) CAT.kid[kidCat(id, g)][2].push(id);
+});
 pg('fw50:50', fwN);
 pg('k50:50', kidKnown);
 pg('sgk25:25 sgk50:50', P => doneN(P, 'sgk:'));
@@ -454,7 +593,10 @@ A.achProg = (id, P = A.P()) => { const g = PROG[id]; if (!g) return null; let v 
    Hồ sơ đã có từ trước giữ nguyên hạng cũ làm "hạng sàn" (P.rkFloor), không ai bị tụt hạng. */
 const RK = () => A.RANKS;
 const RKFX = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5];
-const THR = { adult: [0, 4, 10, 17, 25, 34, 44, 56, 69, 83, 98, 115], kid: [0, 4, 9, 15, 22, 29, 37, 46, 56, 67, 79, 93] };
+/* 4.2.1-beta.3: bộ người lớn 161 → 250 thành tựu, trẻ em 129 → 160: mốc thành tựu của mỗi hạng nhân theo tỉ lệ (×1,55 / ×1,24).
+   Bậc đã đạt theo mốc cũ giữ làm bậc sàn (cờ P.flags.rk7), không ai bị tụt hạng. */
+const THR0 = { adult: [0, 4, 10, 17, 25, 34, 44, 56, 69, 83, 98, 115], kid: [0, 4, 9, 15, 22, 29, 37, 46, 56, 67, 79, 93] };
+const THR = { adult: [0, 6, 16, 26, 39, 53, 68, 87, 107, 129, 152, 179], kid: [0, 5, 11, 19, 27, 36, 46, 57, 69, 83, 98, 115] };
 /* 4.2.1-beta.2: người dùng yêu cầu tăng EXP cần để lên sao (vì nhiệm vụ tuần / tháng cho nhiều EXP hơn): mọi mốc EXP nhân đôi.
    Bậc đã đạt theo mốc cũ được giữ làm bậc sàn (P.rkFloor5, chuyển một lần, cờ P.flags.rk6), không ai bị tụt sao. */
 const EXPT0 = { adult: [0, 60, 200, 450, 800, 1300, 2000, 3000, 4300, 6000, 8000, 10500], kid: [0, 30, 100, 220, 400, 650, 1000, 1500, 2100, 2900, 3900, 5200] };
@@ -475,9 +617,10 @@ const rk5 = P => { if (!P || (P.rkFloor5 && P.rkSeen5)) return false; ['rkFloor'
 const niceE = v => v < 100 ? Math.round(v) : v < 1000 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10;
 const ladC = {};
 /* 60 bậc: { lv 1–12, st 0–ms, ms: số sao của hạng, n: số thành tựu cần, e: EXP cần } */
-const ladder = (mode, total, old) => {
-  const key = mode + ':' + total + (old ? ':0' : ''); if (ladC[key]) return ladC[key];
-  const T = THR[mode], E = (old ? EXPT0 : EXPT)[mode], TOPE = (old ? EXPTOP0 : EXPTOP)[mode], L = [];
+/* ver: 0 = mốc 4.2.1-beta.1 (EXP và thành tựu cũ), 1 = 4.2.1-beta.2 (EXP ×2, thành tựu cũ), không có = hiện tại */
+const ladder = (mode, total, ver) => {
+  const key = mode + ':' + total + ':' + (ver == null ? 'n' : ver); if (ladC[key]) return ladC[key];
+  const T = (ver == null ? THR : THR0)[mode], E = (ver === 0 ? EXPT0 : EXPT)[mode], TOPE = (ver === 0 ? EXPTOP0 : EXPTOP)[mode], L = [];
   for (let lv = 1; lv <= 12; lv++) {
     const t = T[lv - 1], e = E[lv - 1], top = lv === 12, ms = SPR[lv - 1], d = top ? ms : ms + 1;
     const zn = top ? Math.max(3, total - t) : T[lv] - t, ze = (top ? TOPE : E[lv]) - e;
@@ -486,13 +629,19 @@ const ladder = (mode, total, old) => {
   return (ladC[key] = L);
 };
 /* bậc đạt được theo mốc EXP cũ → bậc sàn (chạy một lần cho mỗi hồ sơ) */
-const rk6 = P => {
-  if (!P || !P.badges || (P.flags || {}).rk6) return false;
-  P.flags = P.flags || {}; const sets = A.achSets(), b = P.badges, exp = expOf(P).total; P.rkFloor5 = P.rkFloor5 || {};
-  ['adult', 'kid'].forEach(m => { const set = sets[m], n = set.filter(x => b[x[0]] && !NEW4.some(z => z[0] === x[0])).length, L = ladder(m, set.length - NEW4.filter(z => set.includes(z)).length, 1);
+const NEW4ID = new Set(NEW4.map(x => x[0]));
+const floorAt = (P, ver, skip) => {
+  const sets = A.achSets(), b = P.badges, exp = expOf(P).total; P.rkFloor5 = P.rkFloor5 || {};
+  ['adult', 'kid'].forEach(m => { const set = sets[m].filter(x => !skip(x[0])), n = set.filter(x => b[x[0]]).length, L = ladder(m, set.length, ver);
     let s = 0; while (s + 1 < L.length && n >= L[s + 1].n && exp >= L[s + 1].e) s++;
     if (s > (P.rkFloor5[m] || 0)) P.rkFloor5[m] = s; });
-  P.flags.rk6 = 1; return true;
+};
+/* bậc theo mốc 4.2.1-beta.1 (cờ rk6) rồi theo mốc 4.2.1-beta.2 (cờ rk7) → bậc sàn */
+const rk6 = P => {
+  if (!P || !P.badges) return false; P.flags = P.flags || {}; let ch = false;
+  if (!P.flags.rk6) { floorAt(P, 0, id => NEW4ID.has(id) || NEW5ID.has(id)); P.flags.rk6 = 1; ch = true; }
+  if (!P.flags.rk7) { floorAt(P, 1, id => NEW5ID.has(id)); P.flags.rk7 = 1; ch = true; }
+  return ch;
 };
 A.rankLadder = (kid, total) => { const m = kid ? 'kid' : 'adult'; return ladder(m, total || A.achSets()[m].length); };
 A.ranksFor = () => RK();
@@ -549,7 +698,7 @@ const oldStep = (n, mode) => {
   return (lv - 1) * 4 + ts.filter(x => n >= x).length;
 };
 const rkMigrate = P => {
-  if (P && P.badges && (P.flags || {}).rk3 && !(P.flags || {}).rk6) { rk5(P); return rk6(P); }
+  if (P && P.badges && (P.flags || {}).rk3 && !((P.flags || {}).rk6 && P.flags.rk7)) { rk5(P); return rk6(P); }
   if (!P || !P.badges || (P.flags || {}).rk3) return false;
   P.flags = P.flags || {}; const sets = A.achSets(), b = P.badges;
   P.rkFloor = P.rkFloor || {}; P.rkSeen = P.rkSeen || {};
@@ -1220,6 +1369,11 @@ A.route('badges', async view => {
     }
   });
 });
+/* 4.2.1-beta.3: nơi làm 110 thành tựu mới */
+NEW5.forEach(([id, , , , , , , g]) => { if (GO[id]) return; const R = [[/^(rv|fix)/, 'review'], [/^vq/, 'vocab'], [/^phr/, 'phr'], [/^(colo|cq)/, 'colo'], [/^gram/, 'gram'], [/^lis/, 'lis'], [/^(dlg|role)/, 'dlg'],
+  [/^(talk|ai\d|kai)/, 'aitalk'], [/^ai/, 'aitalk'], [/^(pair|phon)/, 'phatam'], [/^ir/, 'ir'], [/^sp\d/, 'sp26'], [/^(write|aiw)/, 'w2'], [/^game/, 'games'], [/^event/, 'event'], [/^fw/, 'lehoi'],
+  [/^k\d/, 'kids'], [/^sgk/, 'sgk'], [/^story/, 'kstory'], [/^song/, 'ksong'], [/^rec/, 'krec'], [/^kplay/, 'kplay'], [/^puz/, 'kpuzzle'], [/^feed/, 'kpet'], [/^color/, 'kcolor'], [/^count/, 'kcount'], [/^abc/, 'kbubble'], [/^print/, 'kprint'],
+  [/^w\d/, 'newwords'], [/^(spec)/, 'vocab']].find(([re]) => re.test(id)); GO[id] = R ? R[1] : g === 'q' || g === 's' ? 'nhiemvu' : 'hoc'; });
 /* chuyển đổi thành tựu cũ cho mọi hồ sơ trên máy ngay lần vẽ đầu */
 let migDone = false;
 const oRender2 = A.render;
