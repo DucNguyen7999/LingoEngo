@@ -2,9 +2,13 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.1 (14/12/2026, build 261214.9)
+## Có gì mới ở 4.2.1 (14/12/2026, build 261214.11)
+- 🏠 Thẻ chào ở Trang chủ giờ là thẻ hồ sơ của bạn (giống HanyuPro): ảnh đại diện có khung, hạng và sao, việc còn thiếu để lên sao, 4 chỉ số (chuỗi ngày, thành tựu, EXP, từ đã thuộc) và 3 thành tựu lớn nhất (độ hiếm cao nhất). Bấm ảnh để mở Hồ sơ người học, bấm hạng hoặc thành tựu để mở trang Thành tựu. Trên máy tính, chỉ số và thành tựu nằm ở cột phải.
+- 🪪 Hồ sơ người học gọn hơn, thành tựu không còn lặp lại: mục Thành tựu chỉ giữ tổng số, số theo 5 độ hiếm, huy hiệu mới đạt và nút "Mở trang Thành tựu". Danh sách sắp mở khoá, gợi ý thành tựu và từng huy hiệu giới hạn nằm ở trang Thành tựu. Ô Chinh phục tiếp theo bỏ dòng "Gần nhất", nút dẫn thẳng tới trang Thành tựu.
+- 📚 Thành tựu: bỏ danh sách dọc bị lặp với 5 ô độ hiếm. Giờ 5 ô (Thường, Hiếm, Sử thi, Truyền kỳ, Thần thoại) chính là nút mở/đóng: mặc định thu gọn hết, bấm một ô để xem thành tựu của độ hiếm đó, bấm lại để đóng. Xem "Theo nhóm" cũng vậy, các nhóm là hàng nút gọn.
+- 🪪 Hồ sơ người học: các mục lớn (Hành trình chinh phục, Trình độ, Huy hiệu, Bộ sưu tập khung, Tài khoản & dữ liệu) thu gọn được, bấm tiêu đề hoặc nút ⌄; app nhớ mục nào bạn đã thu gọn.
 - 📚 Trang Thành tựu & hạng gọn hơn nhiều: mỗi phần đóng/mở được (bấm vào tiêu đề). Lộ trình sao chỉ mở sẵn mốc đang làm, các mốc khác thu thành một dòng có số thành tựu và EXP cần; phần giải thích EXP gom vào nút "ⓘ Cách tính EXP".
-- 📚 Danh sách thành tựu: mỗi độ hiếm (hoặc mỗi nhóm) là một khối thu gọn, mặc định chỉ mở khối đầu; có nút "Thu gọn hết / Mở hết". Bấm ô độ hiếm ở trên sẽ tự mở khối đó. Thang 12 hạng và Huy hiệu giới hạn cũng thu gọn sẵn. Trạng thái đóng/mở được nhớ cho lần sau.
+- 📚 Thang 12 hạng và Huy hiệu giới hạn ở trang Thành tựu được thu gọn sẵn; trạng thái đóng/mở được nhớ cho lần sau.
 - 📖 Lựa chọn mới "Nghĩa của từ" trong Cài đặt (ngay dưới Ngôn ngữ giao diện): Anh – Việt (như cũ) hoặc Anh – Anh. Chọn Anh – Anh thì nghĩa chính của từ là định nghĩa tiếng Anh (ví dụ hello: "a word used to greet someone"), nghĩa tiếng Việt nằm ở dòng dưới. Áp dụng cho kho 5.699 từ vựng, Từ mới hôm nay, thẻ ôn, bài đố và Tra cứu; từ của bé và từ dịp lễ vẫn giữ nghĩa tiếng Việt. Lựa chọn lưu trên từng máy, dùng được với cả giao diện tiếng Việt và English.
 - 🌐 Giao diện English giờ là tiếng Anh toàn bộ, kể cả hướng dẫn: thêm khoảng 1.300 câu dịch (hướng dẫn và lộ trình IELTS, giải thích ngữ pháp, đề Speaking 2026, hướng dẫn Writing Task 1 và 2, Cambridge, SGK, truyện và bài hát của bé, tiêu đề bài đọc, mẹo luyện nói…). Từ điển giao diện tăng từ 3.906 lên 5.248 mục.
 - 🌐 Sửa chữ tiếng Việt còn sót ở giao diện English: trình độ ("Mới bắt đầu"…), thứ T2…CN trên lịch (Mon…Sun), tên tháng ("December missions"), lời chào khi tạo hồ sơ, chọn giọng nam / nữ, "Anh – Anh", sao, số khung, huy hiệu sự kiện trong Hồ sơ người học và nhãn "Đang đeo" trên khung.
