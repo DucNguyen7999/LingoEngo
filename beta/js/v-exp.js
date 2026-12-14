@@ -153,6 +153,18 @@ const missCard = (W, mon) => {
       return `<a class="nvwi${m.ok ? ' ok' : ''}" href="${m.href}"><span class="nvwe" aria-hidden="true">${m.ok ? '✓' : m.ic}</span><span class="nvwt"><b>${esc(m.tx)}</b><span class="apb"><i style="width:${pc}%"></i></span></span><span class="nvwn">${m.ok ? `+${ew} EXP ✓` : `${vv.toLocaleString('vi')}/${m.need.toLocaleString('vi')}`}</span></a>`; }).join('')}</div></section>`;
 };
 const weekCard = W => missCard(W, false);
+/* 4.2.1-beta.4: tab "Hiếm": 10 thử thách cày cuốc 3 bậc (khung + huy hiệu ở bậc III), huy hiệu Kỹ năng, khung Công sức. Không tính vào hạng. */
+const rareCard = () => {
+  const C = A.rareChains ? A.rareChains() : [], S = A.rareSkills ? A.rareSkills() : [], E = A.rareEffort ? A.rareEffort() : [], X = A.RARE_EXP || [80, 160, 300];
+  const tn = C.reduce((n, c) => n + c.got, 0), nx = E.find(f => !f.got);
+  const rows = C.map(c => { const t = c.got, need = c.T[Math.min(t, 2)], base = t ? c.T[t - 1] : 0, done = t >= 3, pc = done ? 100 : Math.max(0, Math.min(100, Math.round(100 * (c.v - base) / Math.max(1, need - base))));
+    return `<a class="nvwi nvrr${done ? ' ok' : ''}" href="#${c.go}"><span class="nvwe" aria-hidden="true">${done ? '✓' : c.ic}</span><span class="nvwt"><b>${esc(c.n)} <span class="nvpip">${[0, 1, 2].map(i => `<i class="${i < t ? 'on' : ''}">${'I'.repeat(i + 1)}</i>`).join('')}</span></b><small>${done ? `Đã nhận khung và huy hiệu "${esc(c.n)}"` : `<span>Bậc ${'I'.repeat(t + 1)}</span>: ${need.toLocaleString('vi')} <span>${esc(c.unit)}</span> · +${X[t]} EXP${t === 2 ? ' <span>+ khung hiếm</span>' : ''}`}</small><span class="apb"><i style="width:${pc}%"></i></span></span><span class="nvwn">${done ? '✓' : `${Math.min(c.v, need).toLocaleString('vi')}/${need.toLocaleString('vi')}`}</span></a>`; }).join('');
+  const sk = S.map(x => `<div class="lbc${x.got ? ' on' : ''}"><span class="lbi" aria-hidden="true">${x.got ? x.ic : '🔒'}</span><b>${esc(x.n)}</b><small>${esc(x.d)}</small></div>`).join('');
+  return `<section class="nvwk nvrare"><div class="nvwh"><span class="qxr sm" style="--p:${Math.round(100 * tn / 30)}"><b>${tn}/30</b></span><span><b>⛰ Thử thách hiếm</b><small>Cày là đạt, không phụ thuộc hạng. Mỗi bậc +${X[0]} / +${X[1]} / +${X[2]} EXP, bậc III tặng khung và huy hiệu hiếm</small></span></div>
+    <div class="nvwl">${rows}</div></section>
+    <section class="nvwk nvrare"><div class="nvwh"><span><b>🎖 Huy hiệu Kỹ năng</b><small>Làm được trong một ngày · ${S.filter(x => x.got).length}/${S.length}</small></span></div><div class="lbg nvsk">${sk}</div></section>
+    ${nx ? `<p class="small mute nvnx">⚒️ Khung Công sức kế tiếp: <b>${esc(nx.n)}</b> khi đạt ${nx.need.toLocaleString('vi')} EXP (đang có ${nx.e.toLocaleString('vi')}). Xem ở Hồ sơ người học › Bộ sưu tập khung.</p>` : ''}`;
+};
 const histCard = (P, X) => {
   const days = []; const d = new Date(); d.setDate(d.getDate() - 6);
   for (let i = 0; i < 7; i++) { days.push(A.dayKey(d)); d.setDate(d.getDate() + 1); }
@@ -173,13 +185,16 @@ A.route('nhiemvu', async view => {
     <li>📅 <b>Nhiệm vụ tuần:</b> +${EXP.w} EXP mỗi nhiệm vụ, xong cả ${W.list.length} thưởng thêm +${EXP.wall} EXP. Làm mới mỗi thứ Hai.</li>
     <li>🗓 <b>Nhiệm vụ tháng:</b> +${EXP.m} EXP mỗi nhiệm vụ, xong cả ${M.list.length} thưởng thêm +${EXP.mall} EXP, khung ảnh bản giới hạn của tháng và huy hiệu tháng. Làm mới ngày 1 mỗi tháng.</li>
     <li>🎮 <b>Trò chơi:</b> +${EXP.g} EXP mỗi lượt chơi xong, tối đa +${EXP.gmax} EXP mỗi ngày.</li>
+    <li>⛰ <b>Thử thách hiếm:</b> 10 thử thách cày lâu dài, mỗi thử thách 3 bậc: +${(A.RARE_EXP || [80])[0]}, +${(A.RARE_EXP || [0, 160])[1]}, +${(A.RARE_EXP || [0, 0, 300])[2]} EXP; bậc III tặng khung và huy hiệu hiếm. Không phụ thuộc hạng.</li>
     <li>🎉 <b>Nhiệm vụ sự kiện</b> (khi có dịp lễ hoặc sự kiện theo mùa): +${A.EV_RULE ? A.EV_RULE.m : 25} EXP mỗi nhiệm vụ, xong cả 7 thêm +${A.EV_RULE ? A.EV_RULE.all : 50} EXP và huy hiệu giới hạn.</li>
     <li>⭐ <b>EXP khác XP.</b> XP là điểm bài tập (mục tiêu ngày, chuỗi ngày). EXP là kinh nghiệm để lên sao, lên hạng: mỗi sao cần đủ cả thành tựu và EXP.</li>
     <li>🧾 Nhiệm vụ ${kid ? 'bé' : 'bạn'} đã xong trước bản này được tính bù EXP một lần.</li></ul></details>`;
   /* 4.1.0-beta.5: 3 loại nhiệm vụ gom vào một thanh chọn (điện thoại không phải cuộn qua 3 thẻ dài) */
   const qn = A.questN ? A.questN() : 0, wn = W.list.filter(m => m.ok).length, mn = M.list.filter(m => m.ok).length, ei = A.evMissionsInfo ? A.evMissionsInfo() : null;
   const T = [['day', '🎯', 'Hôm nay', qn, 3, A.questCard ? A.questCard() : ''], ['week', '📅', 'Tuần', wn, W.list.length, weekCard(W)], ['month', '🗓', 'Tháng', mn, M.list.length, missCard(M, true)]];
+  const RC = A.rareChains ? A.rareChains(P) : [];
   if (ei && A.evMissionsCard) T.push(['ev', ei.c.f[1], 'Sự kiện', ei.n, ei.z || 7, A.evMissionsCard()]);
+  if (RC.length) T.push(['rare', '⛰', 'Hiếm', RC.reduce((n, c) => n + c.got, 0), 30, rareCard()]);
   let cur = 'day'; try { cur = sessionStorage.getItem('le.nvtab') || 'day'; } catch (e) { }
   if (!T.find(t => t[0] === cur)) cur = 'day';
   const tabs = `<div class="nvtabs" role="tablist" aria-label="Loại nhiệm vụ" style="--n:${T.length}">${T.map(([id, ic, nm, n, z]) => `<button type="button" role="tab" class="nvtab${n >= z ? ' done' : ''}" id="nvt-${id}" data-nvt="${id}" aria-selected="${id === cur}" aria-controls="nvp-${id}"><span aria-hidden="true">${ic}</span><b>${nm}</b><small>${n >= z ? '✓' : `${n}/${z}`}</small></button>`).join('')}</div>

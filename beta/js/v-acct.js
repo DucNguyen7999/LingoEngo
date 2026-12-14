@@ -880,7 +880,45 @@ const FR_RARE = [['l-r-clover', 'Cỏ bốn lá', 'clover', 'conic-gradient(#dcf
   ['l-r-wk4', 'Bốn tuần liền', 'wk4', 'conic-gradient(#ccfbf1,#14b8a6,#a5f3fc,#0f766e,#ccfbf1)', '🔗', 4, 'Xong đủ nhiệm vụ tuần 4 tuần liên tiếp'],
   ['l-r-moon3', 'Ba vầng trăng', 'moon3', 'conic-gradient(#fefce8,#fde68a,#312e81,#facc15,#fefce8)', '🌕', 5, 'Xong đủ nhiệm vụ tháng 3 tháng liên tiếp'],
   ['l-r-marathon', 'Đường dài', 'marathon', 'conic-gradient(#fee2e2,#f87171,#fde68a,#dc2626,#fee2e2)', '🏃', 4, 'Học thật 3 giờ trong một ngày']];
-const FRX = Object.fromEntries([...FR_ACH, ...FR_LIM, ...FR_MON, ...FR_RARE].map(x => [x[0], x]));
+/* 4.2.1-beta.4: người dùng muốn thêm khung / huy hiệu / nhiệm vụ hiếm "cày cuốc là được, không phụ thuộc bậc hay level" (tham khảo HanyuPro).
+   Sao chổi: 1% mỗi ngày hoàn hảo. Khung Công sức (như khung theo Lv của HanyuPro): mở theo tổng EXP, không theo hạng; bé cần một nửa.
+   Khung Thử thách: bậc III của 10 chuỗi Thử thách hiếm (CH). Tất cả không tính vào hạng. */
+FR_RARE.push(['l-r-meteor', 'Sao chổi', 'meteor', 'conic-gradient(#e0e7ff,#6366f1,#ffffff,#0f172a,#a5b4fc,#e0e7ff)', '☄️', 5, 'Mỗi ngày hoàn hảo có 1% cơ hội may mắn nhận được']);
+const FR_EFF = [['l-e-coin', 'Đồng xu', 'e1', 'conic-gradient(#fef3c7,#d97706,#fde68a,#92400e,#fef3c7)', '🪙', 2, 1000],
+  ['l-e-torch', 'Ngọn đuốc', 'e2', 'conic-gradient(#ffedd5,#f97316,#fde047,#c2410c,#ffedd5)', '🔥', 3, 3000],
+  ['l-e-crystal', 'Pha lê', 'e3', 'conic-gradient(#ecfeff,#67e8f9,#ffffff,#0891b2,#ecfeff)', '🔮', 3, 6000],
+  ['l-e-phoenix', 'Phượng hoàng', 'e4', 'conic-gradient(#fee2e2,#ef4444,#f59e0b,#7f1d1d,#fee2e2)', '🐦‍🔥', 4, 12000],
+  ['l-e-galaxy', 'Thiên hà', 'e5', 'conic-gradient(#ede9fe,#7c3aed,#0ea5e9,#1e1b4b,#ede9fe)', '🌌', 5, 20000],
+  ['l-e-sunmoon', 'Nhật nguyệt', 'e6', 'conic-gradient(#fef9c3,#f59e0b,#ffffff,#1e3a8a,#fde68a,#fef9c3)', '☯️', 5, 32000]];
+/* chuỗi Thử thách hiếm: [id, biểu tượng, tên, đơn vị, mốc người lớn I/II/III, mốc trẻ em, giá trị(P, kid), viền khung, nơi làm] */
+const dRun = (keys) => { const k = [...keys].sort(); let best = 0, cur = 0, prev = null; k.forEach(d => { const t = new Date(d + 'T12:00:00').getTime(); cur = prev != null && Math.round((t - prev) / 864e5) === 1 ? cur + 1 : 1; prev = t; if (cur > best) best = cur; }); return best; };
+const newTot = P => Object.keys(P.cnt || {}).reduce((n, k) => n + (k.startsWith('new:') ? +P.cnt[k] || 0 : 0), 0) + cn(P, 'newword');
+const monthsN = (P, need) => { const m = {}; dayKeys(P).forEach(d => { m[d.slice(0, 7)] = (m[d.slice(0, 7)] || 0) + 1; }); return Object.values(m).filter(n => n >= need).length; };
+const CH = [['iron', '⚙️', 'Người sắt', ['ngày liên tiếp học thật từ 30 phút', 'ngày liên tiếp học thật từ 15 phút'], [7, 14, 30], [5, 10, 21], (P, k) => dRun(Object.keys(P.mins || {}).filter(d => P.mins[d] >= (k ? 15 : 30))), 'conic-gradient(#e5e7eb,#6b7280,#ffffff,#374151,#e5e7eb)', 'hoc'],
+  ['pfrun', '🌟', 'Chuỗi hoàn hảo', 'ngày hoàn hảo liên tiếp', [5, 10, 21], [3, 7, 14], P => dRun(Object.keys(P.pf || {})), 'conic-gradient(#fef9c3,#facc15,#ffffff,#ca8a04,#fef9c3)', 'nhiemvu'],
+  ['word', '📘', 'Thợ săn từ', 'từ mới đã học', [300, 1000, 3000], [150, 500, 1500], newTot, 'conic-gradient(#dcfce7,#22c55e,#a7f3d0,#166534,#dcfce7)', 'newwords'],
+  ['voice', '🗣', 'Giọng vàng', 'lần luyện nói', [100, 300, 1000], [50, 150, 500], P => cn(P, 'speak') + cn(P, 'krec') + cn(P, 'aitalk') + cn(P, 'roleplay'), 'conic-gradient(#fef3c7,#f59e0b,#fffbeb,#b45309,#fef3c7)', 'aitalk'],
+  ['mem', '🔁', 'Trí nhớ kim cương', 'thẻ đã ôn', [1000, 3000, 8000], [300, 1000, 3000], P => srsN(P), 'conic-gradient(#e0f2fe,#38bdf8,#ffffff,#0369a1,#e0f2fe)', 'review'],
+  ['perf', '💯', 'Không tì vết', 'bài đúng 100%', [20, 60, 150], [10, 30, 80], P => perfN(P), 'conic-gradient(#fee2e2,#f43f5e,#ffffff,#be123c,#fee2e2)', 'hoc'],
+  ['play', '🎮', 'Kỳ thủ', 'lượt chơi', [200, 600, 1500], [100, 300, 800], P => gameN(P) + cn(P, 'kpuzzle'), 'conic-gradient(#f3e8ff,#a855f7,#22d3ee,#6b21a8,#f3e8ff)', 'games'],
+  ['hour', '⏳', 'Đồng hồ cát', 'giờ học thật', [25, 100, 300], [10, 40, 120], P => Math.floor(hrs(P)), 'conic-gradient(#fef3c7,#d6a54a,#fffbeb,#78350f,#fef3c7)', 'hoc'],
+  ['season', '🍂', 'Bốn mùa', ['tháng có từ 15 ngày học', 'tháng có từ 10 ngày học'], [3, 6, 12], [2, 4, 8], (P, k) => monthsN(P, k ? 10 : 15), 'conic-gradient(#bbf7d0,#f9a8d4,#fde047,#fb923c,#bae6fd,#bbf7d0)', 'home'],
+  ['cup', '🏆', 'Cúp vàng', 'tuần đủ nhiệm vụ tuần', [8, 20, 40], [4, 10, 20], P => wqN(P), 'conic-gradient(#fef08a,#eab308,#ffffff,#a16207,#fef08a)', 'nhiemvu']];
+const CHX = [80, 160, 300]; /* EXP thưởng bậc I / II / III */
+const FR_CH = CH.map(c => ['l-c-' + c[0], c[2], 'c-' + c[0], c[7], c[1], 5, `Đạt bậc III thử thách hiếm "${c[2]}"`]);
+/* huy hiệu Kỹ năng (như "Tia chớp", "Ghép thần tốc" của HanyuPro): làm được trong MỘT ngày, chỉ có huy hiệu, không tính vào hạng */
+const cdMax = (P, f) => Object.values(P.cd || {}).reduce((m, c) => Math.max(m, c ? f(c) || 0 : 0), 0);
+const perfDay = P => { const m = {}; Object.values(P.done || {}).forEach(d => { if (d && d.at && d.total >= 5 && d.best === d.total) m[d.at] = (m[d.at] || 0) + 1; }); return maxOf(m); };
+const newDay = P => Object.keys(P.cnt || {}).reduce((m, k) => k.startsWith('new:') ? Math.max(m, +P.cnt[k] || 0) : m, 0);
+const SK = [['sk-srs200', '⚡', 'Ôn thần tốc', 'Ôn 200 thẻ đến hạn trong một ngày', P => cdMax(P, c => c.srs) >= 200],
+  ['sk-new30', '📗', 'Nạp từ siêu tốc', 'Học 30 từ mới trong một ngày', P => newDay(P) >= 30],
+  ['sk-perf5', '🎯', 'Bách phát bách trúng', 'Làm đúng 100% ở 5 bài trong một ngày (mỗi bài từ 5 câu)', P => perfDay(P) >= 5],
+  ['sk-iron60', '🦾', 'Bảy ngày thép', '7 ngày liên tiếp, mỗi ngày học thật từ 60 phút', P => dRun(Object.keys(P.mins || {}).filter(d => P.mins[d] >= 60)) >= 7],
+  ['sk-spk30', '🎙', 'Nói không ngừng', 'Luyện nói 30 lần trong một ngày', P => cdMax(P, c => (c.speak || 0) + (c.aitalk || 0) + (c.roleplay || 0) + (c.krec || 0)) >= 30],
+  ['sk-xp400', '🚀', 'Tên lửa XP', 'Đạt 400 XP trong một ngày', P => maxOf(P.days) >= 400],
+  ['sk-all4', '🧩', 'Ngày toàn năng', 'Trong một ngày: học từ mới, ôn thẻ, luyện nói và chơi trò chơi', P => Object.keys(P.cd || {}).some(d => { const c = P.cd[d] || {}; return ((P.cnt || {})['new:' + d] || c.newword) && c.srs && (c.speak || c.aitalk || c.roleplay || c.krec) && (c.game || c.kplay || c.kpuzzle); })],
+  ['sk-game20', '🕹', 'Chơi tới bến', 'Chơi 20 lượt trò chơi trong một ngày', P => cdMax(P, c => (c.game || 0) + (c.kplay || 0) + (c.kpuzzle || 0)) >= 20]];
+const FRX = Object.fromEntries([...FR_ACH, ...FR_LIM, ...FR_MON, ...FR_RARE, ...FR_EFF, ...FR_CH].map(x => [x[0], x]));
 const LIMXP = 20;
 const frOwned = (k, P = A.P()) => { if (k.startsWith('a-')) { const x = FRX[k]; return !!(x && (P.badges || {})[x[2]]); } if (k.startsWith('l-')) return !!(P.frm || {})[k]; return true; };
 const grantLim = () => {
@@ -898,7 +936,7 @@ A.limGrant = (kind, P = A.P(), mk) => {
     if (!P) return false; P.frm = P.frm || {};
     let x, bid;
     if (kind === 'mon') { const k = mk || A.dayKey().slice(0, 7); x = FR_MON[+k.slice(5, 7) - 1]; bid = 'm' + k; }
-    else { x = FR_RARE.find(f => f[2] === kind); bid = kind; }
+    else { x = [...FR_RARE, ...FR_EFF, ...FR_CH].find(f => f[2] === kind); bid = kind; }
     if (!x) return false;
     const nb = lbAdd(P, bid), nf = !P.frm[x[0]]; if (nf) P.frm[x[0]] = String(new Date().getFullYear());
     if (!nb && !nf) return false;
@@ -911,11 +949,28 @@ A.limGrant = (kind, P = A.P(), mk) => {
 /* khung hiếm tự xét: Cỏ bốn lá (3% mỗi ngày hoàn hảo, cố định theo hồ sơ + ngày nên không "quay lại" được), Tuần hoàn hảo, Đường dài */
 const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const lucky = (pid, d) => hash(pid + '|' + d) % 100 < 3;
+const meteor = (pid, d) => hash('meteor|' + pid + '|' + d) % 100 < 1;
+/* bậc đã đạt của mỗi chuỗi thử thách (P.rq {id: 0–3}) */
+const chInfo = (P = A.P()) => { const kid = A.achMode(P) === 'kid', rq = P.rq || {}; return CH.map(c => { let v = 0; try { v = c[6](P, kid) || 0; } catch (e) { } const T = kid ? c[5] : c[4], t = T.filter(x => v >= x).length;
+  return { id: c[0], ic: c[1], n: c[2], unit: Array.isArray(c[3]) ? c[3][kid ? 1 : 0] : c[3], T, v, t, got: Math.max(t, rq[c[0]] || 0), go: c[8], fr: 'l-c-' + c[0] }; }); };
+A.rareChains = chInfo; A.rareSkills = (P = A.P()) => SK.map(s => ({ id: s[0], ic: s[1], n: s[2], d: s[3], got: !!(P.lb || {})[s[0]] }));
+A.rareEffort = (P = A.P()) => { const kid = A.achMode(P) === 'kid', e = expT(P); return FR_EFF.map(f => ({ k: f[0], n: f[1], need: kid ? f[6] / 2 : f[6], got: !!(P.frm || {})[f[0]], e })); };
+A.RARE_EXP = CHX;
 const rareCheck = P => {
   if (!P || !P.badges) return;
   const lb = P.lb || {}, pf = Object.keys(P.pf || {}), pid = (A.prof() || {}).id || '';
   if (!lb.marathon && maxOf(P.mins) >= 180) return A.limGrant('marathon', P);
   if (!lb.clover && pid && pf.some(d => lucky(pid, d))) return A.limGrant('clover', P);
+  if (!lb.meteor && pid && pf.some(d => meteor(pid, d))) return A.limGrant('meteor', P);
+  /* thử thách hiếm: mỗi bậc mới +EXP; bậc III tặng khung + huy hiệu */
+  P.rq = P.rq || {};
+  for (const c of chInfo(P)) { const prev = P.rq[c.id] || 0; if (c.t > prev) { let g = 0; for (let i = prev; i < c.t; i++) g += A.expGive(CHX[i], P); P.rq[c.id] = c.t; A.save();
+    if (c.t >= 3) { A.limGrant('c-' + c.id, P); setTimeout(() => A.toast(`⛰ Thử thách hiếm "${c.n}" bậc III: +${g} EXP`), 2600); }
+    else A.toast(`⛰ Thử thách hiếm "${c.n}" bậc ${'I'.repeat(c.t)}: +${g} EXP`);
+    return; } }
+  const kidm = A.achMode(P) === 'kid', e = expT(P);
+  for (const f of FR_EFF) if (!(P.frm || {})[f[0]] && e >= (kidm ? f[6] / 2 : f[6])) return A.limGrant(f[2], P);
+  for (const s of SK) { let ok = false; if (!lb[s[0]]) { try { ok = s[4](P); } catch (e) { } } if (ok) { lbAdd(P, s[0]); A.save(); A.toast(`${s[1]} Huy hiệu kỹ năng: ${s[2]}!`); return; } }
   if (!lb.week7 && pf.length >= 7) {
     const S = new Set(pf), mon = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
     const ok = pf.some(d => { const s = mon(d); for (let i = 0; i < 7; i++) { const x = new Date(s); x.setDate(s.getDate() + i); if (!S.has(A.dayKey(x))) return false; } return true; });
@@ -928,8 +983,10 @@ A.limMonth = mo => { const x = FR_MON[mo - 1]; if (!x) return null; let pr; try 
 /* huy hiệu giới hạn: tháng trọn vẹn 'mYYYY-MM' và 5 chiến công hiếm */
 A.limBadges = (P = A.P()) => Object.keys(P.lb || {}).sort((a, b) => String(P.lb[b]).localeCompare(String(P.lb[a]))).map(id => {
   if (id[0] === 'm' && /^m\d{4}-\d\d$/.test(id)) { const x = FR_MON[+id.slice(6, 8) - 1]; return { id, ic: x ? x[4] : '🗓', n: `Tháng ${+id.slice(6, 8)}/${id.slice(1, 5)}`, d: 'Xong đủ nhiệm vụ tháng' }; }
-  const x = FR_RARE.find(f => f[2] === id); return x ? { id, ic: x[4], n: x[1], d: x[6], r: x[5] } : null; }).filter(Boolean);
-A.FRAMES_X = { FR_ACH, FR_LIM, FR_MON, FR_RARE, COVERS, BGS };
+  const x = [...FR_RARE, ...FR_CH].find(f => f[2] === id); if (x) return { id, ic: x[4], n: x[1], d: x[6], r: x[5] };
+  const e = FR_EFF.find(f => f[2] === id); if (e) return { id, ic: e[4], n: e[1], d: `Đạt ${e[6].toLocaleString('vi')} EXP (bé: ${(e[6] / 2).toLocaleString('vi')})`, r: e[5] };
+  const k = SK.find(f => f[0] === id); return k ? { id, ic: k[1], n: k[2], d: k[3], r: 4 } : null; }).filter(Boolean);
+A.FRAMES_X = { FR_ACH, FR_LIM, FR_MON, FR_RARE, FR_EFF, FR_CH, COVERS, BGS };
 const av = (pr = A.prof()) => Object.assign({ e: '', c: pr.color || COL[0], f: 'ring', bg: '', cv: 'auto' }, pr.av || {});
 A.avatar = (pr = A.prof(), size = 40, cls = '', raw) => {
   const a = av(pr), t = a.e || esc((pr.name.trim()[0] || '?').toUpperCase());
@@ -1059,8 +1116,8 @@ A.route('taikhoan', async view => {
   /* ---- khung: theo hạng (12), thành tựu, bản giới hạn ---- */
   const rkFr = FRAMES.filter(f => f[0] !== 'none' && frLv(f, kid) != null).sort((p, q) => frLv(p, kid) - frLv(q, kid));
   const achFr = FR_ACH.filter(f => setIds.has(f[2]) || frOwned(f[0], P));
-  const frm = P.frm || {}, fOn = { rk: rkFr.filter(f => frLv(f, kid) <= R.lv).length, ach: achFr.filter(f => frOwned(f[0], P)).length, lim: FR_LIM.filter(f => frm[f[0]]).length, mon: FR_MON.filter(f => frm[f[0]]).length, rare: FR_RARE.filter(f => frm[f[0]]).length };
-  const frN = fOn.rk + fOn.ach + fOn.lim + fOn.mon + fOn.rare, frT = rkFr.length + achFr.length + FR_LIM.length + FR_MON.length + FR_RARE.length;
+  const frm = P.frm || {}, fOn = { rk: rkFr.filter(f => frLv(f, kid) <= R.lv).length, ach: achFr.filter(f => frOwned(f[0], P)).length, lim: FR_LIM.filter(f => frm[f[0]]).length, mon: FR_MON.filter(f => frm[f[0]]).length, rare: FR_RARE.filter(f => frm[f[0]]).length, eff: FR_EFF.filter(f => frm[f[0]]).length, ch: FR_CH.filter(f => frm[f[0]]).length };
+  const frN = fOn.rk + fOn.ach + fOn.lim + fOn.mon + fOn.rare + fOn.eff + fOn.ch, frT = rkFr.length + achFr.length + FR_LIM.length + FR_MON.length + FR_RARE.length + FR_EFF.length + FR_CH.length;
   const curK = (() => { const k = a.f; if (k === 'none') return 'none'; if (FRX[k]) return k; const f = FRAMES.find(y => y[0] === k); if (!f) return 'ring'; const lv = frLv(f, kid); return lv == null || R.lv < lv ? 'ring' : k; })();
   const curName = curK === 'none' ? 'không khung' : ((FRX[curK] || FRAMES.find(y => y[0] === curK) || FRAMES[1])[1]);
   const giftOf = lv => FRAMES.find(f => f[0] !== 'none' && frLv(f, kid) === lv);
@@ -1165,6 +1222,8 @@ A.route('taikhoan', async view => {
   const monRow = FR_MON.map((f, i) => [f, (f[6] - moNow + 12) % 12]).sort((p, q) => (frm[q[0][0]] ? 1 : 0) - (frm[p[0][0]] ? 1 : 0) || p[1] - q[1]).map(([f]) => { const [k, n, , , , r, mo] = f, own = frm[k], nm = monthName(f), now = mo === moNow;
     return fBtn(k, nm, !own, own ? '' : `Khung "${nm}" (bản giới hạn): chỉ nhận được khi xong đủ nhiệm vụ tháng ${mo}${now ? '. Đang là tháng này, vào Nhiệm vụ › Tháng để làm!' : '.'}`, frTag(r, 1), own ? `${esc(n)} ${own}` : now && !moAll ? `🎁 Tháng ${mo}` : `🔒 Tháng ${mo}`, ' lim'); }).join('');
   const rareRow = FR_RARE.map(([k, n, , , , r, how]) => { const own = frm[k]; return fBtn(k, n, !own, own ? '' : `Khung hiếm "${n}": ${how}.`, frTag(r), own ? esc(n) : '🔒 ' + esc(n), ' lim'); }).join('');
+  const eNow = expT(P), effRow = FR_EFF.map(([k, n, , , , r, need]) => { const own = frm[k], nd = kid ? need / 2 : need; return fBtn(k, n, !own, own ? '' : `Khung Công sức "${n}": đạt ${nd.toLocaleString('vi')} EXP (đang có ${eNow.toLocaleString('vi')}). Không phụ thuộc hạng.`, frTag(r), own ? esc(n) : `🔒 ${nd.toLocaleString('vi')} EXP`, ' lim'); }).join('');
+  const chI = chInfo(P), chRow = FR_CH.map(([k, n, , , , r], i) => { const own = frm[k], c = chI[i]; return fBtn(k, n, !own, own ? '' : `Khung Thử thách "${n}": đạt bậc III (${c.T[2].toLocaleString('vi')} ${c.unit}). Bạn đang có ${c.v.toLocaleString('vi')}. Xem ở Nhiệm vụ › Hiếm.`, frTag(r), own ? esc(n) : `🔒 ${esc(n)} · ${c.got}/3`, ' lim'); }).join('');
   const nf = R.top ? null : giftOf(R.lv + 1);
   const frSec = `<section class="lp-sec lp-card" id="lp-fr"><div class="lp-sh"><h2>🖼️ Bộ sưu tập khung <small>${frN}/${frT}</small></h2></div>
     <p class="lp-sub">${nf ? `Khung kế tiếp: <b>${esc(nf[1])}</b> (${FRT[nf[4]]}) khi lên hạng ${esc(A.rankName(R.lv + 1))}. ` : ''}Bấm khung đã mở để đeo.</p>
@@ -1172,7 +1231,9 @@ A.route('taikhoan', async view => {
     ${achFr.length ? `<p class="lp-fsh">🏅 Khung thành tựu <span>${fOn.ach}/${achFr.length}</span></p><div class="lp-fs">${achRow}</div>` : ''}
     <p class="lp-fsh">✨ Khung bản giới hạn <span>${fOn.lim}/${FR_LIM.length} · học ${LIMXP} XP trong dịp lễ</span></p><div class="lp-fs">${limRow}</div>
     <p class="lp-fsh">🗓 Khung tháng <span>${fOn.mon}/${FR_MON.length} · xong đủ nhiệm vụ tháng</span></p><div class="lp-fs">${monRow}</div>
-    <p class="lp-fsh">💎 Khung hiếm <span>${fOn.rare}/${FR_RARE.length} · bấm để xem cách nhận</span></p><div class="lp-fs">${rareRow}</div></section>`;
+    <p class="lp-fsh">💎 Khung hiếm <span>${fOn.rare}/${FR_RARE.length} · bấm để xem cách nhận</span></p><div class="lp-fs">${rareRow}</div>
+    <p class="lp-fsh">⛰ Khung Thử thách <span>${fOn.ch}/${FR_CH.length} · bậc III thử thách hiếm</span></p><div class="lp-fs">${chRow}</div>
+    <p class="lp-fsh">⚒️ Khung Công sức <span>${fOn.eff}/${FR_EFF.length} · theo tổng EXP</span></p><div class="lp-fs">${effRow}</div></section>`;
 
   /* ---- 7) tài khoản & dữ liệu ---- */
   const zn = (A.myZones ? A.myZones() : []).map(z => ({ kids: '🧸 Trẻ em', gen: '🎓 Phổ thông', ielts: '🎯 IELTS' })[z]).filter(Boolean).join(' · ');
@@ -1353,7 +1414,7 @@ A.route('badges', async view => {
   const lbs = A.limBadges(P), lbOn = new Set(lbs.map(x => x.id)), mons = lbs.filter(x => x.id[0] === 'm' && !FR_RARE.some(f => f[2] === x.id));
   const lbCard = (ic, n, d, on, r) => `<div class="lbc${on ? ' on' : ''}${r ? ' r' + r : ''}"><span class="lbi" aria-hidden="true">${on ? ic : '🔒'}</span><b>${esc(n)}</b><small>${esc(d)}</small></div>`;
   const limSec = `<div class="achhd"><h2 class="hubh">🏵 Huy hiệu giới hạn <span class="mute">${lbs.length}</span></h2></div><p class="small mute">Không tính vào hạng. Mỗi huy hiệu đi kèm một khung ảnh bản giới hạn (đeo ở Hồ sơ người học).</p>
-    <div class="lbg">${FR_RARE.map(f => lbCard(f[4], f[1], f[6], lbOn.has(f[2]), f[5])).join('')}${mons.map(x => lbCard(x.ic, x.n, x.d, true, 4)).join('')}${mons.length ? '' : lbCard('🗓', 'Huy hiệu tháng', 'Xong đủ nhiệm vụ tháng để nhận huy hiệu của tháng đó (mỗi tháng một huy hiệu)', false, 4)}</div>`;
+    <div class="lbg">${FR_RARE.map(f => lbCard(f[4], f[1], f[6], lbOn.has(f[2]), f[5])).join('')}${FR_CH.map(f => lbCard(f[4], f[1], f[6], lbOn.has(f[2]), f[5])).join('')}${FR_EFF.map(f => lbCard(f[4], f[1], `Đạt ${(kid ? f[6] / 2 : f[6]).toLocaleString('vi')} EXP`, lbOn.has(f[2]), f[5])).join('')}${SK.map(f => lbCard(f[1], f[2], f[3], lbOn.has(f[0]), 4)).join('')}${mons.map(x => lbCard(x.ic, x.n, x.d, true, 4)).join('')}${mons.length ? '' : lbCard('🗓', 'Huy hiệu tháng', 'Xong đủ nhiệm vụ tháng để nhận huy hiệu của tháng đó (mỗi tháng một huy hiệu)', false, 4)}</div>`;
   b.innerHTML = `${mode}${hero}${path}
     <div class="achhd"><h2 class="hubh">🪜 12 hạng <span class="mute">${R.lv}/${R.max}</span></h2><a class="btn sm soft" href="#capbac">✨ Xem huy hiệu & hiệu ứng</a></div><p class="small mute rkexp">${exp}</p>${ladder}
     <div class="achhd"><h2 class="hubh">🏅 Thành tựu <span class="mute">${R.n}/${R.total}</span></h2><div class="achseg" role="group" aria-label="Xem thành tựu theo"><button type="button" data-achv="tier" class="${vw === 'tier' ? 'on' : ''}" aria-pressed="${vw === 'tier'}">Theo độ hiếm</button><button type="button" data-achv="cat" class="${vw === 'cat' ? 'on' : ''}" aria-pressed="${vw === 'cat'}">Theo nhóm</button></div></div>
