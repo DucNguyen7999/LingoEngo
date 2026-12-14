@@ -1198,7 +1198,7 @@ A.route('taikhoan', async view => {
   const nearRow = x => { const g = A.achProg(x[0], P), t = tierOf(x[0]), go = GO[x[0]], tg = go ? 'a' : 'div'; return `<${tg}${go ? ` href="#${go}"` : ''} class="lp-nr rkm-r${t}"><span class="lp-mi mt">${catOf[x[0]] || '🏅'}</span><span class="lp-nt"><b>${esc(x[1])} <em class="frt t${t}">${ATIER[t][1]}</em></b><small>${esc(x[2])}</small>${g ? `<span class="lp-nb"><span class="apb"><i style="width:${Math.round(100 * g[0] / g[1])}%"></i></span><em>${g[0].toLocaleString('vi')}/${g[1].toLocaleString('vi')}</em></span>` : ''}</span>${go ? '<span class="lp-go" aria-hidden="true">›</span>' : ''}</${tg}>`; };
   const evb = Object.keys(P.evb || {}), evi = A.evMissionsInfo ? (() => { try { return A.evMissionsInfo(); } catch (e) { return null; } })() : null;
   const evChip = id => { const p = String(id).split('_'), F = (A.evBadgeInfo && A.evBadgeInfo(id)) || { ic: '🎊', n: p[1] || id, y: p[2] || '' }; return `<span class="lp-evb"><span aria-hidden="true">${F.ic}</span>${esc(F.n)} ${esc(String(F.y || ''))}</span>`; };
-  const evLive = evi && evi.c && !(P.evb || {})['fe_' + evi.c.id] ? `<a class="lp-evn" href="#sukien-${esc(evi.c.k)}"><span aria-hidden="true">${evi.c.f[1]}</span><span><b>Huy hiệu ${esc(evi.c.f[2])} ${evi.c.y}</b><small>Bản giới hạn: xong 4 nhiệm vụ sự kiện (${evi.n}/${evi.z || 7}) để nhận</small></span><span class="lp-go" aria-hidden="true">›</span></a>` : '';
+  const evLive = evi && evi.c && !(P.evb || {})['fe_' + evi.c.id] ? `<a class="lp-evn" href="#sukien-${esc(evi.c.k)}"><span aria-hidden="true">${evi.c.f[1]}</span><span><b>Huy hiệu ${esc(evi.c.f[2])} ${evi.c.y}</b><small>Bản giới hạn: xong ${evi.z || 7} nhiệm vụ sự kiện (${evi.n}/${evi.z || 7}) để nhận</small></span><span class="lp-go" aria-hidden="true">›</span></a>` : '';
   const ev = evb.length || evLive ? `<p class="lp-h3">🎊 Huy hiệu sự kiện${evb.length ? ` · ${evb.length}` : ''}</p>${evb.length ? `<div class="lp-ev">${evb.slice(-6).reverse().map(evChip).join('')}</div>` : ''}${evLive}` : '';
   const lbs = A.limBadges(P), lbChip = x => `<span class="lp-evb lp-lb" title="${esc(x.d)}"><span aria-hidden="true">${x.ic}</span>${esc(x.n)}</span>`;
   const lbSec = `<p class="lp-h3">🏵 Huy hiệu giới hạn · ${lbs.length}</p>${lbs.length ? `<div class="lp-ev">${lbs.slice(0, 8).map(lbChip).join('')}</div>` : `<p class="lp-gt">Nhận khi xong đủ nhiệm vụ tháng hoặc lập chiến công hiếm (Cỏ bốn lá, Tuần hoàn hảo, Bốn tuần liền, Ba vầng trăng, Đường dài).</p>`}`;
@@ -1237,7 +1237,7 @@ A.route('taikhoan', async view => {
   FG.unshift(['own', '✅', 'Đã mở', ownRow, frN, frN, 'bấm để đeo']);
   let frCur = S0.lpfr || 'own'; if (!FG.some(g => g[0] === frCur)) frCur = 'own';
   const frTabs = `<div class="lp-fct" role="tablist" aria-label="Loại khung">${FG.map(([id, ic, n, , on, tot]) => `<button type="button" role="tab" class="lp-fc${id === frCur ? ' on' : ''}" data-fc="${id}" aria-selected="${id === frCur}"><span aria-hidden="true">${ic}</span>${esc(n)}<em>${id === 'own' ? on : `${on}/${tot}`}</em></button>`).join('')}</div>
-    ${FG.map(([id, , n, h, on, tot, sub]) => `<div class="lp-fp" data-fp="${id}"${id === frCur ? '' : ' hidden'}><p class="lp-fsh">${esc(n)} <span>${id === 'own' ? `${on} khung` : `${on}/${tot}`} · ${esc(sub)}</span></p><div class="lp-fs">${h}</div></div>`).join('')}`;
+    ${FG.map(([id, , n, h, on, tot, sub]) => `<div class="lp-fp" data-fp="${id}"${id === frCur ? '' : ' hidden'}><p class="lp-fsh">${esc(n)} <span>${id === 'own' ? `${on} ${A.t('khung', on === 1 ? 'frame' : 'frames')}` : `${on}/${tot}`} · ${esc(sub)}</span></p><div class="lp-fs">${h}</div></div>`).join('')}`;
   const frSec = `<section class="lp-sec lp-card" id="lp-fr"><div class="lp-sh"><h2>🖼️ Bộ sưu tập khung <small>${frN}/${frT}</small></h2></div>
     <p class="lp-sub">${nf ? `Khung kế tiếp: <b>${esc(nf[1])}</b> (${FRT[nf[4]]}) khi lên hạng ${esc(A.rankName(R.lv + 1))}. ` : ''}Bấm khung đã mở để đeo.</p>
     ${frTabs}</section>`;
@@ -1384,6 +1384,9 @@ A.route('badges', async view => {
     <div class="rkhm"><small>Hạng ${R.lv}/${R.max} · chặng ${esc(R.stage)}</small><h2>${esc(R.tier)} ${rkStars(R)}</h2><p class="rktt">${esc(R.title)}</p>${A.rankBars(R)}<small>${A.rankNext(R)}</small></div>
     <div class="rkhn"><b>${R.n}</b><small>/${R.total} thành tựu</small><a class="rkhe" href="#nhiemvu" title="EXP: giờ học thật + nhiệm vụ"><b>${R.exp.toLocaleString('vi')}</b><small>EXP ›</small></a></div></section>`;
   /* lộ trình từng sao của hạng hiện tại: mỗi sao cần đủ thành tựu VÀ đủ EXP; mốc nào đã đạt nhờ thành tựu nào, mốc tiếp theo nên làm gì */
+  /* 4.2.1-beta.8: trang dài → mỗi phần là một khối đóng/mở (<details>), trạng thái nhớ trong S.fold */
+  const FO = S.fold && typeof S.fold === 'object' ? S.fold : (S.fold = {});
+  const fold = (key, def, head, body, cls) => { const o = key in FO ? !!FO[key] : def; return `<details class="fold${cls ? ' ' + cls : ''}" data-fold="${key}" data-o="${o}"${o ? ' open' : ''}><summary>${head}<span class="foldc" aria-hidden="true"></span></summary><div class="foldb">${body}</div></details>`; };
   const earned = set.filter(x => P.badges[x[0]]).sort((p, q) => String(P.badges[p[0]]).localeCompare(String(P.badges[q[0]])));
   const pri = START[kid ? 'kid' : 'adult'], pIx = id => { const i = pri.indexOf(id); return i < 0 ? 99 : i; };
   const sug = set.filter(x => !P.badges[x[0]]).map(x => [x, Math.max(0, ratio(x[0])), tierOf(x[0]), pIx(x[0])]).sort((p, q) => q[1] - p[1] || p[2] - q[2] || p[3] - q[3]).map(z => z[0]);
@@ -1397,15 +1400,16 @@ A.route('badges', async view => {
     else {
       const have = Math.max(0, Math.min(R.n, g.n) - prevN), take = Math.max(0, g.n - Math.max(R.n, prevN)), list = sug.slice(si, si + take); si += take;
       const e0 = Math.min(R.exp, L[gi - 1].e), ep = okE ? 100 : Math.round(100 * Math.max(0, Math.min(1, (R.exp - e0) / Math.max(1, g.e - e0)))), rest = Math.max(0, g.e - R.exp);
-      body = `${have && !okN ? `<span class="spg">✓ Đã có ${have}/${g.n - prevN} thành tựu của mốc này</span>` : ''}${list.map(sugItem).join('')}<a href="#nhiemvu" class="spx spxe${okE ? ' ok' : ''}"><b>✨ EXP ${R.exp.toLocaleString('vi')}/${g.e.toLocaleString('vi')}</b><small>${okE ? 'Đã đủ EXP cho mốc này' : `Còn ${fmtE(rest)}: mỗi phút học thật +1 EXP, xong nhiệm vụ được thưởng thêm`}</small><span class="spb"><span class="apb"><i style="width:${ep}%"></i></span></span>${okE ? '' : '<em>Kiếm EXP ›</em>'}</a>`;
+      body = `${have && !okN ? `<span class="spg">✓ Đã có ${have}/${g.n - prevN} thành tựu của mốc này</span>` : ''}${list.map(sugItem).join('')}<a href="#nhiemvu" class="spx spxe${okE ? ' ok' : ''}"><b>✨ EXP ${R.exp.toLocaleString('vi')}/${g.e.toLocaleString('vi')}</b><small>${okE ? 'Đã đủ EXP cho mốc này' : `Còn thiếu ${fmtE(rest)}`}</small><span class="spb"><span class="apb"><i style="width:${ep}%"></i></span></span>${okE ? '' : '<em>Kiếm EXP ›</em>'}</a>`;
     }
     prevN = Math.max(prevN, g.n);
     const lab = k ? `${'★'.repeat(k)}<i>${'★'.repeat(R.ms - k)}</i>` : A.rankEmblem(R.lv + 1, 26);
-    const chk = done ? '' : `<span class="spq"><i class="${okN ? 'ok' : ''}">${okN ? '✓' : '○'} ${g.n} thành tựu</i><i class="${okE ? 'ok' : ''}">${okE ? '✓' : '○'} ${fmtE(g.e)}</i></span>`;
-    return `<li class="stp ${done ? 'done' : cur ? 'cur' : 'next'}"><span class="spi">${k ? `<span class="rkst">${lab}</span>` : lab}</span><div class="spc"><b>${k ? `Sao ${k}` : `Lên hạng ${esc(R.nx[2])}`} <small>· ${g.n} thành tựu + ${fmtE(g.e)}</small></b>${chk}<div class="spa">${body}</div></div></li>`;
+    const chk = done ? '<span class="spq"><i class="ok">✓ Đã đạt</i></span>' : `<span class="spq"><i class="${okN ? 'ok' : ''}">${okN ? '✓' : '○'} ${g.n} thành tựu</i><i class="${okE ? 'ok' : ''}">${okE ? '✓' : '○'} ${fmtE(g.e)}</i></span>`;
+    return `<li class="stp ${done ? 'done' : cur ? 'cur' : 'next'}"><details${cur ? ' open' : ''}><summary><span class="spi">${k ? `<span class="rkst">${lab}</span>` : lab}</span><span class="spc"><b>${k ? `${A.t('Sao', 'Star')} ${k}` : `Lên hạng ${esc(R.nx[2])}`}</b>${chk}</span><span class="foldc" aria-hidden="true"></span></summary><div class="spa">${body}</div></details></li>`;
   }).join('');
   const tb = R.lv === 1 ? ` Tân Binh: ★ = ${L[1].n} thành tựu + ${L[1].e} EXP, ★★ = ${L[2].n} + ${L[2].e} EXP, ★★★ = ${L[3].n} + ${L[3].e} EXP, lên Sắt = ${L[4].n} thành tựu + ${L[4].e} EXP.` : '';
-  const path = `<section class="spath"><h2 class="hubh">⭐ Lộ trình sao của hạng ${esc(R.tier)}</h2><p class="small mute">Mỗi sao cần đủ <b>cả hai</b>: số thành tựu và EXP. EXP = 1 EXP cho mỗi phút học thật (để treo app, ẩn app, ở trang chủ hay menu thì không tính) + EXP thưởng khi xong <a href="#nhiemvu">nhiệm vụ</a>.${tb} ${kid ? 'Bé' : 'Bạn'} đang có <b>${R.n}</b> thành tựu và <b>${fmtE(R.exp)}</b>.${R.floor > R.earned ? ' Hạng hiện tại được giữ từ bản trước để không ai bị tụt hạng; mốc tiếp theo tính theo điều kiện mới.' : ''}</p><ol class="sps">${steps}</ol></section>`;
+  const sDone = Math.max(0, Math.min(R.ms, R.st || 0));
+  const path = `<section class="spath">${fold('path', true, `<h2 class="hubh">⭐ Lộ trình sao · ${esc(R.tier)} <span class="mute">${sDone}/${R.ms}</span></h2>`, `<p class="small mute spin">Mỗi sao cần đủ <b>cả hai</b>: số thành tựu và EXP. ${kid ? 'Bé' : 'Bạn'} đang có <b>${R.n}</b> thành tựu · <b>${fmtE(R.exp)}</b>. Bấm từng mốc để xem cần làm gì.</p><details class="sphow"><summary>ⓘ Cách tính EXP</summary><p class="small mute">EXP = 1 EXP cho mỗi phút học thật (để treo app, ẩn app, ở trang chủ hay menu thì không tính) + EXP thưởng khi xong <a href="#nhiemvu">nhiệm vụ</a>.${tb}${R.floor > R.earned ? ' Hạng hiện tại được giữ từ bản trước để không ai bị tụt hạng; mốc tiếp theo tính theo điều kiện mới.' : ''}</p></details><ol class="sps">${steps}</ol>`, 'fdp')}</section>`;
   const ladder = `<div class="ranks">${T.map((t, i) => {
     const lv = i + 1, st = lv < R.lv ? 'ok' : lv === R.lv ? 'cur' : 'lk', g = L[IDX(lv)];
     const fr = FRAMES.filter(f => f[0] !== 'none' && frLv(f, kid) === lv);
@@ -1418,24 +1422,29 @@ A.route('badges', async view => {
      (đã đạt trước, rồi gần đạt nhất), bấm "Xem thêm" để mở hết nhóm đó. */
   const AK = 6, limL = ids => `<div class="achs${ids.length > AK ? ' achlim' : ''}">${ids.map(card).join('')}</div>${ids.length > AK ? `<button type="button" class="btn sm soft achmore" data-more="${ids.length - AK}" aria-expanded="false">Xem thêm ${ids.length - AK} thành tựu</button>` : ''}`;
   const secT = [1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t]; if (!L.length) return ''; const g = L.filter(id => P.badges[id]).length;
-    return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}"><h2 class="ath"><b class="atb mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em><small>${M[3]}</small></h2>${limL(sortIds(L))}</section>`; }).join('');
-  const secC = cats.map(([e, t, ids]) => { const g = ids.filter(id => P.badges[id]).length; return `<h2 class="hubh">${e} ${esc(t)} <span class="mute">${g}/${ids.length}</span></h2>${limL(sortIds(ids))}`; }).join('');
+    return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}">${fold('t' + t, t === 1, `<h2 class="ath"><b class="atb mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em><small>${M[3]}</small></h2>`, limL(sortIds(L)), 'achf')}</section>`; }).join('');
+  const secC = cats.map(([e, t, ids], i) => { const g = ids.filter(id => P.badges[id]).length; return fold('c' + i, i === 0, `<h2 class="hubh">${e} ${esc(t)} <span class="mute">${g}/${ids.length}</span></h2>`, limL(sortIds(ids)), 'achf achfc'); }).join('');
   /* 4.2.1-beta.2: huy hiệu giới hạn (không tính vào hạng): tháng trọn vẹn + 5 chiến công hiếm */
   const lbs = A.limBadges(P), lbOn = new Set(lbs.map(x => x.id)), mons = lbs.filter(x => x.id[0] === 'm' && !FR_RARE.some(f => f[2] === x.id));
   const lbCard = (ic, n, d, on, r) => `<div class="lbc${on ? ' on' : ''}${r ? ' r' + r : ''}"><span class="lbi" aria-hidden="true">${on ? ic : '🔒'}</span><b>${esc(n)}</b><small>${esc(d)}</small></div>`;
-  const limSec = `<div class="achhd"><h2 class="hubh">🏵 Huy hiệu giới hạn <span class="mute">${lbs.length}</span></h2></div><p class="small mute">Không tính vào hạng. Mỗi huy hiệu đi kèm một khung ảnh bản giới hạn (đeo ở Hồ sơ người học).</p>
-    <div class="lbg">${FR_RARE.map(f => lbCard(f[4], f[1], f[6], lbOn.has(f[2]), f[5])).join('')}${FR_CH.map(f => lbCard(f[4], f[1], f[6], lbOn.has(f[2]), f[5])).join('')}${FR_EFF.map(f => lbCard(f[4], f[1], `Đạt ${(kid ? f[6] / 2 : f[6]).toLocaleString('vi')} EXP`, lbOn.has(f[2]), f[5])).join('')}${SK.map(f => lbCard(f[1], f[2], f[3], lbOn.has(f[0]), 4)).join('')}${mons.map(x => lbCard(x.ic, x.n, x.d, true, 4)).join('')}${mons.length ? '' : lbCard('🗓', 'Huy hiệu tháng', 'Xong đủ nhiệm vụ tháng để nhận huy hiệu của tháng đó (mỗi tháng một huy hiệu)', false, 4)}</div>`;
+  const limSec = fold('lim', false, `<h2 class="hubh">🏵 Huy hiệu giới hạn <span class="mute">${lbs.length}</span></h2>`, `<p class="small mute">Không tính vào hạng. Mỗi huy hiệu đi kèm một khung ảnh bản giới hạn (đeo ở Hồ sơ người học).</p>
+    <div class="lbg">${FR_RARE.map(f => lbCard(f[4], f[1], f[6], lbOn.has(f[2]), f[5])).join('')}${FR_CH.map(f => lbCard(f[4], f[1], f[6], lbOn.has(f[2]), f[5])).join('')}${FR_EFF.map(f => lbCard(f[4], f[1], `Đạt ${(kid ? f[6] / 2 : f[6]).toLocaleString('vi')} EXP`, lbOn.has(f[2]), f[5])).join('')}${SK.map(f => lbCard(f[1], f[2], f[3], lbOn.has(f[0]), 4)).join('')}${mons.map(x => lbCard(x.ic, x.n, x.d, true, 4)).join('')}${mons.length ? '' : lbCard('🗓', 'Huy hiệu tháng', 'Xong đủ nhiệm vụ tháng để nhận huy hiệu của tháng đó (mỗi tháng một huy hiệu)', false, 4)}</div>`, 'fdh');
   b.innerHTML = `${mode}${hero}${path}
-    <div class="achhd"><h2 class="hubh">🪜 12 hạng <span class="mute">${R.lv}/${R.max}</span></h2><a class="btn sm soft" href="#capbac">✨ Xem huy hiệu & hiệu ứng</a></div><p class="small mute rkexp">${exp}</p>${ladder}
+    ${fold('ladder', false, `<h2 class="hubh">🪜 12 hạng <span class="mute">${R.lv}/${R.max} · ${esc(R.tier)}</span></h2>`, `<p class="small mute rkexp">${exp}</p>${ladder}<p><a class="btn sm soft" href="#capbac">✨ Xem huy hiệu & hiệu ứng</a></p>`, 'fdh')}
     <div class="achhd"><h2 class="hubh">🏅 Thành tựu <span class="mute">${R.n}/${R.total}</span></h2><div class="achseg" role="group" aria-label="Xem thành tựu theo"><button type="button" data-achv="tier" class="${vw === 'tier' ? 'on' : ''}" aria-pressed="${vw === 'tier'}">Theo độ hiếm</button><button type="button" data-achv="cat" class="${vw === 'cat' ? 'on' : ''}" aria-pressed="${vw === 'cat'}">Theo nhóm</button></div></div>
-    ${sum}<div id="achList" class="achl-${vw}">${vw === 'tier' ? secT : secC}</div>${limSec}`;
+    ${sum}<div class="achtool"><span class="small mute">Bấm tên nhóm để mở hoặc thu gọn</span><button type="button" class="btn sm soft" data-foldall></button></div><div id="achList" class="achl-${vw}">${vw === 'tier' ? secT : secC}</div>${limSec}`;
+  const fa = b.querySelector('[data-foldall]'), achD = () => [...b.querySelectorAll('#achList details.fold')];
+  const faTxt = () => { const any = achD().some(d => d.open); fa.textContent = any ? '⊟ Thu gọn hết' : '⊞ Mở hết'; fa.dataset.on = any ? '1' : ''; };
+  faTxt();
+  b.addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.fold) return; if (String(d.open) !== d.dataset.o) { d.dataset.o = d.open; FO[d.dataset.fold] = d.open; A.save(); } if (d.closest('#achList')) faTxt(); }, true);
   b.addEventListener('click', e => {
+    if (e.target.closest('[data-foldall]')) { const op = !fa.dataset.on; achD().forEach(d => { d.open = op; }); return; }
     const mo = e.target.closest('.achmore');
     if (mo) { const g = mo.previousElementSibling, op = g.classList.toggle('open'); mo.setAttribute('aria-expanded', op); mo.textContent = op ? 'Thu gọn' : `Xem thêm ${mo.dataset.more} thành tựu`; if (!op) g.scrollIntoView({ block: 'nearest' }); return; }
     const v = e.target.closest('[data-achv]'), j = e.target.closest('[data-tj]');
     if (v && v.dataset.achv !== vw) { S.achv = v.dataset.achv; A.save(); A._noScroll = true; const y = scrollY; A.render().then(() => scrollTo(0, y)); }
     if (j) {
-      const go = () => { const s = document.getElementById('ach-t' + j.dataset.tj); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      const go = () => { const s = document.getElementById('ach-t' + j.dataset.tj); if (s) { const d = s.querySelector('details'); if (d) d.open = true; } if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
       if (vw === 'cat') { S.achv = 'tier'; A.save(); A._noScroll = true; A.render().then(() => setTimeout(go, 30)); } else go();
     }
   });
