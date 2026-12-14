@@ -29,7 +29,7 @@
   const addLangBox = () => {
     const v = document.getElementById('view'); if (!v || !A.current || A.current.name !== 'caidat' || v.querySelector('.lgbox')) return;
     const pb = v.querySelector('.pb') || v; const first = pb.querySelector('.sec');
-    if (first) first.insertAdjacentHTML('beforebegin', langBox()); else pb.insertAdjacentHTML('afterbegin', langBox());
+    if (first) first.insertAdjacentHTML('beforebegin', langBox() + meanBox()); else pb.insertAdjacentHTML('afterbegin', langBox() + meanBox());
   };
   document.addEventListener('click', e => { const b = e.target.closest('#lgSeg [data-lg]'); if (!b) return; if (b.dataset.lg !== lang) A.setLang(b.dataset.lg); });
   const oBoot = A.boot;
@@ -42,6 +42,30 @@
     setTimeout(addLangBox, 50);
     return r;
   };
+
+  /* 4.2.1-beta.7: Nghĩa của từ: Anh – Việt (mặc định) hoặc Anh – Anh. Anh – Anh: nghĩa chính là định nghĩa tiếng Anh
+     (vocab w[4], search e[4]), nghĩa tiếng Việt chuyển xuống dòng phụ. Áp dụng cho kho từ vựng và tra cứu (có định nghĩa);
+     từ của bé, dịp lễ, chuyên ngành không có định nghĩa nên giữ tiếng Việt. Lưu trên máy, không đồng bộ. */
+  const MKEY = 'le.mean' + (A.channel ? '.' + A.channel : '');
+  let mean = 'vi'; try { mean = localStorage.getItem(MKEY) === 'en' ? 'en' : 'vi'; } catch (e) { }
+  A.meanMode = () => mean;
+  const swapW = w => { if (w && w[4] && w[3] && !w._m) { const v = w[3]; w[3] = w[4]; w[4] = v; w._m = 1; } };
+  A.onData = (n, d) => {
+    if (mean !== 'en' || !d || d._mean) return;
+    if (n === 'vocab') (d.levels || []).forEach(L => (L.t || []).forEach(t => (t.w || []).forEach(swapW)));
+    else if (n === 'search' && Array.isArray(d)) d.forEach(swapW);
+    else return;
+    try { Object.defineProperty(d, '_mean', { value: 1 }); } catch (e) { }
+  };
+  const D0 = window.D || {}; ['vocab', 'search'].forEach(n => D0[n] && A.onData(n, D0[n]));
+  const meanBox = () => `<div class="panel lgbox mnbox" style="margin-top:10px"><b style="display:block;margin-bottom:8px">${lang === 'en' ? '📖 Word meanings' : '📖 Nghĩa của từ'}</b>
+    <div class="seg" id="mnSeg" role="group" aria-label="Meaning">
+      <button type="button" data-mn="vi" aria-pressed="${mean === 'vi'}">${lang === 'en' ? 'English – Vietnamese' : 'Anh – Việt'}</button>
+      <button type="button" data-mn="en" aria-pressed="${mean === 'en'}">${lang === 'en' ? 'English – English' : 'Anh – Anh'}</button></div>
+      <p class="mute" style="margin:8px 0 0" data-noi18n>${lang === 'en'
+        ? 'English – English shows the English definition as the main meaning (e.g. hello: "a word used to greet someone"), with the Vietnamese meaning on the line below. Applies to the vocabulary bank, new words, flashcards, quizzes and Look up. Kids words and holiday words keep Vietnamese meanings.'
+        : 'Anh – Anh: nghĩa chính là định nghĩa tiếng Anh (ví dụ hello: "a word used to greet someone"), nghĩa tiếng Việt nằm ở dòng dưới. Áp dụng cho kho từ vựng, Từ mới, thẻ ôn, bài đố và Tra cứu. Từ của bé và từ dịp lễ vẫn giữ nghĩa tiếng Việt.'}</p></div>`;
+  document.addEventListener('click', e => { const b = e.target.closest('#mnSeg [data-mn]'); if (!b || b.dataset.mn === mean) return; try { localStorage.setItem(MKEY, b.dataset.mn); } catch (x) { } location.reload(); });
 
   if (lang !== 'en') return;
 
