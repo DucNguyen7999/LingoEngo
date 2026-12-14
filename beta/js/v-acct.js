@@ -1161,9 +1161,9 @@ A.route('taikhoan', async view => {
     const miss = [R.needN ? `<b>${R.needN}</b> thành tựu` : '', R.needE ? `<b>${R.needE.toLocaleString('vi')}</b> EXP` : ''].filter(Boolean).join(' và ');
     const n0 = R.needN ? near[0] : null, go0 = n0 ? GO[n0[0]] : null, g0 = n0 ? A.achProg(n0[0], P) : null;
     const tips = [R.needE ? `✨ ${R.needE.toLocaleString('vi')} EXP ≈ ${fmtH(R.needE)} học thật. Nhanh hơn: nhiệm vụ ngày +${(A.EXP_RULE || {}).q || 5}, nhiệm vụ tuần +${(A.EXP_RULE || {}).w || 20}, trò chơi tới +${(A.EXP_RULE || {}).gmax || 10} EXP mỗi ngày.` : '',
-      n0 ? `🏅 Gần nhất: <b>${esc(n0[1])}</b>${g0 ? ` (${g0[0].toLocaleString('vi')}/${g0[1].toLocaleString('vi')})` : ''}: <span>${esc(n0[2])}</span>.` : ''].filter(Boolean).map(t => `<p class="lp-gt">${t}</p>`).join('');
+      ''].filter(Boolean).map(t => `<p class="lp-gt">${t}</p>`).join('');
     const rew = up ? `🎁 Phần thưởng: huy hiệu hạng ${esc(R.nx[2])}${gift ? ` + khung <b>${esc(gift[1])}</b>` : ''}` : R.top ? `🎁 Đủ ${R.ms} sao là chạm đỉnh ${'✦'.repeat(R.ms)}` : `🎁 Đủ ${R.ms} sao rồi lên hạng ${esc(R.nx[2])}${gift ? `: nhận khung <b>${esc(gift[1])}</b>` : ''}`;
-    const btns = (R.needN && n0 ? `<a class="btn sm" href="#${go0 || 'badges'}">🏅 ${go0 ? 'Làm thành tựu này' : 'Xem thành tựu'}</a>` : '') + (R.needE ? `<a class="btn sm${R.needN && n0 ? ' ghost' : ''}" href="#nhiemvu">🎯 Làm nhiệm vụ</a>` : '') + (!R.needN || !n0 ? `<a class="btn sm ghost" href="#${kid ? 'kids' : 'hoc'}">▶ Học ngay</a>` : '');
+    const btns = (R.needN ? `<a class="btn sm" href="#badges">🏅 Xem thành tựu cần làm</a>` : '') + (R.needE ? `<a class="btn sm${R.needN ? ' ghost' : ''}" href="#nhiemvu">🎯 Làm nhiệm vụ</a>` : '') + (!R.needN ? `<a class="btn sm ghost" href="#${kid ? 'kids' : 'hoc'}">▶ Học ngay</a>` : '');
     goal = `<section class="lp-goal rkm-${up ? A.rankMat(kid, R.lv + 1) : R.mat}" id="lp-goal"><div class="lp-gh"><span class="lp-gi">${ic}</span><div><span class="lp-gk">🎯 Chinh phục tiếp theo</span><b>${tgt}</b><p class="lp-gm">${miss ? `Còn ${miss} nữa` : 'Đã đủ điều kiện, sắp lên rồi!'}</p></div></div>
       ${A.rankBars(R)}${tips}<p class="lp-gr">${rew}</p><div class="lp-ga">${btns}</div></section>`;
   }
@@ -1202,11 +1202,15 @@ A.route('taikhoan', async view => {
   const ev = evb.length || evLive ? `<p class="lp-h3">🎊 Huy hiệu sự kiện${evb.length ? ` · ${evb.length}` : ''}</p>${evb.length ? `<div class="lp-ev">${evb.slice(-6).reverse().map(evChip).join('')}</div>` : ''}${evLive}` : '';
   const lbs = A.limBadges(P), lbChip = x => `<span class="lp-evb lp-lb" title="${esc(x.d)}"><span aria-hidden="true">${x.ic}</span>${esc(x.n)}</span>`;
   const lbSec = `<p class="lp-h3">🏵 Huy hiệu giới hạn · ${lbs.length}</p>${lbs.length ? `<div class="lp-ev">${lbs.slice(0, 8).map(lbChip).join('')}</div>` : `<p class="lp-gt">Nhận khi xong đủ nhiệm vụ tháng hoặc lập chiến công hiếm (Cỏ bốn lá, Tuần hoàn hảo, Bốn tuần liền, Ba vầng trăng, Đường dài).</p>`}`;
-  const achSec = `<section class="lp-sec lp-card" id="lp-ach"><div class="lp-sh"><h2>🏅 Huy hiệu <small>${R.n}/${R.total} thành tựu</small></h2><a class="lp-more" href="#badges">Xem tất cả ›</a></div>
-    <p class="lp-sub">Mở bằng việc học thật. Mỗi huy hiệu đưa ${kid ? 'bé' : 'bạn'} gần hơn tới sao và hạng mới.</p>
-    <div class="lp-tcs" role="group" aria-label="Huy hiệu theo độ hiếm">${tiers}</div>
-    ${got.length ? `<p class="lp-h3">✨ Mới đạt</p><div class="lp-mds">${got.slice(0, 4).map(medal).join('')}</div>` : `<p class="lp-gt">${you} chưa có huy hiệu nào. Huy hiệu đầu tiên ở ngay dưới đây!</p>`}
-    ${near.length ? `<p class="lp-h3">🔓 Sắp mở khoá</p><div class="lp-nrs">${near.slice(0, 3).map(nearRow).join('')}</div>` : ''}${ev}${lbSec}</section>`;
+  /* 4.2.1-beta.9: người dùng thấy thành tựu lặp lại quá nhiều. Hồ sơ chỉ giữ phần chính (tổng số, theo độ hiếm, mới đạt, huy hiệu sự kiện/giới hạn đếm gọn)
+     và đường dẫn tới trang Thành tựu; danh sách sắp mở, gợi ý, từng huy hiệu giới hạn nằm ở trang Thành tựu & Nhiệm vụ. */
+  const tierLine = [1, 2, 3, 4, 5].map(t => { const ids = set.filter(x => tierOf(x[0]) === t), g = ids.filter(x => P.badges[x[0]]).length; return `<span class="lp-tq rkm-r${t}" title="${ATIER[t][1]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b>${g}/${ids.length}</span>`; }).join('');
+  const achSec = `<section class="lp-sec lp-card" id="lp-ach"><div class="lp-sh"><h2>🏅 Thành tựu <small>${R.n}/${R.total}</small></h2></div>
+    <div class="lp-tqs" aria-label="Theo độ hiếm">${tierLine}</div>
+    ${got.length ? `<p class="lp-h3">✨ Mới đạt</p><div class="lp-mds">${got.slice(0, 4).map(medal).join('')}</div>` : ''}
+    ${evb.length || lbs.length ? `<p class="lp-gt lp-ac2">${evb.length ? `🎊 ${evb.length} huy hiệu sự kiện` : ''}${evb.length && lbs.length ? ' · ' : ''}${lbs.length ? `🏵 ${lbs.length} huy hiệu giới hạn` : ''}</p>` : ''}
+    ${evLive}
+    <div class="lp-ga"><a class="btn sm" href="#badges">🏅 Mở trang Thành tựu ›</a></div></section>`;
 
   /* ---- 6) bộ sưu tập khung ---- */
   const prv = k => A.avatar(Object.assign({}, pr, { av: Object.assign({}, a, { f: k }) }), 52, '', 1);
@@ -1267,6 +1271,14 @@ A.route('taikhoan', async view => {
 
   b.innerHTML = hero + goal + road + lvSec + achSec + frSec + acc;
   b.classList.add('lp-page');
+  /* 4.2.1-beta.9: mỗi mục lớn thu gọn được (bấm tiêu đề hoặc nút ⌄), nhớ trong S.lpShut */
+  { const SS = A.S(), SH = SS.lpShut && typeof SS.lpShut === 'object' ? SS.lpShut : (SS.lpShut = {});
+    b.querySelectorAll('section.lp-sec[id]').forEach(sec => { const h = sec.querySelector(':scope>.lp-sh'); if (!h) return;
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'lp-tog'; bt.innerHTML = '<span class="foldc" aria-hidden="true"></span>';
+      const set = shut => { sec.classList.toggle('lp-shut', shut); bt.setAttribute('aria-expanded', !shut); bt.setAttribute('aria-label', shut ? 'Mở mục' : 'Thu gọn mục'); };
+      set(!!SH[sec.id]); h.appendChild(bt);
+      h.addEventListener('click', e => { if (e.target.closest('a') || (e.target.closest('button') && !e.target.closest('.lp-tog'))) return; const shut = !sec.classList.contains('lp-shut'); set(shut); SH[sec.id] = shut; if (!shut) delete SH[sec.id]; A.save(); });
+    }); }
 
   /* hành trình: cuộn tới hạng hiện tại; dải khung: giữ chỗ cuộn khi vẽ lại */
   const keepX = A._lpX; A._lpX = null;
@@ -1284,7 +1296,7 @@ A.route('taikhoan', async view => {
   $('#pSw', b).onclick = () => A.profileBox();
   b.addEventListener('click', e => {
     const to = e.target.closest('[data-to]');
-    if (to) { const s = document.getElementById(to.dataset.to); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (to) { const s = document.getElementById(to.dataset.to); if (s && s.classList.contains('lp-shut')) s.querySelector('.lp-sh').click(); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const x = e.target.closest('button'); if (!x || !b.contains(x)) return;
     if (x.dataset.fc) { const id = x.dataset.fc; A.S().lpfr = id; A.save(); $$('.lp-fc', b).forEach(c => { const on = c === x; c.classList.toggle('on', on); c.setAttribute('aria-selected', on); }); $$('.lp-fp', b).forEach(q => { q.hidden = q.dataset.fp !== id; }); const fs = $(`.lp-fp[data-fp="${id}"] .lp-fs`, b); if (fs) fs.scrollLeft = 0; return; }
     if (x.dataset.rd) { const r = $('.lp-road', b); if (r) r.scrollBy({ left: +x.dataset.rd * r.clientWidth * .8, behavior: 'smooth' }); return; }
@@ -1417,13 +1429,16 @@ A.route('badges', async view => {
     return `<div class="rk rkm-${t[5]} ${st}"><em class="rkstg">${esc(t[4])}</em>${A.rankEmblem(lv, 58, { fx: lv === R.lv ? 2 : lv < R.lv ? 1 : 0, lock: lv > R.lv })}<span class="rkn">${esc(t[2])}</span>${sv}<small>Hạng ${lv} · ${lv === 1 ? 'người mới bắt đầu' : `từ ${g.n} thành tựu + ${fmtE(g.e)}`}</small>${fr.length ? `<small class="rkf">🎁 Khung ${fr.map(f => esc(f[1])).join(', ')}</small>` : ''}${lv === R.lv ? `<b class="rkme">${kid ? 'Bé ở đây' : 'Bạn ở đây'}</b>` : ''}</div>`;
   }).join('')}</div>`;
   const exp = `Hạng tính theo hai điều kiện: số thành tựu ${kid ? 'bé' : 'bạn'} mở được và EXP (giờ học thật + nhiệm vụ). Vào hạng mới là 0 sao. Tân Binh → Vàng có 3 sao ★, Bạch Kim → Tinh Anh 4 sao, Cao Thủ → Huyền Thoại 5 sao; đủ sao và đủ điều kiện kế tiếp là lên hạng. Hạng càng cao càng cần nhiều thành tựu và EXP hơn, huy hiệu càng lộng lẫy (ánh kim → hào quang → tia sáng → lửa → sấm sét → vòng tinh tú). Mỗi hạng tặng một khung ảnh.`;
-  const sum = `<div class="atsum" role="group" aria-label="Thành tựu theo độ hiếm">${[1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t], g = L.filter(id => P.badges[id]).length; return `<button type="button" class="atc at${t} rkm-${M[2]}${L.length && g === L.length ? ' full' : ''}" data-tj="${t}" title="${M[1]}: ${M[3]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em></button>`; }).join('')}</div>`;
+  /* 4.2.1-beta.9: ô ngang = nút mở/đóng, chỉ hiện danh sách của ô đang chọn (mặc định thu gọn hết), không còn danh sách dọc lặp lại */
+  const selT = '', selC = '';
+  const sum = `<div class="atsum" role="group" aria-label="Thành tựu theo độ hiếm">${[1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t], g = L.filter(id => P.badges[id]).length, on = selT === 't' + t; return `<button type="button" class="atc at${t} rkm-${M[2]}${L.length && g === L.length ? ' full' : ''}${on ? ' on' : ''}" data-tj="t${t}" aria-expanded="${on}" title="${M[1]}: ${M[3]}"><b class="mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em></button>`; }).join('')}</div>`;
   /* 4.2.0-beta.2: trang này từng dài ~19.000px trên điện thoại vì hiện đủ 150 thành tựu. Mỗi nhóm chỉ hiện 6 thẻ đầu
      (đã đạt trước, rồi gần đạt nhất), bấm "Xem thêm" để mở hết nhóm đó. */
   const AK = 6, limL = ids => `<div class="achs${ids.length > AK ? ' achlim' : ''}">${ids.map(card).join('')}</div>${ids.length > AK ? `<button type="button" class="btn sm soft achmore" data-more="${ids.length - AK}" aria-expanded="false">Xem thêm ${ids.length - AK} thành tựu</button>` : ''}`;
-  const secT = [1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t]; if (!L.length) return ''; const g = L.filter(id => P.badges[id]).length;
-    return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}">${fold('t' + t, t === 1, `<h2 class="ath"><b class="atb mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${tIc(t)}</b><span>${M[1]}</span><em>${g}/${L.length}</em><small>${M[3]}</small></h2>`, limL(sortIds(L)), 'achf')}</section>`; }).join('');
-  const secC = cats.map(([e, t, ids], i) => { const g = ids.filter(id => P.badges[id]).length; return fold('c' + i, i === 0, `<h2 class="hubh">${e} ${esc(t)} <span class="mute">${g}/${ids.length}</span></h2>`, limL(sortIds(ids)), 'achf achfc'); }).join('');
+  const secT = [1, 2, 3, 4, 5].map(t => { const M = ATIER[t], L = byT[t]; if (!L.length) return '';
+    return `<section class="atier at${t} rkm-${M[2]}" id="ach-t${t}" data-tp="t${t}"${selT === 't' + t ? '' : ' hidden'}><p class="atd"><b>${M[1]}</b> · ${M[3]}</p>${limL(sortIds(L))}</section>`; }).join('');
+  const secC = cats.map(([e, t, ids], i) => `<section class="atier atcp" data-tp="c${i}"${selC === 'c' + i ? '' : ' hidden'}><p class="atd"><b>${e} ${esc(t)}</b></p>${limL(sortIds(ids))}</section>`).join('');
+  const sumC = `<div class="atcats" role="group" aria-label="Nhóm thành tựu">${cats.map(([e, t, ids], i) => { const g = ids.filter(id => P.badges[id]).length, on = selC === 'c' + i; return `<button type="button" class="atcc${on ? ' on' : ''}${g === ids.length ? ' full' : ''}" data-tj="c${i}" aria-expanded="${on}"><span aria-hidden="true">${e}</span><b>${esc(t)}</b><em>${g}/${ids.length}</em></button>`; }).join('')}</div>`;
   /* 4.2.1-beta.2: huy hiệu giới hạn (không tính vào hạng): tháng trọn vẹn + 5 chiến công hiếm */
   const lbs = A.limBadges(P), lbOn = new Set(lbs.map(x => x.id)), mons = lbs.filter(x => x.id[0] === 'm' && !FR_RARE.some(f => f[2] === x.id));
   const lbCard = (ic, n, d, on, r) => `<div class="lbc${on ? ' on' : ''}${r ? ' r' + r : ''}"><span class="lbi" aria-hidden="true">${on ? ic : '🔒'}</span><b>${esc(n)}</b><small>${esc(d)}</small></div>`;
@@ -1432,20 +1447,18 @@ A.route('badges', async view => {
   b.innerHTML = `${mode}${hero}${path}
     ${fold('ladder', false, `<h2 class="hubh">🪜 12 hạng <span class="mute">${R.lv}/${R.max} · ${esc(R.tier)}</span></h2>`, `<p class="small mute rkexp">${exp}</p>${ladder}<p><a class="btn sm soft" href="#capbac">✨ Xem huy hiệu & hiệu ứng</a></p>`, 'fdh')}
     <div class="achhd"><h2 class="hubh">🏅 Thành tựu <span class="mute">${R.n}/${R.total}</span></h2><div class="achseg" role="group" aria-label="Xem thành tựu theo"><button type="button" data-achv="tier" class="${vw === 'tier' ? 'on' : ''}" aria-pressed="${vw === 'tier'}">Theo độ hiếm</button><button type="button" data-achv="cat" class="${vw === 'cat' ? 'on' : ''}" aria-pressed="${vw === 'cat'}">Theo nhóm</button></div></div>
-    ${sum}<div class="achtool"><span class="small mute">Bấm tên nhóm để mở hoặc thu gọn</span><button type="button" class="btn sm soft" data-foldall></button></div><div id="achList" class="achl-${vw}">${vw === 'tier' ? secT : secC}</div>${limSec}`;
-  const fa = b.querySelector('[data-foldall]'), achD = () => [...b.querySelectorAll('#achList details.fold')];
-  const faTxt = () => { const any = achD().some(d => d.open); fa.textContent = any ? '⊟ Thu gọn hết' : '⊞ Mở hết'; fa.dataset.on = any ? '1' : ''; };
-  faTxt();
-  b.addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.fold) return; if (String(d.open) !== d.dataset.o) { d.dataset.o = d.open; FO[d.dataset.fold] = d.open; A.save(); } if (d.closest('#achList')) faTxt(); }, true);
+    ${vw === 'tier' ? sum : sumC}<div id="achList" class="achl-${vw}">${vw === 'tier' ? secT : secC}</div>${limSec}`;
+  b.addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.fold) return; if (String(d.open) !== d.dataset.o) { d.dataset.o = d.open; FO[d.dataset.fold] = d.open; A.save(); } }, true);
   b.addEventListener('click', e => {
-    if (e.target.closest('[data-foldall]')) { const op = !fa.dataset.on; achD().forEach(d => { d.open = op; }); return; }
     const mo = e.target.closest('.achmore');
     if (mo) { const g = mo.previousElementSibling, op = g.classList.toggle('open'); mo.setAttribute('aria-expanded', op); mo.textContent = op ? 'Thu gọn' : `Xem thêm ${mo.dataset.more} thành tựu`; if (!op) g.scrollIntoView({ block: 'nearest' }); return; }
     const v = e.target.closest('[data-achv]'), j = e.target.closest('[data-tj]');
     if (v && v.dataset.achv !== vw) { S.achv = v.dataset.achv; A.save(); A._noScroll = true; const y = scrollY; A.render().then(() => scrollTo(0, y)); }
     if (j) {
-      const go = () => { const s = document.getElementById('ach-t' + j.dataset.tj); if (s) { const d = s.querySelector('details'); if (d) d.open = true; } if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-      if (vw === 'cat') { S.achv = 'tier'; A.save(); A._noScroll = true; A.render().then(() => setTimeout(go, 30)); } else go();
+      const key = j.dataset.tj, op = !j.classList.contains('on');
+      b.querySelectorAll('[data-tj]').forEach(x => { const m = op && x === j; x.classList.toggle('on', m); x.setAttribute('aria-expanded', m); });
+      b.querySelectorAll('#achList [data-tp]').forEach(x => { x.hidden = !(op && x.dataset.tp === key); });
+      if (op) { const s = b.querySelector(`#achList [data-tp="${key}"]`); if (s && s.getBoundingClientRect().top > innerHeight - 120) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     }
   });
 });
