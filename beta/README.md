@@ -2,7 +2,10 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.1 (14/12/2026, build 261214.4)
+## Có gì mới ở 4.2.1 (14/12/2026, build 261214.5)
+- ⛰ Thử thách hiếm (tab mới "Hiếm" ở trang Nhiệm vụ): 10 thử thách cày lâu dài như Người sắt, Chuỗi hoàn hảo, Thợ săn từ, Giọng vàng, Trí nhớ kim cương, Không tì vết, Kỳ thủ, Đồng hồ cát, Bốn mùa, Cúp vàng. Mỗi thử thách 3 bậc: +80, +160, +300 EXP; bậc III tặng khung và huy hiệu hiếm. Bé có mốc nhẹ hơn.
+- ⚒️ 6 khung Công sức mở theo tổng EXP, không theo hạng (giống khung theo Lv của HanyuPro): Đồng xu 1.000, Ngọn đuốc 3.000, Pha lê 6.000, Phượng hoàng 12.000, Thiên hà 20.000, Nhật nguyệt 32.000 EXP (bé cần một nửa).
+- 🎖 8 huy hiệu Kỹ năng làm được trong một ngày: ôn 200 thẻ, học 30 từ mới, 5 bài đúng 100%, luyện nói 30 lần, 400 XP, chơi 20 lượt, Ngày toàn năng và 7 ngày liền mỗi ngày 60 phút. Thêm khung Sao chổi: 1% cơ hội mỗi ngày hoàn hảo. Tất cả không tính vào hạng.
 - 🏅 Thành tựu người lớn tăng từ 161 lên 250 (thêm 89), trẻ em từ 129 lên 160 (thêm 31): thêm bậc dễ để luôn có mục tiêu gần (5 ngày học, 1 giờ học thật, 25 bài, 10 nhiệm vụ…) và bậc khó cho người học lâu năm (chuỗi 500 ngày, 500 giờ học thật, 100.000 XP, 52 tuần đủ nhiệm vụ…). Có cả thành tựu trọn bộ: đọc hiểu, điền từ, chủ đề Speaking, tình huống AI Đời sống và Công việc, 112 bài SGK.
 - 🪜 Số thành tựu cần cho mỗi hạng tăng theo bộ mới (người lớn: Sắt 6, Đồng 16, Bạc 26, Vàng 39 … Huyền Thoại 179; trẻ em: Sắt 5 … Huyền Thoại 115). Hạng và sao bạn đã đạt được giữ nguyên, không ai bị tụt.
 - 🔧 Sửa thành tựu "Trọn bộ nghe hiểu": app có 20 bài nghe hiểu nhưng thành tựu đòi 27 bài nên không ai mở được.
