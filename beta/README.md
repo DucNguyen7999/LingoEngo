@@ -1,17 +1,20 @@
-# Lingo Engo – Tự học tiếng Anh · Web app 4.2.0
+# Lingo Engo – Tự học tiếng Anh · Web app 4.2.1
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.0 (13/12/2026, build 261213.4)
-- 📱 Gọn hơn trên điện thoại: thẻ chào ở trang chủ thấp lại (vòng % nằm cạnh chữ, khoảng 220px thay vì 345px), dải "Nhiệm vụ hôm nay" chỉ còn một hàng (bấm vào là mở trang Nhiệm vụ) vì 3 ô nhỏ trùng với "Hôm nay của bạn".
-- 🏅 Trang Thành tựu & hạng ngắn còn khoảng 1/3: mỗi nhóm chỉ hiện 6 thành tựu (đã đạt trước, rồi gần đạt nhất), bấm "Xem thêm" để mở hết nhóm; 12 hạng xếp thành một hàng vuốt ngang.
-- 📊 Trang Tiến độ: 6 ô số liệu xếp 3 cột, ngắn còn khoảng một nửa.
+## Có gì mới ở 4.2.1 (14/12/2026, build 261214.2)
+- 📊 Thẻ ở tab Học chạy theo việc học thật: "Từ vựng theo chủ đề" đếm số từ bạn đã học (cả từ học ở Từ mới hôm nay), "Câu hay dùng" đếm số câu đã học bằng thẻ, "Collocation – Idiom" (IELTS) đếm số cụm đã học, "Lộ trình Cambridge" (Trẻ em) đếm số từ bé đã biết. Trước đây các thẻ này chỉ tăng khi làm bài kiểm tra.
+- 💬 Hội thoại được tính là đã học khi bạn nghe đủ mọi câu, bằng bất kỳ cách nào: nghe cả bài, bấm 🔊 từng câu, hoặc nghe dở rồi lúc khác nghe nốt. Đóng vai xong vẫn được tính như cũ.
+- 🏠 Thanh tiến độ của 3 khu ở Trang chủ tính theo đúng các thẻ trên. Đã học dù rất ít, thanh vẫn hiện một chấm.
+
+## Có gì mới ở 4.2.0 (14/12/2026, build 261214.1)
 - 🌐 Giao diện tiếng Anh: vào Cài đặt › "🌐 Ngôn ngữ giao diện" chọn English (hoặc Tiếng Việt để quay lại). Toàn bộ menu, nút, tiêu đề, thông báo, nhiệm vụ, thành tựu, hạng, trang sự kiện, Cài đặt và Hồ sơ người học chuyển sang tiếng Anh; app tải lại một lần sau khi đổi.
 - 📖 Nội dung bài học giữ tiếng Việt để bạn hiểu: nghĩa của từ, câu dịch, giải thích ngữ pháp và IELTS, mẹo phát âm vẫn là tiếng Việt.
 - 🤖 Khi dùng giao diện tiếng Anh, AI nhận xét và gợi ý bằng tiếng Anh đơn giản; số và ngày tháng viết kiểu tiếng Anh (1,250 · 13 Dec 2026).
 - ⚙️ Ngôn ngữ giao diện lưu riêng trên từng máy (không đồng bộ), không ảnh hưởng tiến độ học.
-
-## Có gì mới ở 4.1.1 (13/12/2026, build 261213.2)
+- 📱 Gọn hơn trên điện thoại: thẻ chào ở trang chủ thấp lại (vòng % nằm cạnh chữ, khoảng 220px thay vì 345px), dải "Nhiệm vụ hôm nay" chỉ còn một hàng (bấm vào là mở trang Nhiệm vụ) vì 3 ô nhỏ trùng với "Hôm nay của bạn".
+- 🏅 Trang Thành tựu & hạng ngắn còn khoảng 1/3: mỗi nhóm chỉ hiện 6 thành tựu (đã đạt trước, rồi gần đạt nhất), bấm "Xem thêm" để mở hết nhóm; 12 hạng xếp thành một hàng vuốt ngang.
+- 📊 Trang Tiến độ: 6 ô số liệu xếp 3 cột, ngắn còn khoảng một nửa.
 - 🍎 Sửa lỗi iPhone báo "Chưa nghe thấy gì" khi bấm "Đọc to và chấm", "Nói thử" dù bạn đã nói: ứng dụng mở từ màn hình chính iPhone không được Apple cho nhận giọng nói trực tiếp (chỉ Safari được), còn bản cũ bỏ qua lỗi đó. Giờ app tự mở ô nói bằng micro trên bàn phím iPhone (có nhắc chuyển sang bàn phím English trước khi nói) và nhớ cho máy đó để lần sau vào thẳng. Trong Safari, 2 lần liền không thu được tiếng cũng tự chuyển sang micro bàn phím.
 - 🎙 Chưa nghe được gì thì có ngay nút "🎙 Thử lại" và "⌨️ Micro bàn phím" ở mọi chỗ luyện nói (thẻ ghi nhớ, thiệp sự kiện, đóng vai hội thoại, ngữ pháp, Cambridge, khu Trẻ em). Đóng vai hội thoại: chấm xong mới sang câu kế, chưa nghe được thì ở lại câu đó. Bấm micro khi app đang đọc thì app dừng đọc trước, micro không nghe nhầm giọng máy.
 - 🔊 Sửa nút "Nghe" không ra tiếng trên iPhone: app phát tiếng ngay trong lượt bấm (iPhone chỉ cho phát khi đang bấm), không huỷ giọng đọc khi máy đang rảnh, đang đọc dở thì dừng một nhịp rồi mới đọc từ mới. Máy chưa bắt đầu đọc sau 2 giây thì tự đọc lại bằng giọng mặc định; vẫn không được thì app nhắc tắt chế độ Im lặng và tăng âm lượng.
