@@ -2,7 +2,9 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.1 (14/12/2026, build 261214.5)
+## Có gì mới ở 4.2.1 (14/12/2026, build 261214.6)
+- 🗺️ Hồ sơ người học › Hành trình chinh phục: trên máy tính hiện đủ 12 hạng thành 2 hàng (trước đây bị khuất, không cuộn được); trên điện thoại có nút ‹ › để xem hạng trước và sau.
+- 🖼️ Bộ sưu tập khung gọn hơn: chọn theo loại (Đã mở, Theo hạng, Thành tựu, Dịp lễ, Tháng, Hiếm, Thử thách, Công sức), mỗi lúc chỉ hiện một loại; "Đã mở" gom mọi khung bạn có để đổi khung nhanh.
 - ⛰ Thử thách hiếm (tab mới "Hiếm" ở trang Nhiệm vụ): 10 thử thách cày lâu dài như Người sắt, Chuỗi hoàn hảo, Thợ săn từ, Giọng vàng, Trí nhớ kim cương, Không tì vết, Kỳ thủ, Đồng hồ cát, Bốn mùa, Cúp vàng. Mỗi thử thách 3 bậc: +80, +160, +300 EXP; bậc III tặng khung và huy hiệu hiếm. Bé có mốc nhẹ hơn.
 - ⚒️ 6 khung Công sức mở theo tổng EXP, không theo hạng (giống khung theo Lv của HanyuPro): Đồng xu 1.000, Ngọn đuốc 3.000, Pha lê 6.000, Phượng hoàng 12.000, Thiên hà 20.000, Nhật nguyệt 32.000 EXP (bé cần một nửa).
 - 🎖 8 huy hiệu Kỹ năng làm được trong một ngày: ôn 200 thẻ, học 30 từ mới, 5 bài đúng 100%, luyện nói 30 lần, 400 XP, chơi 20 lượt, Ngày toàn năng và 7 ngày liền mỗi ngày 60 phút. Thêm khung Sao chổi: 1% cơ hội mỗi ngày hoàn hảo. Tất cả không tính vào hạng.
