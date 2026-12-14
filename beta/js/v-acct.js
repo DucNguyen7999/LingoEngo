@@ -1173,11 +1173,11 @@ A.route('taikhoan', async view => {
   const road = `<section class="lp-sec lp-card" id="lp-road"><div class="lp-sh"><h2>🗺️ Hành trình chinh phục</h2><a class="lp-more" href="#capbac">12 hạng ›</a></div>
     <p class="lp-sub">${you} đã đi <b>${pct}%</b> chặng đường tới Huyền Thoại · bậc ${R.step + 1}/${LDR.length} (12 hạng, mỗi hạng 3–5 sao)</p>
     <div class="lp-tot" aria-hidden="true"><i style="width:${Math.max(2, pct)}%"></i></div>
-    <ol class="lp-road">${RK().map((t, i) => {
+    <div class="lp-roadw"><button type="button" class="lp-rar l" data-rd="-1" aria-label="Hạng trước">‹</button><button type="button" class="lp-rar r" data-rd="1" aria-label="Hạng sau">›</button><ol class="lp-road">${RK().map((t, i) => {
       const lv = i + 1, st = lv < R.lv ? 'ok' : lv === R.lv ? 'cur' : 'lk', g = LDR[IDX(lv)], gf = giftOf(lv);
       const info = lv < R.lv ? '<small class="lp-ok">✓ Đã chinh phục</small>' : lv === R.lv ? `<small class="lp-me">${you} ở đây</small>${stars}` : `<small>${g.n} thành tựu<br>${g.e.toLocaleString('vi')} EXP</small>`;
       return `<li class="lp-rn ${st} rkm-${t[5]}"${lv === R.lv ? ' aria-current="step"' : ''}><span class="lp-re">${A.rankEmblem(lv, lv === R.lv ? 60 : 44, { fx: lv === R.lv ? 2 : 0, lock: lv > R.lv })}</span><b>${esc(t[2])}</b>${info}${gf && lv > R.lv ? `<em class="lp-gift">🎁 ${esc(gf[1])}</em>` : ''}</li>`;
-    }).join('')}</ol></section>`;
+    }).join('')}</ol></div></section>`;
 
   /* ---- 4) trình độ & kiến thức đã chinh phục ---- */
   const lvPath = `<ol class="lp-lvp">${LVS.map((x, i) => `<li class="${i < lvPos ? 'ok' : i === lvPos ? 'cur' : ''}"${i === lvPos ? ' aria-current="step"' : ''}><span>${i < lvPos ? '✓' : esc(x.emo)}</span><b>${esc(lvShort(x))}</b>${i === lvPos ? `<small>${you} ở đây</small>` : ''}</li>`).join('')}</ol>`;
@@ -1225,15 +1225,22 @@ A.route('taikhoan', async view => {
   const eNow = expT(P), effRow = FR_EFF.map(([k, n, , , , r, need]) => { const own = frm[k], nd = kid ? need / 2 : need; return fBtn(k, n, !own, own ? '' : `Khung Công sức "${n}": đạt ${nd.toLocaleString('vi')} EXP (đang có ${eNow.toLocaleString('vi')}). Không phụ thuộc hạng.`, frTag(r), own ? esc(n) : `🔒 ${nd.toLocaleString('vi')} EXP`, ' lim'); }).join('');
   const chI = chInfo(P), chRow = FR_CH.map(([k, n, , , , r], i) => { const own = frm[k], c = chI[i]; return fBtn(k, n, !own, own ? '' : `Khung Thử thách "${n}": đạt bậc III (${c.T[2].toLocaleString('vi')} ${c.unit}). Bạn đang có ${c.v.toLocaleString('vi')}. Xem ở Nhiệm vụ › Hiếm.`, frTag(r), own ? esc(n) : `🔒 ${esc(n)} · ${c.got}/3`, ' lim'); }).join('');
   const nf = R.top ? null : giftOf(R.lv + 1);
+  /* 4.2.1-beta.5: người dùng xin "thu gọn và phân loại" (65 khung, 7 dải dài): một hàng nút chọn loại, mỗi lúc chỉ hiện một loại.
+     "Đã mở" gom mọi khung đã có để đổi khung nhanh; lựa chọn nhớ trong S.lpfr. */
+  const S0 = A.S();
+  const btnsOf = h => h.match(/<button type="button" class="lp-f[\s\S]*?<\/button>/g) || [];
+  const FG = [['rk', '🪜', 'Theo hạng', rkRow, fOn.rk, rkFr.length, 'mỗi hạng tặng 1 khung'], ['ach', '🏅', 'Thành tựu', achRow, fOn.ach, achFr.length, 'đạt thành tựu là mở'],
+    ['lim', '✨', 'Dịp lễ', limRow, fOn.lim, FR_LIM.length, `học ${LIMXP} XP trong dịp lễ`], ['mon', '🗓', 'Tháng', monRow, fOn.mon, FR_MON.length, 'xong đủ nhiệm vụ tháng'],
+    ['rare', '💎', 'Hiếm', rareRow, fOn.rare, FR_RARE.length, 'may mắn hoặc chiến công'], ['ch', '⛰', 'Thử thách', chRow, fOn.ch, FR_CH.length, 'bậc III thử thách hiếm'],
+    ['eff', '⚒️', 'Công sức', effRow, fOn.eff, FR_EFF.length, 'theo tổng EXP']].filter(g => g[5]);
+  const ownRow = FG.flatMap(g => btnsOf(g[3]).filter(x => !/^<button[^>]*class="lp-f[^"]* lock/.test(x))).join('');
+  FG.unshift(['own', '✅', 'Đã mở', ownRow, frN, frN, 'bấm để đeo']);
+  let frCur = S0.lpfr || 'own'; if (!FG.some(g => g[0] === frCur)) frCur = 'own';
+  const frTabs = `<div class="lp-fct" role="tablist" aria-label="Loại khung">${FG.map(([id, ic, n, , on, tot]) => `<button type="button" role="tab" class="lp-fc${id === frCur ? ' on' : ''}" data-fc="${id}" aria-selected="${id === frCur}"><span aria-hidden="true">${ic}</span>${esc(n)}<em>${id === 'own' ? on : `${on}/${tot}`}</em></button>`).join('')}</div>
+    ${FG.map(([id, , n, h, on, tot, sub]) => `<div class="lp-fp" data-fp="${id}"${id === frCur ? '' : ' hidden'}><p class="lp-fsh">${esc(n)} <span>${id === 'own' ? `${on} khung` : `${on}/${tot}`} · ${esc(sub)}</span></p><div class="lp-fs">${h}</div></div>`).join('')}`;
   const frSec = `<section class="lp-sec lp-card" id="lp-fr"><div class="lp-sh"><h2>🖼️ Bộ sưu tập khung <small>${frN}/${frT}</small></h2></div>
     <p class="lp-sub">${nf ? `Khung kế tiếp: <b>${esc(nf[1])}</b> (${FRT[nf[4]]}) khi lên hạng ${esc(A.rankName(R.lv + 1))}. ` : ''}Bấm khung đã mở để đeo.</p>
-    <p class="lp-fsh">🪜 Khung theo hạng <span>${fOn.rk}/${rkFr.length} · mỗi hạng tặng 1 khung</span></p><div class="lp-fs">${rkRow}</div>
-    ${achFr.length ? `<p class="lp-fsh">🏅 Khung thành tựu <span>${fOn.ach}/${achFr.length}</span></p><div class="lp-fs">${achRow}</div>` : ''}
-    <p class="lp-fsh">✨ Khung bản giới hạn <span>${fOn.lim}/${FR_LIM.length} · học ${LIMXP} XP trong dịp lễ</span></p><div class="lp-fs">${limRow}</div>
-    <p class="lp-fsh">🗓 Khung tháng <span>${fOn.mon}/${FR_MON.length} · xong đủ nhiệm vụ tháng</span></p><div class="lp-fs">${monRow}</div>
-    <p class="lp-fsh">💎 Khung hiếm <span>${fOn.rare}/${FR_RARE.length} · bấm để xem cách nhận</span></p><div class="lp-fs">${rareRow}</div>
-    <p class="lp-fsh">⛰ Khung Thử thách <span>${fOn.ch}/${FR_CH.length} · bậc III thử thách hiếm</span></p><div class="lp-fs">${chRow}</div>
-    <p class="lp-fsh">⚒️ Khung Công sức <span>${fOn.eff}/${FR_EFF.length} · theo tổng EXP</span></p><div class="lp-fs">${effRow}</div></section>`;
+    ${frTabs}</section>`;
 
   /* ---- 7) tài khoản & dữ liệu ---- */
   const zn = (A.myZones ? A.myZones() : []).map(z => ({ kids: '🧸 Trẻ em', gen: '🎓 Phổ thông', ielts: '🎯 IELTS' })[z]).filter(Boolean).join(' · ');
@@ -1265,6 +1272,7 @@ A.route('taikhoan', async view => {
   const keepX = A._lpX; A._lpX = null;
   requestAnimationFrame(() => {
     const r = $('.lp-road', b), c = r && r.querySelector('.cur'); if (r && c) r.scrollLeft = Math.max(0, c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2);
+    if (r) { const w = r.parentNode, upd = () => { w.classList.toggle('atl', r.scrollLeft < 8); w.classList.toggle('atr', r.scrollLeft + r.clientWidth > r.scrollWidth - 8); }; upd(); r.addEventListener('scroll', upd, { passive: true }); }
     if (keepX) $$('.lp-fs', b).forEach((s, i) => { if (keepX[i]) s.scrollLeft = keepX[i]; });
     else $$('.lp-fs', b).forEach(s => { const on = s.querySelector('.lp-f.on'); if (on && on.offsetLeft > s.clientWidth - 40) s.scrollLeft = on.offsetLeft - 16; });
   });
@@ -1278,6 +1286,8 @@ A.route('taikhoan', async view => {
     const to = e.target.closest('[data-to]');
     if (to) { const s = document.getElementById(to.dataset.to); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const x = e.target.closest('button'); if (!x || !b.contains(x)) return;
+    if (x.dataset.fc) { const id = x.dataset.fc; A.S().lpfr = id; A.save(); $$('.lp-fc', b).forEach(c => { const on = c === x; c.classList.toggle('on', on); c.setAttribute('aria-selected', on); }); $$('.lp-fp', b).forEach(q => { q.hidden = q.dataset.fp !== id; }); const fs = $(`.lp-fp[data-fp="${id}"] .lp-fs`, b); if (fs) fs.scrollLeft = 0; return; }
+    if (x.dataset.rd) { const r = $('.lp-road', b); if (r) r.scrollBy({ left: +x.dataset.rd * r.clientWidth * .8, behavior: 'smooth' }); return; }
     let msg = '';
     if (x.dataset.f !== undefined) { if (x.classList.contains('lock')) return A.toast(x.dataset.why || `Khung này mở ở hạng ${A.rankName(+x.dataset.lv || 2)}. Thu thập thêm thành tựu nhé!`); if (x.dataset.f === curK) return; setAv({ f: x.dataset.f }); msg = x.dataset.f === 'none' ? 'Đã bỏ khung' : `Đã đeo khung ${x.dataset.nm || ''}`; }
     else if (x.dataset.e !== undefined && x.classList.contains('avopt')) setAv({ e: x.dataset.e });

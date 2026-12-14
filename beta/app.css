@@ -1852,6 +1852,11 @@ html.fest .hd h2,html.fest .hubh{color:var(--zi)}
   .lp-pil{grid-template-columns:repeat(4,minmax(0,1fr))}
   .lp-fs{flex-wrap:wrap;overflow:visible;margin:0;padding:12px 0 6px}
   .lp-road{margin:0;padding:10px 0 6px}
+  /* 4.2.1-beta.5: máy tính không vuốt được dải 12 hạng (không có thanh cuộn) → hiện đủ 12 hạng thành 2 hàng × 6 */
+  .lp-road{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:14px;overflow:visible;scroll-snap-type:none}
+  .lp-rn,.lp-rn.cur{width:auto;min-width:0}
+  .lp-rn:nth-child(6n)::before{right:50%}.lp-rn:nth-child(6n+1)::before{left:50%}
+  .lp-rn.cur:nth-child(6n+1)::before{display:none}
 }
 @media (max-width:370px){.lp-pt>b{font-size:15.5px}.lp-kn b{font-size:14.5px}.lp-tc>small{display:none}}
 @media (prefers-reduced-motion:reduce){.lp-hero::before{animation:none}}
@@ -1903,3 +1908,14 @@ html.fest .hd h2,html.fest .hubh{color:var(--zi)}
 .nvsk{margin:12px}.nvnx{margin:10px 4px 0}
 .nvtabs[style*="--n:5"]{gap:2px}
 @media (max-width:600px){.nvtabs[style*="--n:5"] .nvtab{flex-direction:column;gap:3px;padding:7px 1px;font-size:12px}.nvtabs[style*="--n:5"] .nvtab small{font-size:10.5px;padding:0 5px}}
+/* 4.2.1-beta.5: Bộ sưu tập khung chia loại + thu gọn; nút ‹ › cho dải 12 hạng trên điện thoại */
+.lp-fct{display:flex;gap:6px;overflow-x:auto;margin:12px -14px 0;padding:2px 14px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lp-fct::-webkit-scrollbar{display:none}
+.lp-fc{flex:none;display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.lp-fc em{font-style:normal;font-size:11px;font-weight:800;padding:0 6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--mute)}
+.lp-fc.on{background:var(--z,#4263eb);border-color:var(--z,#4263eb);color:#fff}.lp-fc.on em{background:rgba(255,255,255,.25);color:#fff}
+.lp-roadw{position:relative}
+.lp-rar{position:absolute;top:34px;z-index:3;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--ink);font:inherit;font-size:20px;font-weight:800;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px -6px rgba(15,23,42,.45)}
+.lp-rar.l{left:-8px}.lp-rar.r{right:-8px}
+.lp-roadw.atl .lp-rar.l,.lp-roadw.atr .lp-rar.r{opacity:0;pointer-events:none}
+@media (min-width:761px){.lp-rar{display:none}.lp-fct{flex-wrap:wrap;overflow:visible;margin:12px 0 0;padding:2px 0 4px}}
