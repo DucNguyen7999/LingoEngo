@@ -1006,15 +1006,21 @@ A.avatar = (pr = A.prof(), size = 40, cls = '', raw) => {
   const fe = size >= 44 ? (r >= 5 ? '<b class="fe sp"></b><b class="fe sp sp2"></b><b class="fe or"></b><b class="fe sh"></b>' : r >= 4 ? '<b class="fe sp"></b>' : '') : '';
   return `<span class="avt frm fr-${k} ft${r}${x ? ' fra' : ''}${lim ? ' lim' : ''} ${cls}" style="--av:${a.c};--s:${size}px${x ? ';--fg:' + x[3] : ''}" aria-hidden="true"><i>${t}</i>${fe}${deco ? `<b class="avd">${deco}</b>` : ''}${rb}</span>`;
 };
+/* 4.2.1-beta.11: lựa chọn "Theo sự kiện" (av.fx, mặc định bật): khi đang có giao diện sự kiện (html.fest), bìa thẻ chào và màu nền app
+   tạm theo giao diện sự kiện; hết sự kiện thì về màu bạn đã chọn. */
+const fxOn = a => a.fx !== 0 && document.documentElement.classList.contains('fest');
 const applyBg = () => {
-  let a; try { a = av(); } catch (e) { return; } const h = document.documentElement;
+  let a; try { a = av(); } catch (e) { return; } const h = document.documentElement, fol = fxOn(a);
+  applyBg.f = h.classList.contains('fest');
   BGS.forEach(([k]) => k && h.classList.remove('bg-' + k));
-  const g = BGS.find(x => x[0] === a.bg);
+  const g = fol ? null : BGS.find(x => x[0] === a.bg);
   if (g && g[0]) { h.classList.add('bg-' + g[0]); h.style.setProperty('--canvas', LD(g[2], g[3])); if (g[4]) { h.style.setProperty('--canvasimg', g[4]); h.dataset.bgimg = '1'; } else { h.style.removeProperty('--canvasimg'); delete h.dataset.bgimg; } }
   else { h.style.removeProperty('--canvas'); h.style.removeProperty('--canvasimg'); delete h.dataset.bgimg; }
-  const c = COVERS.find(x => x[0] === a.cv);
+  const c = fol ? null : COVERS.find(x => x[0] === a.cv);
+  h.toggleAttribute('data-fxf', fol);
   if (c && c[2]) { h.dataset.cover = c[0]; h.style.setProperty('--cover', coverCss(c)); } else { delete h.dataset.cover; h.style.removeProperty('--cover'); }
 };
+try { new MutationObserver(() => { if (document.documentElement.classList.contains('fest') !== applyBg.f) applyBg(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
 const setAv = patch => { const pr = A.prof(); pr.av = Object.assign(av(pr), patch); A.save(); applyBg(); A.paintTop(); };
 
 /* thanh trên: ảnh đại diện + cấp bậc thay cho "Cấp" theo XP */
@@ -1136,10 +1142,10 @@ A.route('taikhoan', async view => {
 
   /* ---- 1) thẻ người học ---- */
   const stars = (R.top && R.st >= R.ms) ? `<span class="lp-st apex" aria-label="${R.ms} trên ${R.ms} sao">${'✦'.repeat(R.ms)}</span>` : `<span class="lp-st" aria-label="${R.st} trên ${R.ms} sao">${'★'.repeat(R.st)}<i>${'★'.repeat(R.ms - R.st)}</i></span>`;
-  const pill = (n, to, ic, lab, val, sub, f) => `<button type="button" class="lp-p lp-p${n}" data-to="${to}"><span class="lp-pi" aria-hidden="true">${ic}</span><span class="lp-pt"><small>${lab}</small><b>${val}</b><em>${sub}</em></span><span class="lp-pb" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, Math.round(100 * (f || 0))))}%"></i></span></button>`;
+  const pill = (n, to, ic, lab, val, sub, f) => `<${to[0] === '#' ? `a href="${to}"` : `button type="button" data-to="${to}"`} class="lp-p lp-p${n}"><span class="lp-pi" aria-hidden="true">${ic}</span><span class="lp-pt"><small>${lab}</small><b>${val}</b><em>${sub}</em></span><span class="lp-pb" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, Math.round(100 * (f || 0))))}%"></i></span></${to[0] === '#' ? 'a' : 'button'}>`;
   const pills = pill(1, 'lp-lv', l ? esc(l.emo) : '🎓', 'Trình độ', l ? esc(lvShort(l)) : 'Chưa đặt', l ? esc(lvSub(l)) : 'Kiểm tra 10 phút', l ? (lvPos + 1) / LVS.length : 0)
-    + pill(2, 'lp-ach', '🏅', 'Huy hiệu', `${R.n}<small>/${R.total}</small>`, 'thành tựu đã mở', R.n / Math.max(1, R.total))
-    + pill(3, 'lp-road', A.rankEmblem(R.lv, 30), 'Hạng', R.tier.length > 9 ? `<span class="lp-lg">${esc(R.tier)}</span>` : esc(R.tier), `<span class="lp-st">${R.top && R.st >= R.ms ? '✦'.repeat(R.ms) : '★'.repeat(R.st) + `<i>${'★'.repeat(R.ms - R.st)}</i>`}</span> hạng ${R.lv}/12`, R.step / Math.max(1, R.L.length - 1))
+    + pill(2, '#badges', '🏅', 'Huy hiệu', `${R.n}<small>/${R.total}</small>`, 'thành tựu đã mở', R.n / Math.max(1, R.total))
+    + pill(3, '#badges', A.rankEmblem(R.lv, 30), 'Hạng', R.tier.length > 9 ? `<span class="lp-lg">${esc(R.tier)}</span>` : esc(R.tier), `<span class="lp-st">${R.top && R.st >= R.ms ? '✦'.repeat(R.ms) : '★'.repeat(R.st) + `<i>${'★'.repeat(R.ms - R.st)}</i>`}</span> hạng ${R.lv}/12`, R.step / Math.max(1, R.L.length - 1))
     + pill(4, 'lp-fr', '🖼️', 'Khung', `${frN}<small>/${frT}</small>`, 'đeo: ' + esc(curName), frN / Math.max(1, frT));
   const hero = `<section class="lp-hero rkm-${R.mat}">
     <div class="lp-top"><button type="button" class="lp-av" id="avOpen" aria-label="Đổi ảnh đại diện">${A.avatar(pr, 92)}<span class="lp-ed" aria-hidden="true">✎</span></button>
@@ -1257,6 +1263,7 @@ A.route('taikhoan', async view => {
       <p class="small mute">Biểu tượng</p><div class="avgrid">${['', ...EMO].map(e => `<button type="button" class="avopt${a.e === e ? ' on' : ''}" data-e="${e}">${e || esc((pr.name.trim()[0] || '?').toUpperCase())}</button>`).join('')}</div>
       <p class="small mute">Màu ảnh</p><div class="swatches">${COL.map(c => `<button type="button" class="sw${a.c === c ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('')}</div>
       <p class="small mute">Khung ảnh: chọn ở <button type="button" class="lp-lnk" data-to="lp-fr">Bộ sưu tập khung ↑</button></p>
+      <button type="button" class="lp-fxt" data-fx="1" role="switch" aria-checked="${a.fx !== 0}"><span><b>🎊 Theo giao diện sự kiện</b><small>Khi có sự kiện (Giáng sinh, Tết…), bìa thẻ chào và màu nền app tự đổi theo sự kiện; hết sự kiện thì về màu bạn chọn bên dưới.</small></span><i aria-hidden="true"></i></button>
       <p class="small mute">Màu bìa thẻ chào ở trang chủ <span class="frn">Tự động = theo dịp lễ khi có</span></p><div class="covers">${COVERS.map(c => `<button type="button" class="cvo${a.cv === c[0] ? ' on' : ''}" data-cv="${c[0]}"><i style="background:${c[2] ? coverCss(c) : 'linear-gradient(135deg,var(--card),color-mix(in srgb,#2563eb 14%,var(--card)))'}">${c[2] ? '' : '✨'}</i><small>${esc(c[1])}</small></button>`).join('')}</div>
       <p class="small mute">Màu nền app <span class="frn">${BGS.length} lựa chọn, tự đổi theo chế độ sáng / tối</span></p><div class="bgs">${BGS.map(g => `<button type="button" class="bgo${a.bg === g[0] ? ' on' : ''}" data-bg="${g[0]}"><i style="background:${g[4] ? g[4] + ',' : ''}${LD(g[2], g[3])}"></i><small>${esc(g[1])}</small></button>`).join('')}</div>
     </div></details>
@@ -1269,7 +1276,9 @@ A.route('taikhoan', async view => {
       <form class="row" id="addP" style="gap:8px;margin-top:8px"><input id="addN" placeholder="Tên người học mới" maxlength="30" style="flex:1"><button class="btn sm">＋ Thêm</button></form></div></div></details>
   </section>`;
 
-  b.innerHTML = hero + goal + road + lvSec + achSec + frSec + acc;
+  /* 4.2.1-beta.11: người dùng bỏ "Hành trình chinh phục" và "Thành tựu" khỏi hồ sơ (trùng với trang Thành tựu & hạng);
+     ô Huy hiệu và ô Hạng ở đầu trang dẫn thẳng tới trang Thành tựu. */
+  b.innerHTML = hero + goal + lvSec + frSec + acc;
   b.classList.add('lp-page');
   /* 4.2.1-beta.9: mỗi mục lớn thu gọn được (bấm tiêu đề hoặc nút ⌄), nhớ trong S.lpShut */
   { const SS = A.S(), SH = SS.lpShut && typeof SS.lpShut === 'object' ? SS.lpShut : (SS.lpShut = {});
@@ -1306,6 +1315,7 @@ A.route('taikhoan', async view => {
     else if (x.dataset.c) setAv({ c: x.dataset.c });
     else if (x.dataset.bg !== undefined && x.classList.contains('bgo')) setAv({ bg: x.dataset.bg });
     else if (x.dataset.cv) setAv({ cv: x.dataset.cv });
+    else if (x.dataset.fx) { const on = av().fx === 0; setAv({ fx: on ? 1 : 0 }); msg = on ? '🎊 Bìa và màu nền sẽ theo giao diện sự kiện khi có sự kiện' : 'Đã tắt: bìa và màu nền luôn theo màu bạn chọn'; }
     else return;
     if (msg) A.toast(msg);
     const op = { av: $('#avBox', b).open, bk: $('#bkBox', b).open, ps: $('#psBox', b).open };

@@ -248,7 +248,7 @@ function homeFest(v) {
   const themed = !!op;
   try { c = op ? (A.evCtx ? A.evCtx(op.f[0]) : null) : (A.evHome ? A.evHome() : null); } catch (e) { c = null; }
   if (!o && c) o = { f: c.f, y: c.y, day: c.day || A.dayKey() };
-  if (o && hero && !$('.fban', v)) { hero.insertAdjacentHTML('beforebegin', festBanner(o, c, themed)); bindBanner(v, o, c, themed); }
+  if (o && hero && !$('.fban', v)) { /* 4.2.1-beta.11: thanh sự kiện nằm dưới thẻ hồ sơ */ hero.insertAdjacentHTML('afterend', festBanner(o, c, themed)); bindBanner(v, o, c, themed); }
   if (A.isAdmin && !$('.festremind', v)) {
     const today = A.dayKey(), lead = +cfg.lead || 14;
     const up = A.festUpcoming(today, lead).filter(x => x.start > today && !(cfg.ack || {})[x.f[0] + '-' + x.y]);

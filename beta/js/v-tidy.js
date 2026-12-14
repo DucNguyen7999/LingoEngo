@@ -160,6 +160,19 @@ A.goBack = () => {
   if (hist.length > 1) { history.back(); return; }
   const cr = $$('#view nav.crumb a[href^="#"]'); A.go(cr.length ? cr[cr.length - 1].getAttribute('href').slice(1) : 'home');
 };
+/* 4.2.1-beta.11: người dùng: "làm đường dẫn trở về khi bấm vào bất kì tác vụ hay phần việc nào". Trang gốc (Học, Luyện tập, Tiến độ, Cài đặt)
+   mở từ một nút trong trang (vd. ô chỉ số ở thẻ hồ sơ) cũng có nút Quay về; mở từ thanh dưới / menu bên / thanh trên thì không. */
+const navIn = new Set();
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.closest('#side,#tabs,.top')) A._viaNav = a.getAttribute('href').slice(1) || 'home'; }, true);
+function rootBack() {
+  const cur = A.current || {}, h = cur.h, via = A._viaNav; A._viaNav = null;
+  if (!h || cur.name === 'home' || cur.name === 'dangky') return false;
+  const top = hist[hist.length - 1], prev = hist[hist.length - 2];
+  if (via === h) { navIn.add(h); return false; }
+  if (top === h) return !navIn.has(h) && hist.length > 1;
+  if (prev === h) return !navIn.has(h) && hist.length > 2;
+  navIn.delete(h); return hist.length >= 1;
+}
 const oPage = A.page;
 A.page = function (view) {
   const b = oPage.apply(this, arguments);
@@ -167,11 +180,12 @@ A.page = function (view) {
   try { const h1 = $('.hd h1', view), t = h1 ? h1.textContent : ''; const m = t.match(/^((?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*))\s*/u); if (m && h1.children.length === 0) h1.innerHTML = `<span class="h1e" aria-hidden="true">${m[1]}</span> ${esc(t.slice(m[0].length))}`; } catch (e) { }
   try {
     const n = (A.current || {}).name;
-    if (n && !ROOTS.includes(n)) {
+    if (n && (!ROOTS.includes(n) || rootBack())) {
       let nav = $('nav.crumb', view); if (!nav) { view.insertAdjacentHTML('afterbegin', '<nav class="crumb"></nav>'); nav = $('nav.crumb', view); }
       nav.insertAdjacentHTML('afterbegin', `<button type="button" class="bkb" aria-label="Quay về trang trước" title="Quay về (hoặc vuốt từ mép trái)">${A.ic('back')}<span>Quay về</span></button>`);
     }
   } catch (e) { }
+  A._viaNav = null;
   return b;
 };
 document.addEventListener('click', e => { if (e.target.closest('.bkb')) { e.preventDefault(); A.goBack(); } });

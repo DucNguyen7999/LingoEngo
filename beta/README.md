@@ -2,7 +2,9 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.1 (14/12/2026, build 261214.11)
+## Có gì mới ở 4.2.1 (14/12/2026, build 261214.12)
+- 🪪 Hồ sơ người học bỏ mục "Hành trình chinh phục" và "Thành tựu" (trùng với trang Thành tựu & hạng). Bấm ô Huy hiệu hoặc ô Hạng ở đầu hồ sơ là mở thẳng trang Thành tựu. Các trang Tiến độ, Học, Luyện tập, Cài đặt khi mở từ một nút trong trang (ví dụ ô chỉ số ở thẻ hồ sơ) cũng có nút "Quay về"; mở từ thanh dưới hay menu thì không cần.
+- 🎊 Lựa chọn mới "Theo giao diện sự kiện" (Hồ sơ người học › Ảnh đại diện, bìa & màu nền, mặc định bật): khi có sự kiện như Giáng sinh, Tết…, bìa thẻ chào và màu nền app tự đổi theo giao diện sự kiện, kể cả khi bạn đã chọn màu riêng; hết sự kiện thì về lại màu bạn chọn. Thanh sự kiện ở Trang chủ chuyển xuống ngay dưới thẻ hồ sơ.
 - 🏠 Thẻ chào ở Trang chủ giờ là thẻ hồ sơ của bạn (giống HanyuPro): ảnh đại diện có khung, hạng và sao, việc còn thiếu để lên sao, 4 chỉ số (chuỗi ngày, thành tựu, EXP, từ đã thuộc) và 3 thành tựu lớn nhất (độ hiếm cao nhất). Bấm ảnh để mở Hồ sơ người học, bấm hạng hoặc thành tựu để mở trang Thành tựu. Trên máy tính, chỉ số và thành tựu nằm ở cột phải.
 - 🪪 Hồ sơ người học gọn hơn, thành tựu không còn lặp lại: mục Thành tựu chỉ giữ tổng số, số theo 5 độ hiếm, huy hiệu mới đạt và nút "Mở trang Thành tựu". Danh sách sắp mở khoá, gợi ý thành tựu và từng huy hiệu giới hạn nằm ở trang Thành tựu. Ô Chinh phục tiếp theo bỏ dòng "Gần nhất", nút dẫn thẳng tới trang Thành tựu.
 - 📚 Thành tựu: bỏ danh sách dọc bị lặp với 5 ô độ hiếm. Giờ 5 ô (Thường, Hiếm, Sử thi, Truyền kỳ, Thần thoại) chính là nút mở/đóng: mặc định thu gọn hết, bấm một ô để xem thành tựu của độ hiếm đó, bấm lại để đóng. Xem "Theo nhóm" cũng vậy, các nhóm là hàng nút gọn.

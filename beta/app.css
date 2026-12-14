@@ -2015,3 +2015,12 @@ details.fold>summary:hover .foldc{background:color-mix(in srgb,var(--ink) 12%,tr
   .hpx-big{padding:8px 10px}
 }
 @media (min-width:900px){.hero.hpro2 .hpx-side{justify-content:center}}
+/* 4.2.1-beta.11: nút bật/tắt "Theo giao diện sự kiện" (bìa + nền) */
+.lp-fxt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:4px 0 12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;cursor:pointer}
+.lp-fxt>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lp-fxt b{font-size:14px}.lp-fxt small{font-size:12px;color:var(--mute);line-height:1.35}
+.lp-fxt>i{flex:none;width:44px;height:26px;border-radius:99px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative;transition:background .2s}
+.lp-fxt>i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.lp-fxt[aria-checked=true]>i{background:#16a34a}.lp-fxt[aria-checked=true]>i::after{transform:translateX(18px)}
+.hero+.fban{margin-top:-8px}
+a.lp-p{text-decoration:none;color:inherit}
