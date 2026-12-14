@@ -174,7 +174,7 @@ A.evCardBits = c => {
   const prog = c.live ? `🎯 Nhiệm vụ sự kiện ${n}/${L.length} · +${EV.m} EXP mỗi nhiệm vụ` : `🎮 Chưa tới ngày sự kiện: chơi thử được, nhiệm vụ tính khi sự kiện bắt đầu`;
   const bar = c.live ? `<div class="fpr"><span class="fprt">🎯 Nhiệm vụ ${n}/${L.length}</span><span class="fbar" aria-hidden="true"><i style="width:${Math.round(100 * n / L.length)}%"></i></span><a class="fgo2" href="#sukien-${k}">Vào sự kiện ›</a></div>`
     : `<div class="fpr"><span class="fprt">🎮 Chơi thử${c.start ? ` · nhiệm vụ tính từ ${vnD(c.start)}` : ''}</span><a class="fgo2" href="#sukien-${k}">Vào ›</a></div>`;
-  return { cd: cd ? `<span class="fcd">${esc(cd)}</span>` : '', acts, pill, prog: `<span class="fprog">${esc(prog)}</span>`, bar, short: cdShort(c) };
+  return { cd: cd ? `<span class="fcd">${esc(cd)}</span>` : '', acts, pill, prog: `<span class="fprog">${esc(prog)}</span>`, bar, short: cdShort(c), n: c.live ? n : null, z: L.length, live: !!c.live, gift: c.live && !gOpen };
 };
 /* số nhiệm vụ sự kiện đã xong (cho thanh chọn ở trang Nhiệm vụ & EXP) */
 A.evMissionsInfo = () => { const c = A.evHome(); if (!c || !c.live) return null; const L = missions(c); return { c, n: L.filter(m => m.ok).length, z: L.length }; };

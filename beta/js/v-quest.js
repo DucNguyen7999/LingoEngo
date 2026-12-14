@@ -106,6 +106,7 @@ A.questCard = () => {
       return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? `+${ER().q} EXP ✓` : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
 };
 A.questN = () => qState().n;
+A.questState = () => qState(); A.questShort = id => QSHORT[id]; A.questLeft = leftToday;
 A.questStrip = () => {
   const { qs, n } = qState(), won = n >= 3;
   return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#nhiemvu" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? `Đã xong cả 3 · +20 XP · +${3 * ER().q + ER().pf} EXP` : `Mỗi nhiệm vụ +${ER().q} EXP · còn ${leftToday()}`}</small></span></a>
@@ -255,6 +256,8 @@ const MISSIONS = [
   ['event4', 'Mùa nào cũng học', 'Nhận 4 huy hiệu sự kiện', P => Object.keys(P.evb || {}).length >= 4],
   ['fix20', 'Sửa sai', 'Luyện lại và gỡ 20 lượt từ hay sai', P => (P.cnt.fixed || 0) >= 20]];
 MISSIONS.forEach(m => { if (!A.BADGES.some(b => b[0] === m[0])) A.BADGES.push(m); });
+/* 4.2.1-beta.12: tên + hình huy hiệu sự kiện cho tab Huy hiệu (v-acct) */
+A.evInfo2 = id => { const [, k, y] = String(id).split('_'), E = EVENTS.find(z => z[0] === k), F = A.evBadgeInfo ? A.evBadgeInfo(id) : null; return { ic: F ? F.ic : E ? E[1] : '🏅', n: F ? F.n : E ? E[2] : k, y: y || '' }; };
 const oHit = A.hit; A.hit = w => { try { const P = A.P(); P.cnt.fixed = (P.cnt.fixed || 0) + 1; } catch (e) { } oHit && oHit(w); };
 const RANKS = [[0, '🌱', 'Seedling', 'Mầm non'], [3, '🌿', 'Sprout', 'Chồi non'], [6, '📗', 'Learner', 'Người học'], [10, '🗣', 'Speaker', 'Người nói'], [15, '🧭', 'Explorer', 'Nhà thám hiểm'], [20, '🎓', 'Scholar', 'Học giả'], [26, '🏅', 'Expert', 'Chuyên gia'], [32, '👑', 'Master', 'Bậc thầy']];
 A.rank = () => { const n = Object.keys(A.P().badges).length; let k = 0; RANKS.forEach((r, i) => { if (n >= r[0]) k = i; }); return { k, n, r: RANKS[k], next: RANKS[k + 1] }; };

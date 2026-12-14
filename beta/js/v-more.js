@@ -10,7 +10,7 @@ const progTop = (i, n) => `<div class="prog-top" style="max-width:560px;margin:0
 A.miss = (w, vn, src) => { if (!w) return; const P = A.P(); P.miss = P.miss || {}; const m = P.miss[w] || { vn: vn || '', n: 0, src: src || '' }; m.n++; m.at = Date.now(); if (vn) m.vn = vn; P.miss[w] = m; A.save(); };
 A.hit = w => { const P = A.P(); if (P.miss && P.miss[w]) { P.miss[w].n = Math.max(0, P.miss[w].n - 1); if (!P.miss[w].n) delete P.miss[w]; A.save(); } };
 /* 4.1.0: các trang không phải học (trang chủ, menu, cài đặt, tài khoản, thành tựu…): không tính phút học, không tính "mục đã học" */
-A.NOSTUDY = new Set(['home', 'hoc', 'luyen', 'progress', 'caidat', 'taikhoan', 'hoso', 'info', 'caiapp', 'badges', 'capbac', 'rank', 'goals', 'quantri', 'dangky', 'parent', 'kidonly', 'duyet', 'search', 'placement', 'kreport', 'map', 'kids', 'gen', 'ielts',
+A.NOSTUDY = new Set(['home', 'hoc', 'luyen', 'progress', 'caidat', 'taikhoan', 'hoso', 'info', 'caiapp', 'badges', 'huyhieu', 'capbac', 'rank', 'goals', 'quantri', 'dangky', 'parent', 'kidonly', 'duyet', 'search', 'placement', 'kreport', 'map', 'kids', 'gen', 'ielts',
   /* 4.1.0-beta.3: xem bộ sưu tập, in phiếu, chăm thú cưng, danh sách trang học ngoài app, trang nhiệm vụ: không phải học */
   'ksticker', 'kprint', 'kpet', 'online', 'nhiemvu']);
 /* 4.1.0-beta.3: đếm "giờ học thật" (cũng là EXP: 1 phút học thật = 1 EXP). Chỉ đếm khi cả 4 điều kiện cùng đúng:

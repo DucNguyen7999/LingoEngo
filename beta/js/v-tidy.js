@@ -14,7 +14,7 @@ const kidLv = () => { try { if (A.isKid) return A.isKid(); const l = A.myLevel &
 
 /* nhóm của từng trang (để tô sáng menu) */
 const LUYEN = ['luyen', 'daily', 'games', 'placement', 'missdrill', 'newwords'];
-const ME = ['progress', 'badges', 'rank', 'goals', 'event'];
+const ME = ['progress', 'badges', 'huyhieu', 'rank', 'goals', 'event'];
 const HOC = ['hoc', 'map', 'online', 'lehoi', 'phatam'];
 const groupOf = name => {
   const z = A.zoneOf(name); if (z) return z;
@@ -103,6 +103,54 @@ A.route('luyen', async view => {
   $('#lSpin', b).onclick = () => A.spinWheel();
 });
 
+/* ---------- 4.2.1-beta.12: thẻ "Hôm nay của bạn" gọn, có 3 tab Ngày / Tuần / Tháng (xem còn gì chưa xong) và học bù ngày đã lỡ ---------- */
+const DN7 = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const mRow = m => { const vv = Math.min(m.v, m.need), pc = m.ok ? 100 : Math.round(100 * vv / m.need); return `<a class="htm${m.ok ? ' ok' : ''}" href="${m.href}"><span class="htm-e" aria-hidden="true">${m.ok ? '✓' : m.ic}</span><span class="htm-t"><b>${esc(m.tx)}</b><span class="apb"><i style="width:${pc}%"></i></span></span><em>${m.ok ? '✓' : `${vv.toLocaleString('vi')}/${m.need.toLocaleString('vi')}`}</em></a>`; };
+const mList = L => { const left = L.filter(m => !m.ok), done = L.filter(m => m.ok); return `${left.map(mRow).join('')}${done.length ? `<p class="htm-d"><b>✓ Đã xong ${done.length}:</b> ${done.map(m => `<span>${esc(m.tx)}</span>`).join(' · ')}</p>` : ''}`; };
+const mkHint = (P, miss) => {
+  if (!miss) return '';
+  const I = A.mkInfo(P);
+  if (I.ok) return `<p class="htmk ok">${kidLv() ? '🩹 Hôm nay bé đã học gấp đôi mục tiêu: chạm vào một ngày' : '🩹 Hôm nay bạn đã học gấp đôi mục tiêu: chạm vào một ngày'} <b>✗</b> để học bù (tính cho nhiệm vụ "Học N ngày").</p>`;
+  if (I.used) return '<p class="htmk">🩹 Hôm nay đã học bù 1 ngày. Mai bù tiếp được.</p>';
+  return `<p class="htmk">🩹 <b>Học bù</b>: đạt ${I.need} XP hôm nay (gấp đôi mục tiêu, đang ${I.tx}) để bù 1 ngày đã lỡ trong tháng.</p>`;
+};
+A.homeToday = (steps, next) => {
+  const P = A.P(), t = A.dayKey(), Q = A.questState ? A.questState() : { qs: [], n: 0 }, W = A.weekMissions ? A.weekMissions(P) : null, M = A.monthMissions ? A.monthMissions(P) : null;
+  let cur = 'day'; try { cur = sessionStorage.getItem('le.htd') || 'day'; } catch (e) { }
+  if ((cur === 'week' && !W) || (cur === 'month' && !M)) cur = 'day';
+  const won = Q.n >= 3;
+  const day = `<div class="htsteps">${steps.map(([h, e, tt, sub, ok], i) => `<a class="htst${ok ? ' ok' : ''}${next && next[0] === h ? ' nx' : ''}" href="#${h}"><span class="htst-e" aria-hidden="true">${ok ? '✓' : e}</span><b>${tt}</b><small>${esc(sub)}</small></a>`).join('')}</div>
+    ${Q.qs.length ? `<a class="htq${won ? ' won' : ''}" href="#nhiemvu" data-nvt="day"><span class="htq-h"><b>${won ? '⭐ Ngày hoàn hảo!' : `🎯 Nhiệm vụ ${Q.n}/3`}</b><small>${won ? 'Đã nhận +20 XP và EXP thưởng' : `còn ${A.questLeft ? A.questLeft() : ''}`}</small></span><span class="htq-l">${Q.qs.map(([id, ic, tx, need, href, v]) => { const ok = v >= need, vv = Math.min(v, need); return `<span class="htq-c${ok ? ' ok' : ''}" title="${esc(tx)}"><span><i aria-hidden="true">${ok ? '✓' : ic}</i> ${esc(id === 'xp' ? need + ' XP' : (A.questShort && A.questShort(id)) || tx)}</span><em>${ok ? 'Xong' : `${vv}/${need}`}</em></span>`; }).join('')}</span></a>` : ''}`;
+  let week = '', month = '';
+  if (W) {
+    const strip = W.D.map((k, i) => { const st = (P.days || {})[k] > 0 ? 'ok' : (P.mk || {})[k] ? 'mk' : k === t ? 'td' : k > t ? 'fu' : A.canMakeUp(k, P) ? 'ms' : 'no';
+      const ic = st === 'ok' ? '✓' : st === 'mk' ? '🩹' : st === 'ms' || st === 'no' ? '✗' : st === 'td' ? '•' : '';
+      return `<${st === 'ms' ? `button type="button" data-mk="${k}"` : 'span'} class="htw ${st}" title="${DN7[i]} ${k.slice(8)}/${k.slice(5, 7)}"><small>${DN7[i]}</small><b>${+k.slice(8)}</b><i>${ic}</i></${st === 'ms' ? 'button' : 'span'}>`; }).join('');
+    const wn = W.list.filter(m => m.ok).length, miss = W.D.some(k => k < t && A.canMakeUp(k, P));
+    week = `<p class="htp-h"><b>📅 Tuần này · ${wn}/${W.list.length} nhiệm vụ</b><small>còn ${A.leftWeek ? A.leftWeek() : ''}</small><a href="#nhiemvu" data-nvt="week">Xem ›</a></p><div class="htwk">${strip}</div>${mkHint(P, miss)}<div class="html">${mList(W.list)}</div>`;
+  }
+  if (M) {
+    const mn = M.list.filter(m => m.ok).length, past = M.D.filter(k => k < t), stud = M.D.filter(k => A.studiedDay(P, k)).length, mkN = M.D.filter(k => (P.mk || {})[k]).length;
+    const miss = past.filter(k => A.canMakeUp(k, P)), last = miss[miss.length - 1], I = A.mkInfo(P);
+    month = `<p class="htp-h"><b>🗓 Tháng ${M.mo} · ${mn}/${M.list.length} nhiệm vụ</b><small>còn ${A.leftMonth ? A.leftMonth() : ''}</small><a href="#nhiemvu" data-nvt="month">Xem ›</a></p>
+      <p class="htmo">📅 Đã học <b>${stud}</b> ngày${mkN ? ` (${mkN} ngày học bù)` : ''} · lỡ ${miss.length} ngày${last && I.ok ? ` <button type="button" class="btn sm" data-mk="${last}">🩹 Bù ngày ${+last.slice(8)}/${+last.slice(5, 7)}</button>` : ''}</p>${I.ok ? '' : mkHint(P, miss.length)}<div class="html">${mList(M.list)}</div>`;
+  }
+  const tab = (id, ic, nm, n, z) => `<button type="button" role="tab" class="htt${n >= z ? ' done' : ''}" data-htd="${id}" aria-selected="${id === cur}"><span aria-hidden="true">${ic}</span>${nm}<em>${n}/${z}</em></button>`;
+  return `<section class="today htd" aria-label="Hôm nay của bạn"><div class="htabs" role="tablist" aria-label="Hôm nay của bạn">${tab('day', '☀️', 'Hôm nay', Q.n, 3)}${W ? tab('week', '📅', 'Tuần', W.list.filter(m => m.ok).length, W.list.length) : ''}${M ? tab('month', '🗓', 'Tháng', M.list.filter(m => m.ok).length, M.list.length) : ''}</div>
+    <div class="htp" data-htp="day"${cur === 'day' ? '' : ' hidden'}>${day}</div>${W ? `<div class="htp" data-htp="week"${cur === 'week' ? '' : ' hidden'}>${week}</div>` : ''}${M ? `<div class="htp" data-htp="month"${cur === 'month' ? '' : ' hidden'}>${month}</div>` : ''}</section>`;
+};
+document.addEventListener('click', e => {
+  const tb = e.target.closest('[data-htd]');
+  if (tb) { const id = tb.dataset.htd, s = tb.closest('.htd'); try { sessionStorage.setItem('le.htd', id); } catch (x) { } s.querySelectorAll('[data-htd]').forEach(b => b.setAttribute('aria-selected', String(b === tb))); s.querySelectorAll('[data-htp]').forEach(p => { p.hidden = p.dataset.htp !== id; }); return; }
+  const nv = e.target.closest('.htd [data-nvt]'); if (nv) { try { sessionStorage.setItem('le.nvtab', nv.dataset.nvt); } catch (x) { } return; }
+  const mk = e.target.closest('.htd [data-mk]');
+  if (mk) {
+    const k = mk.dataset.mk, I = A.mkInfo(), d = `${+k.slice(8)}/${+k.slice(5, 7)}`;
+    if (A.makeUp(k)) { A.toast(`🩹 Đã học bù ngày ${d}: tính vào nhiệm vụ "Học N ngày" của tuần và tháng`); A._noScroll = true; A.render(); }
+    else A.toast(I.used ? 'Hôm nay đã học bù 1 ngày rồi. Mai bù tiếp nhé.' : `Học thêm ${Math.max(0, I.need - I.tx)} XP hôm nay (đủ gấp đôi mục tiêu ngày) để bù ngày ${d}.`);
+  }
+});
+
 /* ---------- Trang chủ: dựng lại gọn ---------- */
 const oHome = A.routes.home;
 A.route('home', async view => {
@@ -121,9 +169,7 @@ A.route('home', async view => {
   if (btn) { btn.setAttribute('href', '#' + (next ? next[0] : 'luyen')); btn.innerHTML = next ? `${next[1]} ${next[0] === 'newwords' ? 'Học từ mới' : next[0] === 'review' ? `Ôn tập (${due})` : 'Làm thử thách'}` : '🎮 Luyện thêm'; }
 
   const fest = A.festNow && A.festNow();
-  const today = `<section class="today"><div class="qh"><b>Hôm nay của bạn</b></div>
-    <div class="tsteps">${steps.map(([h, e, t, s, ok], i) => `<a class="tstep${ok ? ' ok' : ''}${next && next[0] === h ? ' nx' : ''}" href="#${h}"><span class="tn">${ok ? '✓' : i + 1}</span><span class="te">${e}</span><div><b>${t}</b><small>${esc(s)}</small></div></a>`).join('')}</div></section>
-    ${A.questStrip ? A.questStrip() : ''}
+  const today = A.homeToday(steps, next) + `
     ${(fest || (A.evHome && A.evHome())) ? '' : (A.eventBanner ? A.eventBanner() : '')}<i class="hq2" style="display:none"></i><i class="lvbar" style="display:none"></i>`;
   hero.insertAdjacentHTML('afterend', today);
   /* bỏ các khối trùng: đi nhanh tới, nhanh tay hôm nay; hàng ô nhỏ chỉ giữ Từ của ngày + AI + Trò chơi */
@@ -142,7 +188,7 @@ const oAdd = A.addProfile;
 A.addProfile = function () { const r = oAdd.apply(this, arguments); try { A.S().multi = true; A.save(); } catch (e) { } return r; };
 
 /* ---------- thanh chuyển trong nhóm "Tiến độ & thành tích" + thống kê nội dung ---------- */
-const MET = [['progress', '📊 Tổng quan'], ['badges', '🏅 Thành tựu'], ['rank', '🏆 Thi đua'], ['goals', '⏰ Mục tiêu & nhắc'], ['event', '🎊 Sự kiện']];
+const MET = [['progress', '📊 Tổng quan'], ['badges', '🏅 Thành tựu'], ['huyhieu', '🏵 Huy hiệu'], ['rank', '🏆 Thi đua'], ['goals', '⏰ Mục tiêu & nhắc'], ['event', '🎊 Sự kiện']];
 function statsTable() {
   const C = (D.core || {}).cnt; if (!C) return '';
   const R = [['🧸 Trẻ em', [['Bé 1–6 tuổi (thẻ)', C.kids], ['Thiếu nhi 7–10 (thẻ)', C.jr], ['SGK lớp 1–5 (mục)', C.sgk], ['Cambridge Starters · Movers · Flyers', C.cam + ' cấp'], ['Truyện tranh · bài hát', '4 · 6']]],

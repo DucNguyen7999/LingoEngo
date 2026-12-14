@@ -23,6 +23,12 @@ const sumV = o => Object.values(o || {}).reduce((n, x) => n + (+x || 0), 0);
 const wkStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const wkDays = d => { const s = wkStart(d); return Array.from({ length: 7 }, (_, i) => { const x = new Date(s); x.setDate(s.getDate() + i); return A.dayKey(x); }); };
 const wkKey = d => A.dayKey(wkStart(d));
+/* 4.2.1-beta.12: "học bù" — ngày đã lỡ được bù bằng một ngày học gấp đôi mục tiêu (P.mk[ngày lỡ] = ngày bù); chỉ tính cho nhiệm vụ "Học N ngày" tuần / tháng, không đổi chuỗi ngày */
+const studied = (P, k) => (P.days || {})[k] > 0 || !!(P.mk || {})[k];
+A.studiedDay = studied;
+A.mkInfo = (P = A.P()) => { const t = A.dayKey(), goal = +A.S().goal || 50, tx = (P.days || {})[t] || 0, used = Object.values(P.mk || {}).filter(v => v === t).length; return { need: goal * 2, tx, used, ok: tx >= goal * 2 && !used }; };
+A.canMakeUp = (k, P = A.P()) => { const t = A.dayKey(); return k < t && k.slice(0, 7) === t.slice(0, 7) && !((P.days || {})[k] > 0) && !(P.mk || {})[k] && k >= (P.created || A.prof().created || '0'); };
+A.makeUp = (k, P = A.P()) => { if (!A.canMakeUp(k, P) || !A.mkInfo(P).ok) return false; P.mk = P.mk || {}; P.mk[k] = A.dayKey(); A.save(); try { weekCheck(); } catch (e) { } return true; };
 const isKid = P => { try { return A.achMode ? A.achMode(P) === 'kid' : !!(A.isKid && A.isKid(P)); } catch (e) { return false; } };
 const fmtMin = m => { m = Math.floor(m + 1e-6); return m < 60 ? `${m} phút` : `${Math.floor(m / 60)} giờ${m % 60 ? ' ' + (m % 60) + ' phút' : ''}`; };
 A.fmtStudy = fmtMin;
@@ -66,7 +72,7 @@ const mk = (L, P, D, got) => L.map(([id, ic, tx, need, href, f]) => { let v = 0;
 /* 3 nhiệm vụ đổi theo tuần lấy từ 6 nhiệm vụ: tuần i lấy i, i+1, i+3 (6 bộ khác nhau, lặp lại sau 6 tuần) */
 const weekList = (P = A.P(), d = new Date()) => {
   const kid = isKid(P), D = wkDays(d), wk = wkKey(d), i = Math.floor(wkStart(d).getTime() / 6048e5) % 6, pool = POOL[kid ? 'kid' : 'adult'];
-  const L = [['days', '📅', `Học ${kid ? 4 : 5} ngày trong tuần`, kid ? 4 : 5, '#home', (P, D) => D.filter(k => (P.days || {})[k] > 0).length],
+  const L = [['days', '📅', `Học ${kid ? 4 : 5} ngày trong tuần`, kid ? 4 : 5, '#home', (P, D) => D.filter(k => studied(P, k)).length],
     ['min', '⏱', `Học thật ${kid ? 60 : 90} phút trong tuần`, kid ? 60 : 90, '#hoc', (P, D) => Math.floor(D.reduce((n, k) => n + ((P.mins || {})[k] || 0), 0) + 1e-6)],
     pool[i], pool[(i + 1) % 6], pool[(i + 3) % 6]];
   const got = ((P.wq || {})[wk]) || {};
@@ -85,11 +91,11 @@ const MROT = {
 };
 const monthList = (P = A.P(), d = new Date()) => {
   const kid = isKid(P), D = moDays(d), k = moKey(d), r = MROT[kid ? 'kid' : 'adult'][(d.getFullYear() * 12 + d.getMonth()) % 3];
-  const L = kid ? [['days', '📅', 'Học 15 ngày trong tháng', 15, '#home', (P, D) => D.filter(x => (P.days || {})[x] > 0).length],
+  const L = kid ? [['days', '📅', 'Học 15 ngày trong tháng', 15, '#home', (P, D) => D.filter(x => studied(P, x)).length],
     ['min', '⏱', 'Học thật 300 phút (5 giờ) trong tháng', 300, '#hoc', (P, D) => Math.floor(D.reduce((n, x) => n + ((P.mins || {})[x] || 0), 0) + 1e-6)],
     ['pf', '🌟', 'Có 8 ngày hoàn hảo', 8, '#nhiemvu', pfIn], ['kp', '🎪', 'Chơi 50 lượt ở Khu vui chơi', 50, '#kplay', gmIn],
     ['wk', '🏆', 'Xong đủ nhiệm vụ tuần 2 lần', 2, '#nhiemvu', P => wkAllIn(P, k)], r]
-    : [['days', '📅', 'Học 20 ngày trong tháng', 20, '#home', (P, D) => D.filter(x => (P.days || {})[x] > 0).length],
+    : [['days', '📅', 'Học 20 ngày trong tháng', 20, '#home', (P, D) => D.filter(x => studied(P, x)).length],
     ['min', '⏱', 'Học thật 600 phút (10 giờ) trong tháng', 600, '#hoc', (P, D) => Math.floor(D.reduce((n, x) => n + ((P.mins || {})[x] || 0), 0) + 1e-6)],
     ['pf', '🌟', 'Có 10 ngày hoàn hảo', 10, '#nhiemvu', pfIn], ['les', '📚', 'Làm xong 30 bài học / bài tập', 30, '#hoc', lesIn],
     ['wk', '🏆', 'Xong đủ nhiệm vụ tuần 3 lần', 3, '#nhiemvu', P => wkAllIn(P, k)], r];
@@ -138,6 +144,7 @@ const weekCheck = () => {
 A.weekCheck = weekCheck;
 A.weekMissions = weekList;
 A.monthMissions = monthList;
+A.leftWeek = leftWeek; A.leftMonth = leftMonth; A.wkDaysOf = wkDays;
 /* kiểm tra nhiệm vụ tuần mỗi khi kiểm tra thành tựu (sau mỗi lần học) và mỗi nhịp đồng hồ học */
 const oCB = A.checkBadges;
 A.checkBadges = function () { try { weekCheck(); } catch (e) { } return oCB.apply(this, arguments); };
