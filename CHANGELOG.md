@@ -1,6 +1,30 @@
-# Lingo Engo – Tự học tiếng Anh · Web app 4.1.0
+# Lingo Engo – Tự học tiếng Anh · Web app 4.2.0
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
+
+## Có gì mới ở 4.2.0 (14/12/2026, build 261214.1)
+- 🌐 Giao diện tiếng Anh: vào Cài đặt › "🌐 Ngôn ngữ giao diện" chọn English (hoặc Tiếng Việt để quay lại). Toàn bộ menu, nút, tiêu đề, thông báo, nhiệm vụ, thành tựu, hạng, trang sự kiện, Cài đặt và Hồ sơ người học chuyển sang tiếng Anh; app tải lại một lần sau khi đổi.
+- 📖 Nội dung bài học giữ tiếng Việt để bạn hiểu: nghĩa của từ, câu dịch, giải thích ngữ pháp và IELTS, mẹo phát âm vẫn là tiếng Việt.
+- 🤖 Khi dùng giao diện tiếng Anh, AI nhận xét và gợi ý bằng tiếng Anh đơn giản; số và ngày tháng viết kiểu tiếng Anh (1,250 · 13 Dec 2026).
+- ⚙️ Ngôn ngữ giao diện lưu riêng trên từng máy (không đồng bộ), không ảnh hưởng tiến độ học.
+- 📱 Gọn hơn trên điện thoại: thẻ chào ở trang chủ thấp lại (vòng % nằm cạnh chữ, khoảng 220px thay vì 345px), dải "Nhiệm vụ hôm nay" chỉ còn một hàng (bấm vào là mở trang Nhiệm vụ) vì 3 ô nhỏ trùng với "Hôm nay của bạn".
+- 🏅 Trang Thành tựu & hạng ngắn còn khoảng 1/3: mỗi nhóm chỉ hiện 6 thành tựu (đã đạt trước, rồi gần đạt nhất), bấm "Xem thêm" để mở hết nhóm; 12 hạng xếp thành một hàng vuốt ngang.
+- 📊 Trang Tiến độ: 6 ô số liệu xếp 3 cột, ngắn còn khoảng một nửa.
+- 🍎 Sửa lỗi iPhone báo "Chưa nghe thấy gì" khi bấm "Đọc to và chấm", "Nói thử" dù bạn đã nói: ứng dụng mở từ màn hình chính iPhone không được Apple cho nhận giọng nói trực tiếp (chỉ Safari được), còn bản cũ bỏ qua lỗi đó. Giờ app tự mở ô nói bằng micro trên bàn phím iPhone (có nhắc chuyển sang bàn phím English trước khi nói) và nhớ cho máy đó để lần sau vào thẳng. Trong Safari, 2 lần liền không thu được tiếng cũng tự chuyển sang micro bàn phím.
+- 🎙 Chưa nghe được gì thì có ngay nút "🎙 Thử lại" và "⌨️ Micro bàn phím" ở mọi chỗ luyện nói (thẻ ghi nhớ, thiệp sự kiện, đóng vai hội thoại, ngữ pháp, Cambridge, khu Trẻ em). Đóng vai hội thoại: chấm xong mới sang câu kế, chưa nghe được thì ở lại câu đó. Bấm micro khi app đang đọc thì app dừng đọc trước, micro không nghe nhầm giọng máy.
+- 🔊 Sửa nút "Nghe" không ra tiếng trên iPhone: app phát tiếng ngay trong lượt bấm (iPhone chỉ cho phát khi đang bấm), không huỷ giọng đọc khi máy đang rảnh, đang đọc dở thì dừng một nhịp rồi mới đọc từ mới. Máy chưa bắt đầu đọc sau 2 giây thì tự đọc lại bằng giọng mặc định; vẫn không được thì app nhắc tắt chế độ Im lặng và tăng âm lượng.
+- 🎙 Sửa chấm "Nói thử" bị 0% với từ đồng âm: máy nhận giọng không phân biệt được các từ đọc giống hệt nhau, ví dụ nói đúng "weight" mà máy ghi "wait". Giờ các cặp như weight / wait, write / right, two / to / too, their / there, hour / our, see / sea, know / no, buy / by, meet / meat, flour / flower được tính đúng (hơn 950 nhóm từ đồng âm thông dụng), và kết quả ghi rõ: "wait" đọc giống hệt "weight" nên vẫn tính đúng. Các cặp âm dễ nhầm như ship / sheep, live / leave vẫn chấm phân biệt.
+- 🎙 "Nói thử" còn chấp nhận: số máy ghi bằng chữ số (2 = two, 1st = first), cách viết tắt (I'm = I am, don't = do not, gonna = going to), từ có gạch nối (ice-cream = ice cream) và chính tả Anh / Mỹ (colour = color, centre = center). Trên Chrome (Android, máy tính) app xét thêm tới 5 cách nghe khác của máy và chọn cách khớp nhất.
+- ☁️ Bản chính thức và bản beta dùng chung tiến độ học: đăng nhập cùng một tài khoản (Google hoặc email) là tiến độ có trên mọi máy, dù bạn mở bản nào. Lần đầu mở bản mới, tiến độ beta trước đây được gộp vào tài khoản một lần.
+- 🔒 Đồng bộ an toàn hơn: khi hai nơi cùng có tiến độ (hai máy, hoặc bản chính và beta), app gộp từng phần thay vì lấy cả khối của bên lưu sau. XP, EXP, phút học lấy số lớn hơn; từ đã thuộc, bài đã làm, huy hiệu, ngày học, khung được giữ đủ của cả hai bên; thẻ ôn lấy lần ôn gần nhất. Máy chưa học gì không bao giờ ghi đè tiến độ trên tài khoản.
+- ✨ EXP thưởng từ nhiệm vụ giảm một nửa: nhiệm vụ hôm nay +5 EXP (trước +10), ngày hoàn hảo +10 (trước +20), nhiệm vụ tuần +20 (trước +40), xong cả tuần +30 (trước +60), nhiệm vụ sự kiện +12 (trước +25), xong cả sự kiện +25 (trước +50). EXP đã nhận trước đây giữ nguyên, không ai tụt hạng.
+- 🎮 Chơi trò chơi cũng được EXP: +2 EXP mỗi lượt chơi xong (trò chơi từ vựng, khu vui chơi của bé, câu đố hình, trò chơi sự kiện), tối đa +10 EXP mỗi ngày.
+- 🎉 Nhiệm vụ sự kiện tăng từ 4 lên 7: thêm "Trang trí đủ cảnh" (trả lời đúng hết các từ của dịp), "Thắng 5 trò chơi sự kiện" và "Học N ngày khác nhau trong dịp lễ" (bài nào cũng tính). Xong cả 7 mới nhận huy hiệu giới hạn.
+- ⭐ Hạng càng cao càng nhiều sao: Tân Binh → Vàng 3 sao, Bạch Kim → Tinh Anh 4 sao, Cao Thủ → Huyền Thoại 5 sao (Huyền Thoại đủ sao hiện ✦✦✦✦✦). Mốc thành tựu và EXP để lên hạng giữ nguyên, các sao chia đều ở giữa. Hạng và số sao bạn đang có được giữ nguyên.
+- 🎯 Nhiệm vụ hôm nay của người lớn tách hẳn khỏi khu Trẻ em: không còn nhiệm vụ "Đọc 1 truyện, hát 1 bài hoặc chơi 2 lượt" hay trò chơi của bé. Hồ sơ trẻ em vẫn chỉ có nhiệm vụ của bé.
+- 🎓 Nhiệm vụ mới cho người lớn theo khu bạn chọn và trình độ: Thứ Hai học Phổ thông (đạt 20–40 XP tuỳ trình độ ở từ vựng, ngữ pháp, hội thoại, đọc, nghe); Thứ Năm học 10 từ mới; Thứ Sáu IELTS Reading hoặc Listening (chưa chọn IELTS thì là đọc, nghe, hội thoại Phổ thông); Thứ Bảy học IELTS (Reading, Listening, Speaking, Writing). Thứ Tư luyện nói dẫn thẳng tới IELTS Speaking nếu bạn học IELTS. Chủ nhật ôn thẻ, Thứ Ba làm 2 bài như cũ.
+- 📊 App ghi XP bạn kiếm ở từng trang trong ngày, nên làm bài nào trong khu cũng được tính cho nhiệm vụ của khu đó.
+- 📱 Điện thoại: ẩn dòng "Phím tắt: Space lật thẻ…" ở thẻ ghi nhớ (chỉ dùng được với bàn phím). Dòng bản quyền và nút cuối trang không còn bị thanh dưới che: app đo chiều cao thật của thanh dưới (cao hơn khi máy có thanh điều hướng hoặc chữ hệ thống lớn) rồi chừa đủ chỗ.
 
 ## Có gì mới ở 4.1.0 (12/12/2026, build 261212.6)
 - 🏆 12 hạng mới theo thành tựu và EXP, dùng chung cho người lớn và trẻ em: 🔰 Tân Binh → ⚙️ Sắt → 🥉 Đồng → 🥈 Bạc → 🥇 Vàng → 💠 Bạch Kim → ❇️ Lục Bảo → 💎 Kim Cương → ⚜️ Tinh Anh → 🔥 Cao Thủ → ⚡ Đại Cao Thủ → 👑 Huyền Thoại, chia 4 chặng Khởi đầu · Vững bước · Bứt phá · Tinh hoa. Mỗi hạng có danh hiệu riêng (ví dụ "Sắt Thép Tôi Luyện", "Kim Cương Bất Diệt", "Huyền Thoại Bất Tử").

@@ -1862,3 +1862,25 @@ html.fest .hd h2,html.fest .hubh{color:var(--zi)}
 .days.dnone{height:84px}
 .dempty{position:absolute;left:8px;right:8px;top:50%;transform:translateY(-60%);margin:0;text-align:center;font-size:13.5px;line-height:1.4;color:var(--mute)}
 .dlab span{white-space:nowrap}
+
+/* 4.1.1: "Nói thử" ghi rõ khi tính đúng nhờ từ đồng âm; điện thoại / máy cảm ứng: ẩn dòng phím tắt (chỉ dùng được với bàn phím), chừa đủ chỗ dưới cùng cho thanh tab nổi (dòng bản quyền không bị che) */
+.said .shomo{margin-top:6px;font-size:13px;line-height:1.45;font-weight:600;color:light-dark(#047857,#6ee7b7)}
+@media (hover:none) and (pointer:coarse){.kbd{display:none}}
+@media (max-width:979px){main{padding-bottom:calc(var(--tabc,78px) + 32px)}}
+/* 4.1.1: chưa nghe được: nút Thử lại / micro bàn phím */
+.srx .row{margin-top:6px;gap:8px}
+[data-said] .srx .row{justify-content:center}
+
+/* 4.2.0-beta.2: gọn cho điện thoại */
+/* Thành tựu: mỗi nhóm 6 thẻ, "Xem thêm" mở hết */
+.achs.achlim:not(.open)>:nth-child(n+7){display:none}
+.achmore{display:block;margin:10px auto 4px}
+/* 12 hạng trên điện thoại: một hàng vuốt ngang thay cho lưới 4 hàng */
+@media (max-width:600px){.ranks{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px;-webkit-overflow-scrolling:touch}.ranks>.rk{flex:0 0 104px;scroll-snap-align:start}}
+/* Trang chủ: vòng % nằm cạnh chữ, thẻ chào thấp lại */
+@media (max-width:600px){.hero{padding:16px 16px 18px;gap:10px}.hero h1{font-size:26px;margin:2px 0 8px}.hero .goal{flex-wrap:nowrap;gap:14px;align-items:flex-start}.hero .goal .ring{width:68px;height:68px}.hero .goal .ring text{font-size:22px}.hero .goal .row{margin-top:8px!important}}
+/* Trang chủ: dải Nhiệm vụ hôm nay chỉ còn một hàng (3 ô nhỏ trùng với "Hôm nay của bạn"); bấm vào là mở trang Nhiệm vụ */
+.qxs .qxsl{display:none}
+.qxs .qxsh::after{content:"›";margin-left:auto;font-size:22px;font-weight:800;opacity:.85}
+/* Tiến độ: 6 ô số liệu 3 cột trên điện thoại */
+@media (max-width:600px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpis>div,.kpis>.kpi{padding:10px 10px 11px;border-radius:14px}.kpis b,.kpi b{font-size:21px}.kpis span,.kpi span{font-size:11.5px;line-height:1.3;display:block}}

@@ -54,6 +54,18 @@ A.paintNav = function (name) {
   const w = $('#who'); if (w) w.classList.toggle('cur', ACCT.includes(g));
 };
 
+/* 4.1.1: chừa đúng chỗ dưới cùng trang cho thanh tab nổi trên điện thoại (thanh cao hơn khi máy có thanh điều hướng hay chữ hệ thống lớn),
+   để dòng bản quyền và nút cuối trang không bị che: --tabc = khoảng thanh tab chiếm từ mép dưới màn hình */
+const tabsCover = () => {
+  const t = document.getElementById('tabs'); if (!t) return;
+  const r = t.getBoundingClientRect(), on = r.height > 0 && getComputedStyle(t).display !== 'none';
+  const c = on ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0;
+  if (c !== tabsCover.c) { tabsCover.c = c; document.documentElement.style.setProperty('--tabc', c + 'px'); }
+};
+window.addEventListener('resize', tabsCover); window.addEventListener('orientationchange', () => setTimeout(tabsCover, 300));
+if (window.ResizeObserver) { const t = document.getElementById('tabs'); if (t) new ResizeObserver(tabsCover).observe(t); }
+setTimeout(tabsCover, 0);
+
 const tile = (h, e, t, en, extra = '') => `<a class="card hcard" href="#${h}"><span class="tab"></span><div class="hrow"><span class="hic">${e}</span><div><h3>${esc(t)}</h3><span class="en">${esc(en)}</span></div></div>${extra}</a>`;
 
 /* ---------- Học: mọi khu + công cụ ---------- */
@@ -188,7 +200,7 @@ A.render = async function () {
       if (k) k.insertAdjacentHTML('afterend', `<div class="hq2 prq">${A.questCard()}<section class="quests calbox"><div class="qh"><b>📅 Lịch học</b><span class="mute">🔥 ${A.streak()} ngày liên tiếp · dài nhất ${P.streak.best || 0} · 🧊 ${(P.freeze || {}).held || 0} lượt đóng băng</span></div>${A.calendar ? A.calendar() : A.heatmap(35)}</section></div>`);
     }
     if (n === 'progress' && v && !$('.ibpart', v)) {
-      const h = $$('.sec h2', v).find(x => /Theo từng phần/.test(x.textContent)), sec = h && h.closest('.sec'), nx = sec && sec.nextElementSibling;
+      const h = $$('.sec h2', v).find(x => /Theo từng phần|By section/.test(x.textContent)), sec = h && h.closest('.sec'), nx = sec && sec.nextElementSibling;
       if (sec && nx) { const d = document.createElement('details'); d.className = 'ib ibpart'; d.innerHTML = '<summary>Theo từng phần (mọi khu)</summary>'; sec.before(d); d.appendChild(nx); sec.remove(); }
     }
     if (n === 'info' && v && !$('.ibstat', v)) {

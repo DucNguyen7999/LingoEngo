@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '4.1.0', build: '261212.6', channel: window.LE_CHANNEL || '' };
+const App = window.App = { routes: {}, ver: '4.2.0', build: '261214.1', channel: window.LE_CHANNEL || '' };
 if (App.channel) App.ver += '-' + App.channel + '.' + (window.LE_BETA || 1);
 const D = window.D = window.D || {};
 
@@ -37,18 +37,62 @@ function checkMeaning(input, vn) {
   const parts = String(vn).split(/[;,/]| hoặc /).map(x => norm(x.replace(/\(.*?\)/g, ''))).filter(Boolean);
   return parts.some(p => p === v || (p.includes(v) && v.length >= Math.max(2, p.length * 0.6)) || (v.includes(p) && p.length >= 3));
 }
-/* so khớp câu nói với câu mẫu: tỉ lệ từ khớp (LCS) */
-function sayScore(said, target) {
-  const a = normEN(target).split(' ').filter(Boolean), b = normEN(said).split(' ').filter(Boolean);
-  if (!a.length) return { pct: 0, marks: [] };
-  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const hit = new Array(n).fill(false); let i = 0, j = 0;
-  while (i < n && j < m) { if (a[i] === b[j]) { hit[i] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
-  const pct = Math.round(100 * L[0][0] / Math.max(n, m * 0.85));
-  return { pct: clamp(pct, 0, 100), marks: a.map((w, k) => [w, hit[k]]) };
+/* so khớp câu nói với câu mẫu: tỉ lệ từ khớp (LCS).
+   4.1.1: chấm công bằng hơn — máy nhận giọng không phân biệt được các từ đọc giống hệt nhau, nên chấp nhận:
+   từ đồng âm (weight = wait, write = right, two = to = too…, dữ liệu data/homo.js), số máy ghi bằng chữ số (2 = two, 1st = first),
+   cách viết tắt (I'm = I am, don't = do not), gạch nối (ice-cream = ice cream), chính tả Anh / Mỹ (colour = color, có trong homo). */
+const NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'],
+  TENW = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const numWords = n => n < 20 ? [NUMW[n]] : n < 100 ? [TENW[Math.floor(n / 10)]].concat(n % 10 ? [NUMW[n % 10]] : []) : n < 1000 ? [NUMW[Math.floor(n / 100)], 'hundred'].concat(n % 100 ? numWords(n % 100) : []) : null;
+const ORDW = { one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' };
+const ordWords = n => { const w = n < 100 && numWords(n); if (!w) return null; const l = w.pop(); return w.concat(ORDW[l] || (/y$/.test(l) ? l.slice(0, -1) + 'ieth' : l + 'th')); };
+const XPAND = Object.assign(Object.fromEntries(CONTR.map(([a, b]) => [a, b.split(' ')])), {
+  "can't": ['can', 'not'], cannot: ['can', 'not'], "won't": ['will', 'not'], "shan't": ['shall', 'not'], "ain't": ['is', 'not'],
+  gonna: ['going', 'to'], wanna: ['want', 'to'], gotta: ['got', 'to'], gimme: ['give', 'me'], okay: ['ok'], alright: ['all', 'right'] });
+const XTAIL = { "n't": 'not', "'ll": 'will', "'ve": 'have', "'re": 'are', "'m": 'am', "'d": 'would' };
+/* tách câu thành các từ để chấm: mỗi phần tử [từ đã chuẩn hoá, vị trí từ gốc]; trả kèm danh sách từ gốc để hiện */
+function sayToks(s, xp = true) {
+  const orig = String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^\p{L}\p{N}'\s-]/gu, ' ').split(/\s+/).map(w => w.replace(/^['-]+|['-]+$/g, '')).filter(Boolean);
+  const out = [];
+  orig.forEach((w, o) => {
+    let m = w.match(/^(\d+)(st|nd|rd|th)?$/), sub = null;
+    if (m) sub = m[2] ? ordWords(+m[1]) : numWords(+m[1]);
+    if (!sub && xp) sub = XPAND[w];
+    if (!sub && xp && (m = w.match(/^([\p{L}]+?)(n't|'ll|'ve|'re|'m|'d)$/u))) sub = [m[2] === "n't" ? m[1].replace(/^ca$/, 'can') : m[1], XTAIL[m[2]]];
+    if (!sub) sub = w.split('-').filter(Boolean);
+    sub.forEach(x => out.push([stripVN(x), o]));
+  });
+  return { orig, toks: out };
 }
-Object.assign(App, { stripVN, norm, normEN, checkGap, checkMeaning, sayScore });
+let homoIdx = null;
+const homoOf = w => {
+  if (!homoIdx && D.homo) { homoIdx = new Map(); D.homo.forEach((g, i) => g.forEach(x => { const k = homoIdx.get(x); k ? k.push(i) : homoIdx.set(x, [i]); })); }
+  return homoIdx ? homoIdx.get(w) : null;
+};
+const isHomo = (a, b) => { const x = homoOf(a), y = x && homoOf(b); return !!(y && x.some(i => y.includes(i))); };
+const sameWord = (a, b) => a === b || isHomo(a, b);
+function sayScore(said, target, xp = true) {
+  const T = sayToks(target, xp), a = T.toks.map(t => t[0]), b = sayToks(said, xp).toks.map(t => t[0]);
+  if (!a.length) return { pct: 0, marks: [], homo: [] };
+  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = Math.max(L[i + 1][j], L[i][j + 1], sameWord(a[i], b[j]) ? L[i + 1][j + 1] + 1 : 0);
+  const hit = new Array(n).fill(false), homo = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (sameWord(a[i], b[j]) && L[i][j] === L[i + 1][j + 1] + 1) { hit[i] = true; if (a[i] !== b[j] && isHomo(a[i], b[j])) homo.push([a[i], b[j]]); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  const pct = Math.round(100 * L[0][0] / Math.max(n, m * 0.85));
+  const ok = T.orig.map((w, o) => T.toks.every((t, k) => t[1] !== o || hit[k]));
+  return { pct: clamp(pct, 0, 100), marks: T.orig.map((w, o) => [w, ok[o]]), homo };
+}
+/* chấm nhiều cách nghe của máy (Chrome trả về tới 5 cách), lấy cách khớp nhất; mỗi cách chấm 2 kiểu: mở rộng viết tắt (I'm = I am)
+   và giữ nguyên viết tắt (they're = there = their là từ đồng âm) */
+function sayBest(alts, target) {
+  let best = null;
+  (alts || []).filter(Boolean).forEach((t, k) => [true, false].forEach(xp => { const r = sayScore(t, target, xp); r.said = t; r.alt = k; if (!best || r.pct > best.pct || (r.pct === best.pct && r.homo.length < best.homo.length)) best = r; }));
+  return best || Object.assign(sayScore('', target), { said: '', alt: 0 });
+}
+Object.assign(App, { stripVN, norm, normEN, checkGap, checkMeaning, sayScore, sayBest, sayToks });
 
 /* ---------- tải dữ liệu (file .js, chạy được cả khi mở bằng file://) ---------- */
 const loading = {};
@@ -69,11 +113,17 @@ App.needKids = () => App.need('kids', 'camx', ...IMGK).then(r => { const K = D.k
 App.src = f => { for (const k of IMGK) if (D[k] && D[k][f]) return D[k][f]; return 'img/' + f; };
 
 /* ---------- lưu trữ (localStorage, có dự phòng trong bộ nhớ) ---------- */
-/* 4.0.0: kênh beta (window.LE_CHANNEL='beta') dùng kho riêng 'thta.beta.v1' + IndexedDB riêng; lần đầu chép (chỉ đọc) tiến độ bản chính. KHÔNG bao giờ ghi vào 'thta.v1' từ bản beta. */
+/* 4.0.0: kênh beta (window.LE_CHANNEL='beta') dùng kho riêng 'thta.beta.v1' + IndexedDB riêng. KHÔNG bao giờ ghi vào 'thta.v1' từ bản beta (tránh 2 thẻ đè nhau).
+   4.1.1-beta.2: bản chính và beta CHUNG tiến độ: mỗi lần mở, beta gộp (theo từng trường) tiến độ bản chính trên máy này vào kho của mình; trên mạng cả hai dùng chung users/<uid>/p. */
 const KEY = App.channel ? 'thta.' + App.channel + '.v1' : 'thta.v1';
 let mem = null, canStore = true;
 function readStore() {
-  try { let s = localStorage.getItem(KEY); if (!s && App.channel) { s = localStorage.getItem('thta.v1'); if (s) App.seededFromMain = true; } return s ? JSON.parse(s) : null; } catch (e) { canStore = false; return null; }
+  try {
+    const rd = k => { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; };
+    let s = rd(KEY);
+    if (App.channel) { const m = rd('thta.v1'); if (m && m.profiles && m.p) { if (!s) { s = m; App.seededFromMain = true; } else { const g = mergeStores(s, m); if (!sameStore(g, s)) { s = g; App.mergedFromMain = true; } } } }
+    return s;
+  } catch (e) { canStore = false; return null; }
 }
 /* 3.8.0: bản sao thứ hai trong IndexedDB (cùng máy). localStorage hỏng / đầy / bị xoá riêng thì vẫn còn bản này. */
 const IDB = (() => {
@@ -102,12 +152,86 @@ function initStore() {
     try { localStorage.setItem(KEY + '.backup', JSON.stringify({ from: mem.appVer, at: new Date().toISOString(), data: mem })); } catch (e) { }
     App.upgradedFrom = mem.appVer;
   }
-  if (mem.appVer !== App.ver) { mem.appVer = App.ver; mem.schema = 2; App.save(true, true); }
+  if (mem.appVer !== App.ver || App.mergedFromMain) { mem.appVer = App.ver; mem.schema = 2; App.save(true, true); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
 }
 let saveT = 0;
 /* có tiến độ thật chưa (máy mới, chưa học gì thì không được ghi đè bản trên mây) */
 function hasProgress(m) { return !!m && m.profiles.some(p => { const d = m.p[p.id] || {}; return d.xp > 0 || Object.keys(d.done || {}).length || Object.keys(d.known || {}).length || Object.keys(d.srs || {}).length || Object.keys(d.writing || {}).length; }); }
+/* ---------- 4.1.1-beta.2: GỘP tiến độ theo từng trường (không ghi đè cả khối) ----------
+   Dùng khi gộp bản chính ↔ beta, máy này ↔ tài khoản. Không bao giờ làm mất tiến độ của bên nào:
+   số đếm/XP/EXP lấy lớn hơn, danh sách (đã thuộc, bài đã làm, huy hiệu, ngày học…) lấy hợp của hai bên,
+   thẻ ôn tập lấy bản ôn gần nhất, chuỗi ngày lấy bản học gần nhất; còn cài đặt/lựa chọn thì bên lưu sau thắng. */
+const isO = x => !!x && typeof x === 'object' && !Array.isArray(x);
+function deepM(n, o) {
+  if (n === undefined || n === null) return o === undefined ? n : o;
+  if (o === undefined || o === null) return n;
+  if (Array.isArray(n) && Array.isArray(o)) { if (n.concat(o).every(x => x === null || typeof x !== 'object')) { const r = n.slice(); o.forEach(x => { if (!r.includes(x)) r.push(x); }); return r; } return n; }
+  if (isO(n) && isO(o)) { const r = {}; new Set([...Object.keys(o), ...Object.keys(n)]).forEach(k => { r[k] = deepM(n[k], o[k]); }); return r; }
+  if (typeof n === 'number' && typeof o === 'number') return Math.max(n, o);
+  return n;
+}
+/* trường là "lựa chọn" (bên lưu sau thắng cả khối) và trường mà từng mục là lựa chọn (bên lưu sau thắng theo mục) */
+const M_NEW = new Set(['lvl', 'place', 'zones', 'who', 'band', 'freeze', 'pet']);
+const M_NEWKEY = new Set(['miss', 'cd', 'nw']);
+function mergeP(n, o) {
+  if (!o) return n; if (!n) return o;
+  const r = {};
+  new Set([...Object.keys(o), ...Object.keys(n)]).forEach(k => {
+    const a = n[k], b = o[k];
+    if (a === undefined) { r[k] = b; return; } if (b === undefined) { r[k] = a; return; }
+    if (k === 'reg') r[k] = a || b;
+    else if (M_NEW.has(k)) r[k] = a;
+    else if (M_NEWKEY.has(k) && isO(a) && isO(b)) r[k] = Object.assign({}, b, a);
+    else if (k === 'srs' && isO(a) && isO(b)) {
+      /* thẻ [hạn, khoảng, ef, lần, quên]: ngày ôn gần nhất = hạn − khoảng → giữ bản ôn sau cùng */
+      const s = Object.assign({}, b); const last = c => Array.isArray(c) ? (c[0] || 0) - (c[1] || 0) : -1e9;
+      Object.keys(a).forEach(id => { const x = a[id], y = b[id]; if (!y) { s[id] = x; return; } const lx = last(x), ly = last(y); s[id] = lx > ly ? x : ly > lx ? y : ((x[3] || 0) + (x[4] || 0) >= (y[3] || 0) + (y[4] || 0) ? x : y); });
+      r[k] = s;
+    } else if (k === 'streak' && isO(a) && isO(b)) {
+      const la = a.last || '', lb = b.last || '', w = la > lb ? a : lb > la ? b : ((a.count || 0) >= (b.count || 0) ? a : b);
+      r[k] = Object.assign({}, b, a, { last: w.last, count: w.count || 0, best: Math.max(a.best || 0, b.best || 0, w.count || 0) });
+    } else r[k] = deepM(a, b);
+  });
+  return r;
+}
+const nmKey = s => String(s || '').trim().toLowerCase();
+function mergeStores(a, b) {
+  const ok = x => x && Array.isArray(x.profiles) && x.profiles.length && x.p;
+  if (!ok(b)) return a; if (!ok(a)) return b;
+  if (!hasProgress(b)) return a; if (!hasProgress(a)) return b;
+  const bNew = (b.savedAt || 0) > (a.savedAt || 0), N = bNew ? b : a, O = bNew ? a : b;
+  const del = Object.assign({}, O.delP || {}, N.delP || {});
+  const profs = N.profiles.map(p => Object.assign({}, p)), P = {}, map = {};
+  N.profiles.forEach(p => { P[p.id] = N.p[p.id]; });
+  O.profiles.forEach(p => {
+    let id = p.id;
+    if (!profs.some(x => x.id === id)) {
+      /* cùng tên nhưng khác mã (đăng ký riêng ở 2 nơi) → cùng một người học */
+      const twin = profs.find(x => nmKey(x.name) === nmKey(p.name) && !O.profiles.some(y => y.id === x.id) && !Object.values(map).includes(x.id));
+      if (twin) id = twin.id; else profs.push(Object.assign({}, p));
+    } else { const i = profs.findIndex(x => x.id === id); profs[i] = Object.assign({}, p, profs[i]); }
+    map[p.id] = id;
+    P[id] = mergeP(P[id], O.p[p.id]);
+  });
+  const keep = profs.filter(p => !del[p.id]);
+  const out = Object.assign({}, O, N, { profiles: keep.length ? keep : profs, p: {}, set: Object.assign({}, O.set || {}, N.set || {}), savedAt: Math.max(a.savedAt || 0, b.savedAt || 0) });
+  if (Object.keys(del).length) out.delP = del;
+  out.profiles.forEach(p => { out.p[p.id] = P[p.id] || blankData(); });
+  if (!out.profiles.some(p => p.id === out.cur)) out.cur = out.profiles.some(p => p.id === map[out.cur]) ? map[out.cur] : out.profiles[0].id;
+  return out;
+}
+/* so sánh nội dung (bỏ qua thứ tự khoá, mốc lưu, phiên bản) */
+const stab = x => Array.isArray(x) ? '[' + x.map(stab).join(',') + ']' : isO(x) ? '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + stab(x[k])).join(',') + '}' : JSON.stringify(x === undefined ? null : x);
+function sameStore(a, b) { if (!a || !b) return a === b; const f = x => stab({ pr: x.profiles, p: x.p, set: x.set, cur: x.cur, del: x.delP || null }); return f(a) === f(b); }
+App.mergeStores = mergeStores;
+App.sameStore = sameStore;
+/* gộp một bản khác (từ tài khoản / bản chính) vào tiến độ đang dùng; trả về true nếu tiến độ trên máy đổi */
+App.mergeIn = (d, msg) => {
+  if (!d || !d.profiles || !d.p) return false;
+  const g = mergeStores(mem, d); if (sameStore(g, mem)) return false;
+  return App.adoptStore(g, msg);
+};
 App.save = function (now, quiet) {
   clearTimeout(saveT);
   const go = () => { if (!quiet && hasProgress(mem)) mem.savedAt = Date.now(); const js = JSON.stringify(mem); try { localStorage.setItem(KEY, js); canStore = true; } catch (e) { canStore = false; } IDB.put(KEY, js).then(r => { idbOK = r !== null; }); App.cloudPush && App.cloudPush(); App.onSaved && App.onSaved(); };
@@ -117,9 +241,10 @@ App.idbCheck = async () => {
   try {
     const js = await IDB.get(KEY); if (!js) { if (hasProgress(mem)) IDB.put(KEY, JSON.stringify(mem)); return; }
     idbOK = true; const d = JSON.parse(js); if (!d || !d.profiles || !d.p) return;
-    if (hasProgress(d) && (!hasProgress(mem) || (d.savedAt || 0) > (mem.savedAt || 0))) {
+    const g = mergeStores(mem, d); /* 4.1.1-beta.2: gộp theo trường thay vì lấy cả khối */
+    if (hasProgress(d) && !sameStore(g, mem)) {
       try { if (hasProgress(mem)) localStorage.setItem(KEY + '.before-idb', JSON.stringify(mem)); } catch (e) { }
-      mem = d; initStoreFix(); mem.appVer = App.ver; try { localStorage.setItem(KEY, JSON.stringify(mem)); canStore = true; } catch (e) { }
+      mem = g; initStoreFix(); mem.appVer = App.ver; try { localStorage.setItem(KEY, JSON.stringify(mem)); canStore = true; } catch (e) { }
       App.paintTop && App.paintTop(); App._noScroll = true; App.render && App.render(); App.toast('Đã khôi phục tiến độ đã lưu trên máy này');
     }
   } catch (e) { }
@@ -189,7 +314,7 @@ App.switchProfile = id => { if (mem.p[id]) { mem.cur = id; App.save(true); } };
 App.renameProfile = (id, name) => { const p = mem.profiles.find(x => x.id === id); if (p && name.trim()) { p.name = name.trim().slice(0, 30); App.save(); } };
 App.deleteProfile = function (id) {
   if (mem.profiles.length < 2) return false;
-  mem.profiles = mem.profiles.filter(p => p.id !== id); delete mem.p[id];
+  mem.profiles = mem.profiles.filter(p => p.id !== id); delete mem.p[id]; (mem.delP = mem.delP || {})[id] = Date.now();
   if (mem.cur === id) mem.cur = mem.profiles[0].id; App.save(true); return true;
 };
 App.exportData = () => JSON.stringify({ app: 'tu-hoc-tieng-anh', ver: App.ver, at: new Date().toISOString(), data: mem });
@@ -288,7 +413,17 @@ App.newToday = () => { const P = App.P(); const k = 'new:' + dayKey(); return P.
 
 /* ---------- giọng đọc ---------- */
 const SY = window.speechSynthesis;
-let voices = [], ttsCap = null, ttsTried = false, speaking = null;
+let voices = [], ttsCap = null, ttsTried = false, speaking = null, ttsEndAt = 0, ttsHelpAt = 0;
+/* 4.1.1: iPhone / iPad (iPad mới báo là Mac) và app mở từ màn hình chính */
+const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+App.isIOS = IOS;
+App.isStandalone = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) { return false; } };
+/* trên web (không phải trong Claude) không có giọng của Claude: đọc ngay trong lượt bấm, không chờ (iPhone chỉ cho đọc khi đang bấm) */
+if (!window.claude && !/claude|anthropic/.test(location.hostname)) ttsTried = true;
+const ttsHelp = () => {
+  if (!(IOS || /Android/i.test(navigator.userAgent)) || Date.now() - ttsHelpAt < 60000) return; ttsHelpAt = Date.now();
+  App.toast(IOS ? '🔇 Máy chưa phát được tiếng. Trên iPhone: tắt chế độ Im lặng (nút gạt bên hông hoặc Trung tâm điều khiển), tăng âm lượng rồi bấm Nghe lại.' : '🔇 Máy chưa phát được tiếng. Tăng âm lượng rồi bấm Nghe lại, hoặc chọn giọng khác trong Cài đặt.', 7000);
+};
 function loadVoices() { try { voices = (SY && SY.getVoices() || []).filter(v => /^en[-_]/i.test(v.lang)); } catch (e) { voices = []; } }
 if (SY) { loadVoices(); try { SY.onvoiceschanged = loadVoices; } catch (e) { } }
 const FEM = /female|woman|zira|aria|jenny|samantha|karen|moira|tessa|serena|kate|susan|hazel|libby|sonia|emma|ava|allison|victoria|fiona|salli|joanna|kimberly|ivy|michelle|natasha|clara|google us english|google uk english female|sara|nora|amy/i;
@@ -319,20 +454,36 @@ async function getTtsCap() {
   try { if (window.claude && window.claude.use) ttsCap = await window.claude.use('tts'); } catch (e) { ttsCap = null; }
   return ttsCap;
 }
-App.stop = function () { try { SY && SY.cancel(); } catch (e) { } try { ttsCap && ttsCap.stop(); } catch (e) { } speaking = null; document.querySelectorAll('.spk.on').forEach(b => b.classList.remove('on')); };
+App.stop = function () { try { if (SY && (SY.speaking || SY.pending)) ttsEndAt = Date.now(); SY && SY.cancel(); } catch (e) { } try { ttsCap && ttsCap.stop(); } catch (e) { } speaking = null; document.querySelectorAll('.spk.on').forEach(b => b.classList.remove('on')); };
 /* đọc 1 câu: trả về Promise khi đọc xong */
 App.say = function (text, opt = {}) {
   text = String(text || '').replace(/\s*\/\s*/g, ', ').trim(); if (!text) return Promise.resolve();
+  /* 4.1.1: chống lỗi "bấm Nghe mà không có tiếng" (nhất là iPhone): chỉ huỷ khi máy đang đọc, iPhone chờ một nhịp rồi mới đọc,
+     bỏ trạng thái tạm dừng bị kẹt; sau 2 giây chưa bắt đầu đọc thì thử lại 1 lần bằng giọng mặc định, vẫn không được thì báo cách bật tiếng */
   const sy = () => new Promise(ok => {
     if (!SY) { App.toast('Thiết bị này chưa có giọng đọc tiếng Anh'); return ok(); }
-    try {
-      const u = new SpeechSynthesisUtterance(text); const v = chooseVoice(opt.gender || App.S().gender);
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = App.S().accent === 'GB' ? 'en-GB' : 'en-US';
-      u.rate = clamp((opt.rate || 1) * App.S().rate, 0.5, 1.6);
-      const tid = setTimeout(ok, 1500 + text.length * 140);
-      u.onend = u.onerror = () => { clearTimeout(tid); ok(); };
-      if (!opt.queue) SY.cancel(); SY.speak(u); speaking = u;
-    } catch (e) { ok(); }
+    let done = false, tries = 0, tid = 0, wd = 0, cur = null;
+    const fin = () => { if (done) return; done = true; clearTimeout(tid); clearTimeout(wd); ttsEndAt = Date.now(); ok(); };
+    const go = pick => {
+      if (done) return;
+      try {
+        const u = new SpeechSynthesisUtterance(text); const v = pick ? chooseVoice(opt.gender || App.S().gender) : null;
+        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = App.S().accent === 'GB' ? 'en-GB' : 'en-US';
+        u.rate = clamp((opt.rate || 1) * App.S().rate, 0.5, 1.6);
+        let started = false; cur = u; speaking = u;
+        const again = () => { tries++; cur = null; try { SY.cancel(); } catch (e) { } try { SY.resume(); } catch (e) { } setTimeout(() => go(false), 80); };
+        u.onstart = () => { started = true; };
+        u.onend = () => { if (cur === u) fin(); };
+        u.onerror = ev => { if (cur !== u) return; const er = String(ev && ev.error || ''); if (!started && !tries && er && !/cancel|interrupt|not-allowed/.test(er)) return again(); fin(); };
+        let busy = false; try { busy = !!(SY.speaking || SY.pending); } catch (e) { }
+        try { if (SY.paused) SY.resume(); } catch (e) { }
+        const fire = () => { if (done || cur !== u) return; try { SY.speak(u); } catch (e) { fin(); } };
+        if (!opt.queue && busy) { try { SY.cancel(); } catch (e) { } if (IOS) setTimeout(fire, 80); else fire(); } else fire();
+        clearTimeout(tid); tid = setTimeout(fin, 2500 + text.length * 140);
+        clearTimeout(wd); if (!(opt.queue && busy)) wd = setTimeout(() => { if (done || started || cur !== u) return; if (!tries) again(); else { ttsHelp(); fin(); } }, IOS || /Android/i.test(navigator.userAgent) ? 2000 : 3000);
+      } catch (e) { fin(); }
+    };
+    go(true);
   });
   if (App.S().engine === 'device' || (ttsTried && !ttsCap && SY)) return sy();
   return getTtsCap().then(t => {
@@ -381,6 +532,7 @@ function kbListen(onPartial, why) {
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
     const tip = isTouch()
       ? (ios ? 'Chạm vào ô bên dưới, rồi bấm nút <b>🎤 micro trên bàn phím iPhone</b> (góc dưới bên phải) và nói tiếng Anh. Nói xong bấm <b>Xong</b>.' : 'Chạm vào ô bên dưới, rồi bấm nút <b>🎤 trên bàn phím</b> (Gboard) và nói tiếng Anh. Nói xong bấm <b>Xong</b>.')
+        + '<br><small class="mute">Micro bàn phím nghe theo ngôn ngữ của bàn phím: nếu đang là Tiếng Việt, bấm <b>🌐</b> chuyển sang bàn phím <b>English</b> trước khi nói.</small>'
       : 'Bấm vào ô bên dưới rồi dùng nhập bằng giọng nói của máy (Windows: phím <b>Win + H</b>; Mac: bấm <b>Fn</b> hai lần), hoặc gõ câu bạn nói. Xong bấm <b>Xong</b>.';
     let done = false; const fin = v => { if (done) return; done = true; ok((v || '').trim()); };
     const close = App.modal(`<h2>🎙 Nói câu trả lời</h2>${why ? `<p class="mute" style="font-size:13px">${why}</p>` : ''}<p>${tip}</p>
@@ -395,9 +547,20 @@ function kbListen(onPartial, why) {
 }
 App.kbListen = kbListen;
 const WHY = 'Micro trực tiếp đang bị trình duyệt chặn trong khung này, nên dùng micro của bàn phím thay thế.';
+/* 4.1.1: iPhone: app mở từ màn hình chính (và khung web trong app khác) không được Apple cho nhận giọng trực tiếp: Safari báo lỗi "aborted"
+   hoặc trả về rỗng ("Chưa nghe thấy gì"). Khi đó chuyển ngay sang micro bàn phím và nhớ cho máy này. */
+const WHY_APP = 'iPhone chưa cho ứng dụng mở từ màn hình chính nhận giọng nói trực tiếp, nên dùng micro trên bàn phím iPhone thay thế. Muốn nói trực tiếp, hãy mở trang bằng Safari.';
+const WHY_EMPTY = IOS ? 'Micro trực tiếp của Safari chưa thu được tiếng, nên dùng micro trên bàn phím iPhone thay thế.' : 'Micro trực tiếp chưa thu được tiếng, nên dùng micro trên bàn phím thay thế.';
+const SRNO = (window.LE_CHANNEL === 'beta' ? 'lingoengo-beta' : 'lingoengo') + '.srno';
+const srNo = v => { try { if (v == null) return +localStorage.getItem(SRNO) || 0; if (v) localStorage.setItem(SRNO, String(v)); else localStorage.removeItem(SRNO); } catch (e) { } return 0; };
+let srEmpty = 0, srWhy = WHY;
+if (IOS && App.isStandalone() && srNo() >= 2) { App._srBlocked = true; srWhy = WHY_APP; }
 /* nghe 1 lượt: gọi từ sự kiện bấm. onPartial(text) cập nhật trực tiếp. Trả Promise<text> */
+/* 4.1.1: các cách nghe khác của máy cho lượt nghe gần nhất (Chrome trả tới 5 cách cho mỗi đoạn): đổi lần lượt từng đoạn sang cách nghe thứ 2, 3… */
+const altList = (segs, said) => { const out = [said]; const top = segs.map(x => x[0]); segs.forEach((x, i) => x.slice(1).forEach(y => { const c = top.slice(); c[i] = y; out.push(c.join(' ')); })); return [...new Set(out.map(t => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, 12); };
 App.listen = function (onPartial, maxMs = 12000) {
-  const SR = SRc();
+  const SR = SRc(); App.lastAlts = null;
+  try { App.stop(); } catch (e) { } /* 4.1.1: không đọc khi đang nghe (micro sẽ nghe cả giọng đọc; iPhone còn tắt micro khi đang đọc) */
   if (dict) return new Promise((ok, fail) => {
     let text = '', part = '', settled = false; const offs = [];
     const end = v => { if (settled) return; settled = true; offs.forEach(f => typeof f === 'function' && f()); ok(v); };
@@ -411,18 +574,42 @@ App.listen = function (onPartial, maxMs = 12000) {
   });
   if (SR && !App._srBlocked) return new Promise(ok => {
     let r, gotAny = false; try { r = new SR(); } catch (e) { App._srBlocked = true; kbListen(onPartial, WHY).then(ok); return; }
-    r.lang = App.S().accent === 'GB' ? 'en-GB' : 'en-US'; r.interimResults = true; r.continuous = maxMs > 15000; r.maxAlternatives = 1;
-    let fin = '', last = '', fell = false;
-    const fall = () => { if (fell) return; fell = true; App._srBlocked = true; kbListen(onPartial, WHY).then(ok); };
-    r.onresult = e => { gotAny = true; let t = ''; fin = ''; for (let i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else t += e.results[i][0].transcript; } last = (fin + t).trim(); onPartial && onPartial(last); };
-    r.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; if (!gotAny) fall(); };
-    r.onend = () => { if (!fell) ok((fin || last).trim()); };
-    App._rec = r; try { r.start(); } catch (e) { fall(); }
-    setTimeout(() => { try { r.stop(); } catch (e) { } }, maxMs);
+    const prev = App._rec; if (prev && prev !== r) { prev._sup = true; try { prev.abort(); } catch (e) { } } /* bấm micro lần nữa: lượt cũ nhường chỗ */
+    r.lang = App.S().accent === 'GB' ? 'en-GB' : 'en-US'; r.interimResults = true; r.continuous = maxMs > 15000; r.maxAlternatives = 5;
+    let fin = '', last = '', fell = false, over = false, segs = [], wd = 0, st = 0;
+    const app = IOS && App.isStandalone();
+    const fall = why => { if (fell || over) return; fell = over = true; clearTimeout(wd); clearTimeout(st); App._srBlocked = true; srWhy = why || WHY; kbListen(onPartial, srWhy).then(ok); };
+    r.onresult = e => { gotAny = true; let t = ''; fin = ''; segs = []; for (let i = 0; i < e.results.length; i++) { const R = e.results[i]; if (R.isFinal) { fin += R[0].transcript + ' '; const v = []; for (let k = 0; k < R.length; k++) v.push(R[k].transcript); segs.push(v); } else t += R[0].transcript; } last = (fin + t).trim(); onPartial && onPartial(last); };
+    r.onerror = e => {
+      if (r._sup || over) return;
+      if (e.error === 'no-speech') return;
+      if (e.error === 'aborted') { if (!IOS || r._self || gotAny) return; if (app) srNo(2); return fall(app ? WHY_APP : WHY_EMPTY); }
+      if (!gotAny) { if (app) { srNo(2); return fall(WHY_APP); } fall(); }
+    };
+    r.onend = () => {
+      if (fell || over) return; const said = (fin || last).trim();
+      if (r._sup) { over = true; clearTimeout(wd); clearTimeout(st); return ok(said); }
+      if (!said && app) { srNo(srNo() + 1); return fall(WHY_APP); } /* app trên màn hình chính: chuyển ngay, 2 lần như vậy thì nhớ luôn */
+      if (said) { srEmpty = 0; if (app && srNo()) srNo(0); }
+      else if (IOS && ++srEmpty >= 2) { srEmpty = 0; App._srBlocked = true; srWhy = WHY_EMPTY; } /* Safari 2 lần liền không thu được tiếng: lần sau dùng micro bàn phím */
+      over = true; clearTimeout(wd); clearTimeout(st);
+      App.lastAlts = { said, alts: altList(fin ? segs : [], said) }; ok(said);
+    };
+    App._rec = r;
+    /* iPhone: vừa đọc xong thì chờ một nhịp cho loa nhả micro rồi mới nghe */
+    const wait = IOS && Date.now() - ttsEndAt < 700 ? 450 : 0;
+    const go = () => {
+      if (over || r._sup) return;
+      try { r.start(); } catch (e) { return fall(app ? WHY_APP : WHY); }
+      st = setTimeout(() => { r._self = true; try { r.stop(); } catch (e) { } }, maxMs);
+      /* Safari đôi khi treo (không báo kết quả, không kết thúc): quá giờ thì tự dừng */
+      wd = setTimeout(() => { if (over) return; r._self = true; try { r.abort(); } catch (e) { } setTimeout(() => { if (!over) r.onend(); }, 400); }, maxMs + 3000);
+    };
+    if (wait) setTimeout(go, wait); else go();
   });
-  return kbListen(onPartial, SR ? WHY : '');
+  return kbListen(onPartial, SR ? srWhy : '');
 };
-App.stopListen = () => { try { App._rec && App._rec.stop(); } catch (e) { } try { dict && dict.stop(); } catch (e) { } };
+App.stopListen = () => { try { if (App._rec) { App._rec._self = true; App._rec.stop(); } } catch (e) { } try { dict && dict.stop(); } catch (e) { } };
 
 /* ---------- AI (chấm Writing / nhận xét Speaking) ---------- */
 let sampleCap = null, sampleTried = false;

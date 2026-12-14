@@ -3,6 +3,7 @@
 'use strict';
 const A = window.App, D = window.D, { esc, $, $$ } = A;
 const today = () => A.dayKey();
+const ER = () => ({ q: 5, pf: 10, ...(A.EXP_RULE || {}) });
 const cd = (k = today()) => { const P = A.P(); P.cd = P.cd || {}; if (!P.cd[k]) { P.cd[k] = { d0: Object.keys(P.done).length }; } return P.cd[k]; };
 
 /* ---------- đếm hoạt động theo ngày ---------- */
@@ -21,6 +22,8 @@ A.addXP = function (n, why) {
     if (+n > 0 && !ONBOARD.has(nm)) {
       const h = new Date().getHours(); P.flags = P.flags || {}; if (h >= 22 || h < 4) P.flags.owl = 1; if (h >= 4 && h < 7) P.flags.early = 1;
       const z = A.zoneOf(nm); if (z) { const c = cd(); c[{ kids: 'xk', gen: 'xg', ielts: 'xi' }[z]] = 1; }
+      /* 4.1.1-beta.1: XP theo từng trang trong ngày, để nhiệm vụ người lớn đo việc học ở khu Phổ thông / IELTS */
+      if (nm) { const c = cd(); c.rx = c.rx || {}; c.rx[nm] = (c.rx[nm] || 0) + +n; }
       if (nm && !(A.NOSTUDY && A.NOSTUDY.has(nm))) { P.seenX = P.seenX || {}; if (!P.seenX[nm]) P.seenX[nm] = today(); }
     }
     checkQuests();
@@ -37,10 +40,35 @@ const SPECIAL = [ // theo thứ trong tuần (0 = CN)
   ['game', '🎮', 'Chơi 3 lượt trò chơi', 3, '#games', ['game', 'kplay']],
   ['les', '📚', 'Hoàn thành 2 bài học / bài tập mới', 2, '#map', null],
   ['fun', '🎵', 'Đọc 1 truyện, hát 1 bài hoặc chơi 2 lượt', 2, '#kplay', ['kstory', 'ksong', 'game', 'kplay']]];
+/* 4.1.1-beta.1: nhiệm vụ thứ 3 của người lớn tách hẳn khỏi khu Trẻ em: theo khu đã chọn (Phổ thông, IELTS) và trình độ.
+   Đo bằng XP kiếm được trong ngày ở các trang của khu (c.rx), nên làm bài nào trong khu cũng tính. */
+const RX_GEN = ['gen', 'vocab', 'phr', 'dlg', 'gram', 'moet', 'exam', 'read', 'cloze', 'stress', 'lis'];
+const RX_IEL = ['ielts', 'il', 'ir', 'w1', 'w2', 'spk', 'colo', 'sp26', 'ietrend'];
+const RX_IRL = ['il', 'ir'], RX_GRL = ['read', 'lis', 'dlg'];
+const rxSum = (c, L) => L.reduce((n, r) => n + ((c.rx || {})[r] || 0), 0);
+const adultSp = (P, dow, c) => {
+  const Z = A.myZones ? A.myZones(P) : ['gen', 'ielts'], g = Z.includes('gen'), i = Z.includes('ielts');
+  const l = A.myLevel && A.myLevel(P), ix = l && !l.kid ? l.idx : 1, T = ix <= 0 ? 20 : ix <= 2 ? 30 : 40;
+  const GEN = ['zg', '🎓', `Học Phổ thông: đạt ${T} XP (từ vựng, ngữ pháp, hội thoại, đọc, nghe)`, T, '#gen', rxSum(c, RX_GEN)];
+  const IEL = ['zi', '🎯', `Học IELTS: đạt ${T} XP (Reading, Listening, Speaking, Writing)`, T, '#ielts', rxSum(c, RX_IEL)];
+  const IRL = ['zr', '📖', `IELTS Reading hoặc Listening: đạt ${T} XP`, T, '#ielts', rxSum(c, RX_IRL)];
+  const GRL = ['zr', '📖', `Đọc, nghe hoặc hội thoại Phổ thông: đạt ${T} XP`, T, '#gen', rxSum(c, RX_GRL)];
+  switch (dow) {
+    case 1: return g ? GEN : i ? IEL : null;
+    case 3: return ['spk', '🗣', i ? 'Luyện nói 1 lần (IELTS Speaking, micro hoặc nói với AI)' : 'Luyện nói 1 lần (micro, đóng vai hoặc nói với AI)', 1, i ? '#sp26' : '#aitalk', (c.speak || 0) + (c.aitalk || 0) + (c.roleplay || 0)];
+    case 4: return ['nw', '📘', `Học ${l && l.nw ? Math.min(10, l.nw) : 10} từ mới`, l && l.nw ? Math.min(10, l.nw) : 10, '#newwords', c.newword || 0];
+    case 5: return i ? IRL : g ? GRL : null;
+    case 6: return i ? IEL : g ? GEN : null;
+    default: return null;
+  }
+};
 const quests = (k = today()) => {
   const P = A.P(), c = (A.P().cd || {})[k] || {}, d = new Date(k + 'T12:00:00'), lk = A.myLevel && A.myLevel(), kid = A.isKid ? A.isKid() : !!(lk && lk.kid), sp0 = SPECIAL[d.getDay()];
   /* 4.0.0-beta.11: hồ sơ trẻ em: nhiệm vụ chỉ dẫn tới khu Trẻ em */
-  const sp = !kid ? sp0 : sp0[0] === 'srs' ? ['kp', '🎪', 'Chơi 3 lượt Bé vui chơi hoặc trò chơi', 3, '#kplay', ['kplay', 'game', 'kpuzzle']]
+  const ad = kid ? null : adultSp(P, d.getDay(), c);
+  if (ad) return [['daily', '⚡', 'Hoàn thành Thử thách hôm nay', 1, '#daily', P.done['daily:' + k] ? 1 : 0],
+    ['xp', '⭐', `Đạt mục tiêu ${A.S().goal} XP trong ngày`, A.S().goal, '#review', P.days[k] || 0], ad];
+  const sp = !kid ? (sp0[0] === 'fun' || sp0[0] === 'game' ? SPECIAL[0] : sp0) : sp0[0] === 'srs' ? ['kp', '🎪', 'Chơi 3 lượt Bé vui chơi hoặc trò chơi', 3, '#kplay', ['kplay', 'game', 'kpuzzle']]
     : sp0[0] === 'game' ? ['game', '🎮', 'Chơi 3 lượt trò chơi của bé', 3, '#kplay', ['game', 'kplay', 'kpuzzle']]
     : sp0[0] === 'spk' ? ['spk', '🗣', 'Luyện nói 1 lần (nói với bạn AI hoặc ghi âm nói theo)', 1, '#aitalk', ['speak', 'aitalk', 'krec']]
     : sp0[0] === 'les' ? ['les', '📚', 'Hoàn thành 2 bài học / trò chơi mới', 2, '#kids', null] : sp0;
@@ -54,7 +82,7 @@ function checkQuests() {
   const P = A.P(), k = today(), c = cd(k); P.pf = P.pf || {};
   const qs = quests(k); if (qs[2][0] === 'les') c.les = qs[2][5];
   /* 4.1.0-beta.3: mỗi nhiệm vụ xong +10 EXP, ngày hoàn hảo thêm +20 EXP (EXP để lên sao, v-exp.js) */
-  const EQ = (A.EXP_RULE || {}).q || 10, EPF = (A.EXP_RULE || {}).pf || 20, eg = n => (A.expGive ? A.expGive(n, P) : 0);
+  const EQ = ER().q, EPF = ER().pf, eg = n => (A.expGive ? A.expGive(n, P) : 0);
   let fin = null; qs.forEach(q => { if (q[5] >= q[3] && !c['q_' + q[0]]) { c['q_' + q[0]] = 1; P.qtot = (P.qtot || 0) + 1; eg(EQ); fin = q; } });
   if (qs.every(q => q[5] >= q[3]) && !P.pf[k]) { P.pf[k] = 1; eg(EPF); oXP.call(A, 20); A.toast(`⭐ Ngày hoàn hảo! Xong cả 3 nhiệm vụ: +20 XP · +${EQ + EPF} EXP`); try { A.confetti && A.confetti(document.body); } catch (e) { } }
   else if (fin) { const n = qs.filter(q => q[5] >= q[3]).length; setTimeout(() => A.toast(`✅ Xong nhiệm vụ: ${fin[2]} (${n}/3) · +${EQ} EXP`), 700); }
@@ -72,15 +100,15 @@ A.questN = () => qState().n;
 A.questCard = () => {
   const { qs, n } = qState(), pop = popNew(qs), won = n >= 3;
   return `<section class="qx${won ? ' won' : ''}" id="nvday"><div class="qxh"><span class="qxr" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span>
-    <span class="qxht"><b>🎯 Nhiệm vụ hôm nay</b><small>${won ? '⭐ Ngày hoàn hảo! Đã nhận +20 XP và +20 EXP' : `Mỗi nhiệm vụ +10 EXP · xong cả 3 = ⭐ Ngày hoàn hảo +20 XP +20 EXP · còn ${leftToday()}`}</small></span>
+    <span class="qxht"><b>🎯 Nhiệm vụ hôm nay</b><small>${won ? `⭐ Ngày hoàn hảo! Đã nhận +20 XP và +${ER().pf} EXP` : `Mỗi nhiệm vụ +${ER().q} EXP · xong cả 3 = ⭐ Ngày hoàn hảo +20 XP +${ER().pf} EXP · còn ${leftToday()}`}</small></span>
     <span class="qxg${n === 2 ? ' near' : ''}" aria-hidden="true">${won ? '🏆' : '🎁'}</span></div>
     <div class="qxl">${qs.map(([id, ic, tx, need, href, v], i) => { const ok = v >= need, vv = Math.min(v, need), pc = Math.round(100 * vv / need);
-      return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? '+10 EXP ✓' : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
+      return `<a class="qxi c${i}${ok ? ' ok' : ''}${pop.has(id) ? ' pop' : ''}" href="${href}"><span class="qxe" aria-hidden="true">${ok ? '✓' : ic}</span><span class="qxt"><b>${esc(tx)}</b><span class="qxb${!ok && vv ? ' run' : ''}"><i style="width:${Math.max(pc, ok ? 100 : vv ? 6 : 0)}%"></i></span></span><span class="qxn">${ok ? `+${ER().q} EXP ✓` : `${vv}/${need}`}</span><span class="qxgo" aria-hidden="true">${ok ? '' : 'Làm ›'}</span></a>`; }).join('')}</div></section>`;
 };
 A.questN = () => qState().n;
 A.questStrip = () => {
   const { qs, n } = qState(), won = n >= 3;
-  return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#nhiemvu" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? 'Đã xong cả 3 · +20 XP · +50 EXP' : `Mỗi nhiệm vụ +10 EXP · còn ${leftToday()}`}</small></span></a>
+  return `<section class="qxs${won ? ' won' : ''}" aria-label="Nhiệm vụ hôm nay"><a class="qxsh" href="#nhiemvu" data-qx><span class="qxr sm" style="--p:${Math.round(100 * n / 3)}"><b>${n}/3</b></span><span class="qxht"><b>${won ? '⭐ Ngày hoàn hảo!' : '🎯 Nhiệm vụ hôm nay'}</b><small>${won ? `Đã xong cả 3 · +20 XP · +${3 * ER().q + ER().pf} EXP` : `Mỗi nhiệm vụ +${ER().q} EXP · còn ${leftToday()}`}</small></span></a>
     <div class="qxsl">${qs.map(([id, ic, tx, need, href, v], i) => { const ok = v >= need, vv = Math.min(v, need); return `<a class="qxc c${i}${ok ? ' ok' : ''}" href="${href}" title="${esc(tx)}"><span aria-hidden="true">${ok ? '✓' : ic}</span><b>${esc(id === 'xp' ? need + ' XP' : QSHORT[id] || tx)}</b><small>${ok ? 'Xong' : `${vv}/${need}`}</small><em style="width:${Math.round(100 * vv / need)}%"></em></a>`; }).join('')}</div></section>`;
 };
 /* bấm dải nhiệm vụ trên trang chủ → mở trang Nhiệm vụ & EXP (4.1.0-beta.3) */

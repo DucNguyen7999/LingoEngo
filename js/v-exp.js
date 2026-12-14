@@ -10,7 +10,10 @@
 (function () {
 'use strict';
 const A = window.App, { esc, $ } = A;
-const EXP = { q: 10, pf: 20, w: 40, wall: 60 };
+/* 4.1.1-beta.2: người dùng yêu cầu giảm 50% EXP nhiệm vụ (ngày 10 → 5, ngày hoàn hảo 20 → 10, tuần 40 → 20, đủ tuần 60 → 30)
+   và cho chơi trò chơi cũng được EXP: +2 EXP mỗi lượt chơi xong, tối đa +10 EXP mỗi ngày (P.exg {ngày: EXP trò chơi}) để không thành cách cày.
+   EXP đã nhận trước đây giữ nguyên. */
+const EXP = { q: 5, pf: 10, w: 20, wall: 30, g: 2, gmax: 10 };
 A.EXP_RULE = EXP;
 const sumV = o => Object.values(o || {}).reduce((n, x) => n + (+x || 0), 0);
 const wkStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
@@ -29,6 +32,10 @@ A.expOf = (P = A.P()) => {
   return { total: time + mis, time, mis, today: dayE(k), todayMin: M[k] || 0, todayMis: Q[k] || 0, week: wk.reduce((n, d) => n + dayE(d), 0), weekMin: wk.reduce((n, d) => n + (M[d] || 0), 0), dayE };
 };
 /* bù EXP cho nhiệm vụ đã xong trước bản này: số nhiệm vụ ngày × 10 + số ngày hoàn hảo × 20 (chạy một lần cho mỗi hồ sơ, gọi từ A.rankMigrate) */
+/* chơi xong một lượt trò chơi (mọi nơi gọi A.count('game' | 'kplay' | 'kpuzzle')) */
+const GAMEK = new Set(['game', 'kplay', 'kpuzzle']);
+const oCnt = A.count;
+A.count = function (k) { const r = oCnt.apply(this, arguments); try { if (GAMEK.has(k)) { const P = A.P(), d = A.dayKey(); P.exg = P.exg || {}; const have = P.exg[d] || 0, add = Math.min(EXP.g, EXP.gmax - have); if (add > 0) { P.exg[d] = have + add; A.expGive(add, P); Object.keys(P.exg).sort().slice(0, -30).forEach(x => delete P.exg[x]); } } } catch (e) { } return r; };
 A.expBackfill = P => { if (!P || P.exq0 != null) return; P.exq0 = (P.qtot || 0) * EXP.q + Object.keys(P.pf || {}).length * EXP.pf; };
 
 /* ---------- nhiệm vụ tuần: 2 nhiệm vụ cố định + 1 nhiệm vụ đổi theo tuần ---------- */
@@ -101,13 +108,14 @@ A.route('nhiemvu', async view => {
     <li>⏱ <b>Học thật: 1 phút = 1 EXP.</b> Chỉ tính khi ${kid ? 'bé' : 'bạn'} đang ở bài học, app đang mở trước mặt và có thao tác (chạm, gõ, cuộn) trong 1 phút gần nhất, hoặc app đang đọc cho ${kid ? 'bé' : 'bạn'} nghe. Để treo app, ẩn app, chuyển sang app khác, đứng ở trang chủ, menu hay cài đặt: không tính. Tối đa 6 giờ mỗi ngày.</li>
     <li>🎯 <b>Nhiệm vụ hôm nay:</b> +${EXP.q} EXP mỗi nhiệm vụ, xong cả 3 thưởng thêm +${EXP.pf} EXP (cùng +20 XP ngày hoàn hảo).</li>
     <li>📅 <b>Nhiệm vụ tuần:</b> +${EXP.w} EXP mỗi nhiệm vụ, xong cả 3 thưởng thêm +${EXP.wall} EXP. Làm mới mỗi thứ Hai.</li>
-    <li>🎉 <b>Nhiệm vụ sự kiện</b> (khi có dịp lễ hoặc sự kiện theo mùa): +${A.EV_RULE ? A.EV_RULE.m : 25} EXP mỗi nhiệm vụ, xong cả 4 thêm +${A.EV_RULE ? A.EV_RULE.all : 50} EXP và huy hiệu giới hạn.</li>
+    <li>🎮 <b>Trò chơi:</b> +${EXP.g} EXP mỗi lượt chơi xong, tối đa +${EXP.gmax} EXP mỗi ngày.</li>
+    <li>🎉 <b>Nhiệm vụ sự kiện</b> (khi có dịp lễ hoặc sự kiện theo mùa): +${A.EV_RULE ? A.EV_RULE.m : 25} EXP mỗi nhiệm vụ, xong cả 7 thêm +${A.EV_RULE ? A.EV_RULE.all : 50} EXP và huy hiệu giới hạn.</li>
     <li>⭐ <b>EXP khác XP.</b> XP là điểm bài tập (mục tiêu ngày, chuỗi ngày). EXP là kinh nghiệm để lên sao, lên hạng: mỗi sao cần đủ cả thành tựu và EXP.</li>
     <li>🧾 Nhiệm vụ ${kid ? 'bé' : 'bạn'} đã xong trước bản này được tính bù EXP một lần.</li></ul></details>`;
   /* 4.1.0-beta.5: 3 loại nhiệm vụ gom vào một thanh chọn (điện thoại không phải cuộn qua 3 thẻ dài) */
   const qn = A.questN ? A.questN() : 0, wn = W.list.filter(m => m.ok).length, ei = A.evMissionsInfo ? A.evMissionsInfo() : null;
   const T = [['day', '🎯', 'Hôm nay', qn, 3, A.questCard ? A.questCard() : ''], ['week', '📅', 'Tuần', wn, 3, weekCard(W)]];
-  if (ei && A.evMissionsCard) T.push(['ev', ei.c.f[1], 'Sự kiện', ei.n, 4, A.evMissionsCard()]);
+  if (ei && A.evMissionsCard) T.push(['ev', ei.c.f[1], 'Sự kiện', ei.n, ei.z || 7, A.evMissionsCard()]);
   let cur = 'day'; try { cur = sessionStorage.getItem('le.nvtab') || 'day'; } catch (e) { }
   if (!T.find(t => t[0] === cur)) cur = 'day';
   const tabs = `<div class="nvtabs" role="tablist" aria-label="Loại nhiệm vụ" style="--n:${T.length}">${T.map(([id, ic, nm, n, z]) => `<button type="button" role="tab" class="nvtab${n >= z ? ' done' : ''}" id="nvt-${id}" data-nvt="${id}" aria-selected="${id === cur}" aria-controls="nvp-${id}"><span aria-hidden="true">${ic}</span><b>${nm}</b><small>${n >= z ? '✓' : `${n}/${z}`}</small></button>`).join('')}</div>
