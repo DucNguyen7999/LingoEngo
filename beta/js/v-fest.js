@@ -236,7 +236,7 @@ function festBanner(o, c, themed) {
   const inl = !themed && L ? ` style="${L.vars}"` : '';
   const lab = `${esc(nm)}${bits.short ? ` · <span class="fcdt">${esc(bits.short)}</span>` : ''}`;
   return `<section class="fban fmini fbar1 fb-${esc(k)}" data-k="${esc(k)}" data-id="${esc(id)}"${inl} aria-label="${esc(nm)}">
-    <a class="fminib" href="#sukien-${esc(k)}" aria-label="Vào sự kiện ${esc(nm)}: nhiệm vụ và trò chơi"><span class="fme" aria-hidden="true">${o.f[1]}</span><span class="fmt"><small>${lab}</small><b class="fhi" lang="en">${esc(hi)}</b></span>${bits.pill}<span class="fcoli" aria-hidden="true">${CHEV(2)}</span></a></section>`;
+    <a class="fminib" href="#sukien-${esc(k)}" aria-label="Vào sự kiện ${esc(nm)}: nhiệm vụ và trò chơi"><span class="fme" aria-hidden="true">${o.f[1]}</span><span class="fmt"><small>${lab}</small><b class="fhi" lang="en">${esc(hi)}</b></span>${bits.z ? '' : bits.pill}<span class="fcoli" aria-hidden="true">${CHEV(2)}</span>${/* 4.2.1-beta.12: thanh sự kiện to hơn một chút: thêm hàng tiến độ nhiệm vụ sự kiện (thay ô 🎯 n/7) */ bits.z ? `<span class="fmrow">${bits.n != null ? `<span class="fmtx">🎯 ${bits.n}/${bits.z} nhiệm vụ</span><span class="fmbar" aria-hidden="true"><i style="width:${Math.round(100 * bits.n / bits.z)}%"></i></span>${bits.gift ? '<span class="fmtx fmg">🎁 Quà hôm nay</span>' : ''}` : '<span class="fmtx">🎮 Chơi thử trò chơi sự kiện</span>'}</span>` : ''}</a></section>`;
 }
 /* lời nhắn của dịp (quản trị viên sửa được) — trang sự kiện hiện lời nhắn này */
 A.festMsg = k => { const f = FESTS.find(x => x[0] === k); return f ? (fcfg(k).msg || f[7]) : ''; };
