@@ -2,7 +2,12 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.1 (14/12/2026, build 261214.2)
+## Có gì mới ở 4.2.1 (14/12/2026, build 261214.3)
+- 📅 Nhiệm vụ tuần nhiều hơn: 5 nhiệm vụ mỗi tuần (2 cố định + 3 đổi theo tuần, thêm "ngày hoàn hảo", trò chơi, cho thú cưng ăn). Thưởng tăng: +30 EXP mỗi nhiệm vụ, xong cả 5 thêm +60 EXP.
+- 🗓 Nhiệm vụ tháng mới (tab "Tháng" ở trang Nhiệm vụ): 6 nhiệm vụ mỗi tháng, +60 EXP mỗi nhiệm vụ, xong cả 6 thêm +150 EXP, kèm khung ảnh của tháng và huy hiệu tháng (bản giới hạn, chỉ nhận được trong đúng tháng đó).
+- ⭐ EXP cần để lên sao tăng gấp đôi ở mọi hạng (Huyền Thoại đủ 5 sao: 32.000 EXP người lớn, 16.000 EXP trẻ em). Sao và hạng bạn đã đạt được giữ nguyên, không ai bị tụt.
+- 🏅 11 thành tựu mới: nhiệm vụ tuần (1, 10, 30 lần), nhiệm vụ tháng (1, 6, 12 lần), tổng EXP (1.000, 5.000, 20.000) và sưu tầm khung giới hạn (3, 10). Bé có 7 thành tựu trong số này.
+- 💎 Khung và huy hiệu giới hạn không phụ thuộc hạng: 12 khung tháng và 5 khung hiếm (Cỏ bốn lá: 3% cơ hội mỗi ngày hoàn hảo; Tuần hoàn hảo; Bốn tuần liền; Ba vầng trăng; Đường dài: học thật 3 giờ một ngày). Xem ở Hồ sơ người học › Bộ sưu tập khung và cuối trang Thành tựu.
 - 📊 Thẻ ở tab Học chạy theo việc học thật: "Từ vựng theo chủ đề" đếm số từ bạn đã học (cả từ học ở Từ mới hôm nay), "Câu hay dùng" đếm số câu đã học bằng thẻ, "Collocation – Idiom" (IELTS) đếm số cụm đã học, "Lộ trình Cambridge" (Trẻ em) đếm số từ bé đã biết. Trước đây các thẻ này chỉ tăng khi làm bài kiểm tra.
 - 💬 Hội thoại được tính là đã học khi bạn nghe đủ mọi câu, bằng bất kỳ cách nào: nghe cả bài, bấm 🔊 từng câu, hoặc nghe dở rồi lúc khác nghe nốt. Đóng vai xong vẫn được tính như cũ.
 - 🏠 Thanh tiến độ của 3 khu ở Trang chủ tính theo đúng các thẻ trên. Đã học dù rất ít, thanh vẫn hiện một chấm.
