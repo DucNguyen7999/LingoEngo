@@ -1471,6 +1471,34 @@ NEW5.forEach(([id, , , , , , , g]) => { if (GO[id]) return; const R = [[/^(rv|fi
 let migDone = false;
 const oRender2 = A.render;
 A.render = async function () { if (!migDone) { migDone = true; migrateAll(); } return oRender2.apply(this, arguments); };
+/* 4.2.1-beta.10: thẻ chào ở trang chủ là thẻ hồ sơ (học từ HanyuPro 2.1.0): ảnh đại diện có khung, hạng + sao, việc còn thiếu để lên sao,
+   chuỗi ngày / thành tựu / EXP / từ đã thuộc và 3 thành tựu lớn nhất (độ hiếm cao nhất, mới nhất trước). Chỉ thêm vào thẻ sẵn có
+   (vòng XP hôm nay, nút bước kế tiếp, Học tiếp giữ nguyên) nên các module khác vẫn gắn vào .hero như cũ. */
+function homePro() {
+  const v = $('#view'), hero = v && $('.hero', v); if (!hero || hero.classList.contains('hpro2')) return;
+  const main = hero.firstElementChild, gr = main && main.querySelector(':scope>p'), h1 = main && main.querySelector(':scope>h1'); if (!gr || !h1) return;
+  const P = A.P(), pr = A.prof(), R = A.rankOf(), kid = R.kid, set = A.achSet(), catOf = {};
+  A.achCats().forEach(c => c[2].forEach(id => { if (!catOf[id]) catOf[id] = c[0]; }));
+  const tierOf = id => A.achTier(id, kid);
+  const big = set.filter(x => P.badges[x[0]]).sort((p, q) => tierOf(q[0]) - tierOf(p[0]) || String(P.badges[q[0]]).localeCompare(String(P.badges[p[0]]))).slice(0, 3);
+  const stars = R.top && R.st >= R.ms ? '✦'.repeat(R.ms) : '★'.repeat(R.st) + `<i>${'★'.repeat(Math.max(0, R.ms - R.st))}</i>`;
+  hero.classList.add('hpro2', 'rkm-' + R.mat);
+  const top = document.createElement('div'); top.className = 'hpx';
+  top.innerHTML = `<a class="hpx-av" href="#taikhoan" aria-label="Hồ sơ người học">${A.avatar(pr, 84)}</a><div class="hpx-id"></div>`;
+  main.insertBefore(top, gr);
+  const id = $('.hpx-id', top); id.appendChild(gr); id.appendChild(h1);
+  id.insertAdjacentHTML('beforeend', `<a class="hpx-rk" href="#badges" title="Thành tựu & hạng">${A.rankEmblem(R.lv, 26)}<b>${esc(R.tier)}</b><span class="hpx-sr">${stars}</span></a><small class="hpx-nx">${A.rankNext(R)}</small>`);
+  /* dòng phụ cạnh vòng XP: bỏ "Chuỗi · Hạng" (đã có ở thẻ) và giữ dòng trình độ */
+  const sub = $('.goal .mute', hero);
+  if (sub) { const br = sub.querySelector('br'); if (br) { while (sub.firstChild && sub.firstChild !== br) sub.removeChild(sub.firstChild); br.remove(); } }
+  const stat = (h, ic, n, lab) => `<a href="#${h}"><b><span aria-hidden="true">${ic}</span> ${n}</b><small>${lab}</small></a>`;
+  const side = document.createElement('div'); side.className = 'hpx-side';
+  side.innerHTML = `<div class="hpx-st">${stat('goals', '🔥', A.streak(), 'ngày liền')}${stat('badges', '🏅', `${R.n}<small>/${R.total}</small>`, 'thành tựu')}${stat('nhiemvu', '✨', R.exp.toLocaleString('vi'), 'EXP')}${stat('progress', '📚', A.knownCount(P).toLocaleString('vi'), 'từ đã thuộc')}</div>
+    <a class="hpx-big" href="#badges"><span class="hpx-bl">🏆 Thành tựu lớn nhất</span><span class="hpx-bs">${big.length ? big.map(x => { const t = tierOf(x[0]); return `<span class="hpx-b rkm-r${t}" title="${esc(x[1] + ' · ' + ATIER[t][1])}"><span class="lp-mi mt${TIERFX[t] ? ' rx' + TIERFX[t] : ''}">${catOf[x[0]] || '🏅'}</span><small>${esc(x[1])}</small></span>`; }).join('') : `<small class="hpx-b0">${kid ? 'Bé chưa có thành tựu nào. Học bài đầu tiên để mở thành tựu nhé!' : 'Bạn chưa có thành tựu nào. Học bài đầu tiên để mở thành tựu nhé!'}</small>`}</span><span class="hpx-go" aria-hidden="true">›</span></a>`;
+  hero.insertBefore(side, main.nextSibling);
+}
+const oRender3 = A.render;
+A.render = async function () { const r = await oRender3.apply(this, arguments); try { if ((A.current || {}).name === 'home') homePro(); } catch (e) { console.warn(e); } return r; };
 setTimeout(applyBg, 0);
 if (A.channel) setTimeout(() => { try { if ((A.seededFromMain || A.mergedFromMain) && !localStorage.getItem('lingoengo.betaseen')) { localStorage.setItem('lingoengo.betaseen', '1'); A.toast('Bản BETA dùng chung tiến độ với bản chính. Đăng nhập cùng tài khoản là đồng bộ trên mọi máy.'); } } catch (e) { } }, 1800);
 })();
