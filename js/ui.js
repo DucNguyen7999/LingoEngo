@@ -57,7 +57,8 @@ A.page = function (view, o) {
   view.innerHTML = `${cr ? `<nav class="crumb">${cr}</nav>` : ''}<div class="hd"><div><h1>${esc(o.title)}</h1>${o.sub ? `<p>${esc(o.sub)}</p>` : ''}</div>${o.actions ? `<div class="row">${o.actions}</div>` : ''}</div><div class="pb"></div>`;
   return view.querySelector('.pb');
 };
-A.bar = (n, t) => `<div class="bar" role="progressbar" aria-valuenow="${Math.round(100 * n / (t || 1))}" aria-valuemin="0" aria-valuemax="100"><i style="width:${t ? Math.min(100, 100 * n / t) : 0}%"></i></div>`;
+/* 4.2.1: đã có tiến độ (dù rất nhỏ, vd. 12/5.699 từ) thì thanh vẫn hiện một chấm, không trông như chưa học gì */
+A.bar = (n, t) => { const p = t ? Math.min(100, 100 * n / t) : 0; return `<div class="bar" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p > 0 && p < 2 ? 2 : p}%"></i></div>`; };
 A.spk = (text, g, label) => `<button class="spk" data-say="${esc(text)}"${g ? ` data-g="${g}"` : ''} aria-label="${esc(label || 'Nghe: ' + text)}">${A.ic('speaker')}</button>`;
 A.toast = function (msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(A._tt); A._tt = setTimeout(() => t.classList.remove('on'), ms || 2600); };
 A.modal = function (html, onOpen) {

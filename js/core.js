@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '4.2.0', build: '261214.1', channel: window.LE_CHANNEL || '' };
+const App = window.App = { routes: {}, ver: '4.2.1', build: '261215.1', channel: window.LE_CHANNEL || '' };
 if (App.channel) App.ver += '-' + App.channel + '.' + (window.LE_BETA || 1);
 const D = window.D = window.D || {};
 
@@ -101,7 +101,7 @@ App.need = function (...names) {
     if (D[n]) return D[n];
     if (!loading[n]) loading[n] = new Promise((ok, fail) => {
       const s = document.createElement('script'); s.src = `data/${n}.js?v=${App.build}`;
-      s.onload = () => D[n] ? ok(D[n]) : fail(new Error(n)); s.onerror = () => { delete loading[n]; fail(new Error('Không tải được dữ liệu ' + n)); };
+      s.onload = () => { if (D[n] && App.onData) try { App.onData(n, D[n]); } catch (e) { } D[n] ? ok(D[n]) : fail(new Error(n)); }; s.onerror = () => { delete loading[n]; fail(new Error('Không tải được dữ liệu ' + n)); };
       document.head.appendChild(s);
     });
     return loading[n];

@@ -16,7 +16,7 @@ const look = k => {
   const g = st[2].map(c => (A.festInk ? A.festInk(c, '#ffffff', '#000000', 4.6) : c));
   return { bg: `linear-gradient(135deg,${g[0]},${g[1]} 55%,${g[2]})`, font: FONT[st[0]] || 'LE Serif', hi: st[3] };
 };
-const vnD = s => (s ? +s.slice(8, 10) + '/' + +s.slice(5, 7) : '');
+const vnD = s => (s ? (A.lang && A.lang() === 'en' ? +s.slice(8, 10) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+s.slice(5, 7) - 1] : +s.slice(8, 10) + '/' + +s.slice(5, 7)) : '');
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /* ---------- danh sách dịp ---------- */
@@ -38,7 +38,7 @@ function festPage(view, k) {
   A.remember && A.remember('lehoi-' + k, 'Từ vựng ' + f[2]);
   const L = look(k), ev = f[8];
   const b = A.page(view, { crumbs: [['home', 'Hôm nay'], ['lehoi', 'Từ vựng lễ hội']], title: `${f[1]} Từ vựng ${f[2]}`, sub: `${ws.length} từ đúng chủ đề, mỗi từ có câu ví dụ. Bấm thẻ để nghe từ, bấm 🔊 để nghe cả câu.` });
-  const head = () => { const G = got(k); return `<div><small>${f[1]} ${esc(f[2])}</small><b class="lhhi" lang="en" style="font-family:'${L.font}',var(--ff,system-ui)">${esc(L.hi)}</b><span class="lhbar"><i style="width:${Math.round(100 * G.length / ws.length)}%"></i></span><span class="lhst">Đã thuộc <b>${G.length}/${ws.length}</b> từ${G.length >= ws.length ? ' · 🏆 Thuộc hết bộ này!' : ''}</span></div><span class="lhbig" aria-hidden="true">${f[1]}</span>`; };
+  const head = () => { const G = got(k); return `<div><small>${f[1]} ${esc(f[2])}</small><b class="lhhi" lang="en" style="font-family:'${L.font}',var(--ff,system-ui)">${esc(L.hi)}</b><span class="lhbar"><i style="width:${Math.round(100 * G.length / ws.length)}%"></i></span><span class="lhst">${A.t('Đã thuộc', 'Learned')} <b>${G.length}/${ws.length}</b> ${A.t('từ', 'words')}${G.length >= ws.length ? ' · 🏆 Thuộc hết bộ này!' : ''}</span></div><span class="lhbig" aria-hidden="true">${f[1]}</span>`; };
   const card = (w, i, ok) => `<div class="lwc${ok ? ' ok' : ''}" data-i="${i}"><button class="lwm" data-say="${esc(w[0])}" aria-label="Nghe ${esc(w[0])}"><span class="lwe" aria-hidden="true">${w[2]}</span><b lang="en">${esc(w[0])}</b><small>${esc(w[1])}</small></button><p class="lwx"><span lang="en">${esc(w[3])}</span>${A.spk(w[3], '', 'Nghe câu ví dụ')}</p><span class="lwk" title="Đã thuộc" aria-label="Đã thuộc">✓</span></div>`;
   b.innerHTML = `<section class="lhh" style="--lb:${L.bg}">${head()}</section>
     <div class="row lhact"><button class="btn" data-a="quiz">🎯 Đố nhanh 10 câu</button><button class="btn soft" data-a="card">🃏 Thẻ lật</button>${ev ? `<a class="btn ghost" href="#event-${esc(ev)}">🏅 Nhiệm vụ sự kiện</a>` : ''}<a class="btn ghost" href="#lehoi">🎉 Dịp khác</a></div>

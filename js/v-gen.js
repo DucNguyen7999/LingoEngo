@@ -25,7 +25,8 @@ const FAM = [
 ].map(([id, ico, vn, en, ids]) => ({ id, ico, vn, en, t: ids.split(' ').map(x => x.split('.').map(Number)) }));
 A.vocabFam = FAM;
 const famOf = (li, ti) => FAM.find(f => f.t.some(([a, b]) => a === li && b === ti));
-const lvChip = li => `<span class="chip" style="background:${LVL[li][1]};color:#fff">${LVL[li][0]}</span>`;
+const lvN = li => LVL[li][0] === 'CN' && A.lang && A.lang() === 'en' ? 'SP' : LVL[li][0];
+const lvChip = li => `<span class="chip" style="background:${LVL[li][1]};color:#fff">${lvN(li)}</span>`;
 /* 4.1.0: cấp CEFR thật của từng từ (data/cefr.js: CEFR-J Wordlist 1.5 + Octanove C1/C2; từ không có trong danh sách thì ước tính).
    Chủ đề hiện cấp theo từ bên trong (vd. "A2–B1"); lọc "Theo cấp độ" và từ mới mỗi ngày dùng cấp thật này. Mã tiến độ v:<cấp>.<chủ đề>.<từ> giữ nguyên. */
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], CEFR_C = ['#16a34a', '#0891b2', '#2563eb', '#7c3aed', '#be123c', '#9d174d'];
@@ -249,16 +250,27 @@ function dlgPlay(view, li, di) {
   const b = A.page(view, { crumbs: CR.concat([['dlg', 'Hội thoại'], ['dlg-' + li, lv.vn]]), title: d.vn, sub: `${d.en} · ${d.setting}` });
   let hideEN = false, hideVN = false, me = null;
   const lines = d.lines.map(x => ({ r: x[0], text: x[1], vn: x[2], g: (d.roles[x[0]] || ['', 'F'])[1] }));
+  /* 4.2.1: bài được tính là đã học khi đã nghe đủ mọi câu, bằng bất kỳ cách nào: "Nghe cả bài", bấm 🔊 từng câu,
+     hoặc nghe dở rồi lúc khác nghe nốt (câu đã nghe nhớ trên máy theo từng người học, xong bài thì xoá).
+     Trước đây chỉ tính khi nghe liền một lượt cả bài hoặc đóng vai xong. */
+  const hk = `le.dlh.${(A.prof() || {}).id || ''}.${li}.${di}`;
+  let heard; try { heard = new Set(JSON.parse(localStorage.getItem(hk) || '[]')); } catch (e) { heard = new Set(); }
+  const hear = i => {
+    if (!(i >= 0 && i < lines.length) || heard.has(i) || A.P().done[`dlg:${li}.${di}`]) return;
+    heard.add(i);
+    if (heard.size >= lines.length) { markDone(); try { localStorage.removeItem(hk); } catch (e) { } }
+    else try { localStorage.setItem(hk, JSON.stringify([...heard])); } catch (e) { }
+  };
   const draw = () => {
     b.innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn" id="pa">${A.ic('play')} Nghe cả bài</button><button class="btn ghost" id="ps">${A.ic('stop')} Dừng</button>
       <div class="seg"><button id="hE" aria-pressed="${hideEN}">Che tiếng Anh</button><button id="hV" aria-pressed="${hideVN}">Che tiếng Việt</button></div></div>
       <div class="panel"><b>Đóng vai:</b> chọn nhân vật của bạn — máy đọc lời người kia, đến lượt bạn thì nói vào micro. <div class="row" style="margin-top:8px">${roles.map(r => `<button class="btn sm ${me === r ? '' : 'soft'}" data-role="${r}">${esc(d.roles[r][0])} (${d.roles[r][1] === 'M' ? 'nam' : 'nữ'})</button>`).join('')}${me ? '<button class="btn sm ghost" data-role="">Thôi đóng vai</button>' : ''}</div><div id="rp" class="said"></div></div>
       <div class="chat${hideEN ? ' hideen' : ''}">${lines.map((x, i) => `<div class="bub${roles.indexOf(x.r) % 2 ? ' r' : ''}" data-i="${i}"><div class="av" style="background:${avc[roles.indexOf(x.r) % 4]}">${esc((d.roles[x.r] || [x.r])[0].slice(0, 2))}</div><div class="tx"><div class="en">${esc(x.text)}</div>${hideVN ? '' : `<div class="vi">${esc(x.vn)}</div>`}<div class="row" style="margin-top:4px">${A.spk(x.text, x.g)}</div></div></div>`).join('')}</div>`;
-    $('#pa', b).onclick = () => { A.sayLines(lines, i => { $$('.bub', b).forEach(x => x.classList.toggle('now', +x.dataset.i === i)); const cur = $(`.bub[data-i="${i}"]`, b); cur && cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }).then(full => { if (full) markDone(); }); };
+    $('#pa', b).onclick = () => { let last = -1; A.sayLines(lines, i => { if (last >= 0) hear(last); last = i; $$('.bub', b).forEach(x => x.classList.toggle('now', +x.dataset.i === i)); const cur = $(`.bub[data-i="${i}"]`, b); cur && cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }).then(full => { if (full) markDone(); }); };
     $('#ps', b).onclick = () => A.stopLines();
     $('#hE', b).onclick = () => { hideEN = !hideEN; draw(); }; $('#hV', b).onclick = () => { hideVN = !hideVN; draw(); };
     b.querySelectorAll('[data-role]').forEach(x => x.onclick = () => { me = x.dataset.role || null; draw(); if (me) roleplay(); });
-    b.querySelector('.chat').onclick = e => { const t = e.target.closest('.bub'); if (t && hideEN) t.classList.toggle('show'); };
+    b.querySelector('.chat').onclick = e => { const t = e.target.closest('.bub'); if (t && e.target.closest('[data-say]')) hear(+t.dataset.i); if (t && hideEN) t.classList.toggle('show'); };
   };
   const markDone = () => { const P = A.P(), k = `dlg:${li}.${di}`; if (!P.done[k]) { P.done[k] = { score: 1, total: 1, best: 1, at: A.dayKey() }; A.addXP(15); A.save(); A.checkBadges(); } };
   async function roleplay() {

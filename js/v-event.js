@@ -52,7 +52,7 @@ const words = k => { const w = ((window.D || {}).festw || {})[k]; if (w && w.len
 A.evWords = words;
 const got = k => { const P = A.P(); P.fw = P.fw || {}; return (P.fw[k] = P.fw[k] || []); };
 const dB = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
-const vnD = s => (s ? +s.slice(8, 10) + '/' + +s.slice(5, 7) : '');
+const vnD = s => (s ? (A.lang && A.lang() === 'en' ? +s.slice(8, 10) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+s.slice(5, 7) - 1] : +s.slice(8, 10) + '/' + +s.slice(5, 7)) : '');
 const doy = () => { const d = new Date(), s = new Date(d.getFullYear(), 0, 0); return Math.floor((d - s) / 864e5); };
 const say = t => { try { A.say(t); } catch (e) { } };
 const isKid = () => { try { return A.achMode ? A.achMode(A.P()) === 'kid' : false; } catch (e) { return false; } };
@@ -174,7 +174,7 @@ A.evCardBits = c => {
   const prog = c.live ? `🎯 Nhiệm vụ sự kiện ${n}/${L.length} · +${EV.m} EXP mỗi nhiệm vụ` : `🎮 Chưa tới ngày sự kiện: chơi thử được, nhiệm vụ tính khi sự kiện bắt đầu`;
   const bar = c.live ? `<div class="fpr"><span class="fprt">🎯 Nhiệm vụ ${n}/${L.length}</span><span class="fbar" aria-hidden="true"><i style="width:${Math.round(100 * n / L.length)}%"></i></span><a class="fgo2" href="#sukien-${k}">Vào sự kiện ›</a></div>`
     : `<div class="fpr"><span class="fprt">🎮 Chơi thử${c.start ? ` · nhiệm vụ tính từ ${vnD(c.start)}` : ''}</span><a class="fgo2" href="#sukien-${k}">Vào ›</a></div>`;
-  return { cd: cd ? `<span class="fcd">${esc(cd)}</span>` : '', acts, pill, prog: `<span class="fprog">${esc(prog)}</span>`, bar, short: cdShort(c) };
+  return { cd: cd ? `<span class="fcd">${esc(cd)}</span>` : '', acts, pill, prog: `<span class="fprog">${esc(prog)}</span>`, bar, short: cdShort(c), n: c.live ? n : null, z: L.length, live: !!c.live, gift: c.live && !gOpen };
 };
 /* số nhiệm vụ sự kiện đã xong (cho thanh chọn ở trang Nhiệm vụ & EXP) */
 A.evMissionsInfo = () => { const c = A.evHome(); if (!c || !c.live) return null; const L = missions(c); return { c, n: L.filter(m => m.ok).length, z: L.length }; };
@@ -450,7 +450,7 @@ A.route('sukien', async (view, args) => {
   const msg = A.festMsg ? A.festMsg(k) : '';
   let wd = A.festWordsToday ? A.festWordsToday(k, 6) : []; if (!wd.length) wd = W.slice(0, 6);
   b.innerHTML = `<section class="skh" style="${L.vars}"><div class="skhx" aria-hidden="true">${tw}</div><a class="skhh" href="#home">🏠 Trang chủ</a>
-      <div class="skht"><small>${esc(f[2])}${c.start ? ` · ${vnD(c.start)}${c.end ? ' – ' + vnD(c.end) : ''}` : ''}</small><b class="skhi" lang="en">${esc(L.hi)}</b>
+      <div class="skht"><small><span>${esc(f[2])}</span>${c.start ? ` · ${vnD(c.start)}${c.end ? ' – ' + vnD(c.end) : ''}` : ''}</small><b class="skhi" lang="en">${esc(L.hi)}</b>
       ${msg ? `<span class="skhm">${esc(msg)}</span>` : ''}<span class="skcd2">${esc(cdText(c))}</span><span class="skhs">${esc(statusLine(c))}</span></div><span class="skhe" aria-hidden="true">${sc[1]}</span></section>
     ${mCard(c)}
     <div class="ska" role="group" aria-label="Hoạt động sự kiện">${tiles.map(([a, e, t, s]) => `<button type="button" class="skab${a === 'deco' ? ' on' : ''}" data-act="${a}"${a === 'deco' ? ' aria-pressed="true"' : ''}><span class="skai" aria-hidden="true">${e}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>
