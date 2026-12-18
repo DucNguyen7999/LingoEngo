@@ -1,19 +1,22 @@
-# Lingo Engo – Tự học tiếng Anh · Web app 4.2.1
+# Lingo Engo – Tự học tiếng Anh · Web app 4.2.2
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.1 (14/12/2026, build 261214.13)
+## Có gì mới ở 4.2.2 (18/12/2026, build 261218.1)
+- 📴 Học không cần mạng chắc chắn hơn: cài app ra màn hình chính và mở lên một lần (có mạng) là app lưu toàn bộ bài học, hình, phông chữ và thư viện đăng nhập vào máy. Từ đó mở app khi không có mạng vẫn học bình thường, tiến độ lưu trên máy. Lần đầu lưu xong app báo "Đã lưu bài học vào máy".
+- 📶 Có mạng lại là app tự làm ngay, không cần mở lại: kiểm tra và tải bài học, bản mới; đồng bộ phần đã học lúc không có mạng lên tài khoản. Mất mạng hay có mạng lại đều có thông báo ngắn.
+- ⚙️ Cài đặt › Tiến độ của bạn được lưu ở đâu? có thêm dòng "Học khi không có mạng" cho biết máy đã lưu đủ bài học chưa. App cũng xin trình duyệt giữ dữ liệu, không tự xoá khi máy đầy bộ nhớ.
+
+## Có gì mới ở 4.2.1 (15/12/2026, build 261215.1)
 - 🏅 Thành tựu xếp thành chuỗi 5 bậc: mỗi loại (chuỗi ngày, giờ học, từ vựng, luyện nói, IELTS…) có đủ Thường → Hiếm → Sử thi → Truyền kỳ → Thần thoại, tên ghi rõ bậc (ví dụ Chuỗi lửa Thường … Chuỗi lửa Thần thoại). Bổ sung bậc còn thiếu, sửa các mốc bị ngược (mốc khó mà xếp bậc thấp hơn mốc dễ), bỏ thành tựu trùng nhau. Thành tựu lẻ (Cú đêm, Chim sớm…) giữ nguyên. Người lớn có 248 thành tựu, trẻ em 215.
 - 🪜 Hạng và sao đã đạt được giữ nguyên. Các mốc trung gian cũ được gộp vào chuỗi nên số thành tựu hiển thị có thể giảm (trang Thành tựu có dòng giải thích trong 14 ngày); mốc mới mà bạn đã đủ điều kiện được mở lặng lẽ, không bắn thông báo. Số thành tựu cần cho mỗi hạng của bé tăng theo bộ mới (Sắt 7 … Huyền Thoại 155).
 - 📚 Trang Thành tựu › Theo nhóm: mỗi chuỗi một hàng 5 huy chương, có mốc đang làm và thanh tiến độ; bấm huy chương để xem điều kiện. Tên gọi thống nhất: Thành tựu là phần tính vào hạng; Huy hiệu là đồ sưu tầm không tính vào hạng (sự kiện, tháng, chiến công hiếm, thử thách hiếm, nỗ lực EXP, kỹ năng trong ngày), nay ở tab riêng "🏵 Huy hiệu". "Huyền Thoại" chỉ còn là tên hạng cao nhất.
-- 🏠 Trang chủ gọn hơn: thẻ hồ sơ ngắn lại, bỏ hình hạng dưới ảnh đại diện; thay "3 thành tựu lớn nhất" bằng 3 ô trưng bày, bấm vào ô để tự chọn thành tựu hoặc huy hiệu đã đạt (bấm lại để đổi hoặc bỏ trống). Thanh sự kiện to hơn, có tiến độ nhiệm vụ sự kiện và quà hôm nay.
 - 📅 Phần "Hôm nay" ở Trang chủ có 3 tab Ngày / Tuần / Tháng: Ngày là 3 việc chính và nhiệm vụ ngày; Tuần có dải 7 ngày và các nhiệm vụ tuần còn thiếu; Tháng có số ngày đã học, số ngày lỡ và nhiệm vụ tháng còn thiếu.
 - 🩹 Học bù: hôm nào học đủ gấp đôi mục tiêu XP thì được bù 1 ngày đã lỡ trong tháng này (mỗi ngày bù được 1 lần). Ngày bù tính cho nhiệm vụ "Học N ngày" của tuần và tháng, không nối lại chuỗi ngày liên tiếp.
 - 🧭 Khu học ở Trang chủ chỉ còn tiêu đề và chuyển xuống dưới Luyện thêm; Luyện thêm gọn thành 3 ô. Ô "Huy hiệu" ở đầu Hồ sơ người học đổi tên thành "Thành tựu".
 - 🪪 Hồ sơ người học bỏ mục "Hành trình chinh phục" và "Thành tựu" (trùng với trang Thành tựu & hạng). Bấm ô Thành tựu hoặc ô Hạng ở đầu hồ sơ là mở thẳng trang Thành tựu. Các trang Tiến độ, Học, Luyện tập, Cài đặt khi mở từ một nút trong trang (ví dụ ô chỉ số ở thẻ hồ sơ) cũng có nút "Quay về"; mở từ thanh dưới hay menu thì không cần.
 - 🎊 Lựa chọn mới "Theo giao diện sự kiện" (Hồ sơ người học › Ảnh đại diện, bìa & màu nền, mặc định bật): khi có sự kiện như Giáng sinh, Tết…, bìa thẻ chào và màu nền app tự đổi theo giao diện sự kiện, kể cả khi bạn đã chọn màu riêng; hết sự kiện thì về lại màu bạn chọn. Thanh sự kiện ở Trang chủ chuyển xuống ngay dưới thẻ hồ sơ.
 - 🏠 Thẻ chào ở Trang chủ giờ là thẻ hồ sơ của bạn (giống HanyuPro): ảnh đại diện có khung, hạng và sao, việc còn thiếu để lên sao, 4 chỉ số (chuỗi ngày, thành tựu, EXP, từ đã thuộc) và 3 ô trưng bày thành tựu, huy hiệu do bạn chọn. Bấm ảnh để mở Hồ sơ người học, bấm hạng hoặc thành tựu để mở trang Thành tựu. Trên máy tính, chỉ số và thành tựu nằm ở cột phải.
-- 🪪 Hồ sơ người học gọn hơn, thành tựu không còn lặp lại: mục Thành tựu chỉ giữ tổng số, số theo 5 độ hiếm, huy hiệu mới đạt và nút "Mở trang Thành tựu". Danh sách sắp mở khoá, gợi ý thành tựu và từng huy hiệu giới hạn nằm ở trang Thành tựu. Ô Chinh phục tiếp theo bỏ dòng "Gần nhất", nút dẫn thẳng tới trang Thành tựu.
 - 📚 Thành tựu: bỏ danh sách dọc bị lặp với 5 ô độ hiếm. Giờ 5 ô (Thường, Hiếm, Sử thi, Truyền kỳ, Thần thoại) chính là nút mở/đóng: mặc định thu gọn hết, bấm một ô để xem thành tựu của độ hiếm đó, bấm lại để đóng. Xem "Theo nhóm" cũng vậy, các nhóm là hàng nút gọn.
 - 🪪 Hồ sơ người học: các mục lớn (Hành trình chinh phục, Trình độ, Huy hiệu, Bộ sưu tập khung, Tài khoản & dữ liệu) thu gọn được, bấm tiêu đề hoặc nút ⌄; app nhớ mục nào bạn đã thu gọn.
 - 📚 Trang Thành tựu & hạng gọn hơn nhiều: mỗi phần đóng/mở được (bấm vào tiêu đề). Lộ trình sao chỉ mở sẵn mốc đang làm, các mốc khác thu thành một dòng có số thành tựu và EXP cần; phần giải thích EXP gom vào nút "ⓘ Cách tính EXP".
@@ -24,7 +27,6 @@ Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA)
 - 🌐 Câu đố ở giao diện English hỏi bằng tiếng Anh (ví dụ Which word means "…"?) nhưng vẫn giữ nghĩa tiếng Việt của từ; nhiệm vụ thống nhất gọi là "mission".
 - 📱 Chữ tiếng Anh dài không còn bị cắt trên điện thoại (thẻ Hồ sơ người học, hành trình 12 hạng, nút, ô hoạt động sự kiện); ngày ở trang sự kiện viết kiểu tiếng Anh (6 Mar – 8 Mar).
 - 🔧 Huy hiệu sự kiện ghi đúng "xong 7 nhiệm vụ sự kiện" (trước ghi nhầm 4). Tiêu đề mục có nút dài (ví dụ "Học đủ 24 từ có câu ví dụ") tự xuống dòng thay vì bị cắt, ở cả giao diện tiếng Việt.
-- 🗺️ Hồ sơ người học › Hành trình chinh phục: trên máy tính hiện đủ 12 hạng thành 2 hàng (trước đây bị khuất, không cuộn được); trên điện thoại có nút ‹ › để xem hạng trước và sau.
 - 🖼️ Bộ sưu tập khung gọn hơn: chọn theo loại (Đã mở, Theo hạng, Thành tựu, Dịp lễ, Tháng, Hiếm, Thử thách, Công sức), mỗi lúc chỉ hiện một loại; "Đã mở" gom mọi khung bạn có để đổi khung nhanh.
 - ⛰ Thử thách hiếm (tab mới "Hiếm" ở trang Nhiệm vụ): 10 thử thách cày lâu dài như Người sắt, Chuỗi hoàn hảo, Thợ săn từ, Giọng vàng, Trí nhớ kim cương, Không tì vết, Kỳ thủ, Đồng hồ cát, Bốn mùa, Cúp vàng. Mỗi thử thách 3 bậc: +80, +160, +300 EXP; bậc III tặng khung và huy hiệu hiếm. Bé có mốc nhẹ hơn.
 - ⚒️ 6 khung Công sức mở theo tổng EXP, không theo hạng (giống khung theo Lv của HanyuPro): Đồng xu 1.000, Ngọn đuốc 3.000, Pha lê 6.000, Phượng hoàng 12.000, Thiên hà 20.000, Nhật nguyệt 32.000 EXP (bé cần một nửa).
