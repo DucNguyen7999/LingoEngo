@@ -2,7 +2,8 @@
 
 Lingo Engo (trước đây là EngNest) là ứng dụng web cài được (PWA) chuyển toàn bộ nội dung sổ Excel "Tự học tiếng Anh" V7.3.0. Có 3 khu: 🧸 Trẻ em, 🎓 Phổ thông & Đi làm và 🎯 IELTS Academic.
 
-## Có gì mới ở 4.2.2 (18/12/2026, build 261218.1)
+## Có gì mới ở 4.2.2 (18/12/2026, build 261218.2)
+- 📥 Lưu bài học về máy theo từng phần giống HanyuPro: khung app lưu trước, dữ liệu bài học, hình, phông lưu dần từng nhóm nhỏ, phần nào xong giữ luôn. Mạng yếu hoặc đóng app giữa chừng thì lần mở sau tải tiếp phần còn thiếu, không phải tải lại từ đầu. Trang chủ có thanh "Đang lưu bài học về máy" kèm phần trăm cho tới khi lưu đủ.
 - 📴 Học không cần mạng chắc chắn hơn: cài app ra màn hình chính và mở lên một lần (có mạng) là app lưu toàn bộ bài học, hình, phông chữ và thư viện đăng nhập vào máy. Từ đó mở app khi không có mạng vẫn học bình thường, tiến độ lưu trên máy. Lần đầu lưu xong app báo "Đã lưu bài học vào máy".
 - 📶 Có mạng lại là app tự làm ngay, không cần mở lại: kiểm tra và tải bài học, bản mới; đồng bộ phần đã học lúc không có mạng lên tài khoản. Mất mạng hay có mạng lại đều có thông báo ngắn.
 - ⚙️ Cài đặt › Tiến độ của bạn được lưu ở đâu? có thêm dòng "Học khi không có mạng" cho biết máy đã lưu đủ bài học chưa. App cũng xin trình duyệt giữ dữ liệu, không tự xoá khi máy đầy bộ nhớ.

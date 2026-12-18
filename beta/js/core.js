@@ -2,7 +2,7 @@
    © Duc Nguyen. Chạy được trên hosting tĩnh (có offline), khi bấm đúp index.html, và trong trang claude.ai. */
 (function () {
 'use strict';
-const App = window.App = { routes: {}, ver: '4.2.2', build: '261218.1', channel: window.LE_CHANNEL || '' };
+const App = window.App = { routes: {}, ver: '4.2.2', build: '261218.2', channel: window.LE_CHANNEL || '' };
 if (App.channel) App.ver += '-' + App.channel + '.' + (window.LE_BETA || 1);
 const D = window.D = window.D || {};
 
@@ -687,25 +687,51 @@ App.boot = function () {
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !framed && !/claude|anthropic/.test(location.hostname)) {
     /* 3.8.2: tự cập nhật — hỏi bản mới khi mở app, khi quay lại app và mỗi 30 phút; có bản mới thì tải lại (lúc app đang ẩn thì tải lại ngay, đang học thì hiện nút) */
     const ctl0 = navigator.serviceWorker.controller, hadCtl = !!ctl0 && ctl0.scriptURL === new URL('sw.js', location.href).href; /* 4.0.0: trang beta lần đầu do SW bản chính điều khiển → không báo "bản mới" */
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
-      const chk = () => { if (navigator.onLine !== false) reg.update().catch(() => { }); };
-      setInterval(chk, 30 * 60 * 1000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
-      /* 4.2.2: vừa có mạng lại → hỏi ngay có bài / bản mới không (không đợi 30 phút) */
-      addEventListener('online', () => setTimeout(chk, 1500));
-    }).catch(() => { });
-    /* 4.2.2: xin trình duyệt giữ dữ liệu app (không tự xoá khi máy đầy bộ nhớ) */
-    try { navigator.storage && navigator.storage.persist && navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
-    /* 4.2.2: hỏi service worker đã lưu đủ bài học trên máy chưa (trang Cài đặt hiển thị) */
     const tt = (vi, en) => App.t ? App.t(vi, en) : vi;
-    App.offline = { ready: !!hadCtl, have: 0, total: 0 };
-    App.offlineCheck = () => { const c = navigator.serviceWorker.controller; if (c) c.postMessage({ t: 'offst' }); };
+    /* 4.2.2-beta.2: theo dõi việc lưu bài học về máy (giống HanyuPro): trang chủ hiện thanh tiến độ cho tới khi lưu đủ,
+       mỗi lần mở app tải bù tệp còn thiếu; lưu đủ lần đầu thì báo "Đã lưu bài học vào máy". */
+    const OKK = 'lingoengo.offmsg' + (App.channel ? '.' + App.channel : '');
+    let REG = null, filled = false, pollT = 0, polls = 0;
+    App.offline = { ready: !!hadCtl, have: 0, total: 0, known: false };
+    App.offlineCheck = () => {
+      const r = REG, w = r && (r.installing || r.waiting || r.active);
+      if (!w) return;
+      if (r.active && w === r.active && !filled && App.offline.known && !App.offline.ready && navigator.onLine !== false) { filled = true; w.postMessage({ t: 'fill' }); }
+      else w.postMessage({ t: 'offst' });
+    };
+    const paintOff = () => {
+      const v = document.getElementById('view'), o = App.offline, cur = (App.current || {}).name;
+      let bar = v && v.querySelector('.offbar');
+      if (!v || o.ready || cur !== 'home') { bar && bar.remove(); return; }
+      if (!bar) { bar = document.createElement('div'); bar.className = 'offbar panel'; bar.setAttribute('data-noi18n', ''); v.insertBefore(bar, v.firstChild); }
+      const pct = o.total ? Math.round(o.have * 100 / o.total) : 0;
+      bar.innerHTML = `<b>⏳ ${tt('Đang lưu bài học về máy để học không cần mạng', 'Saving lessons to this device for offline use')}${o.total ? ` · ${pct}%` : ''}</b><div class="bar" style="margin:6px 0"><i style="width:${pct}%"></i></div><small class="mute">${navigator.onLine === false ? tt('Đang không có mạng: có mạng lại app tự tải tiếp.', 'You are offline: it continues when you are back online.') : tt('Giữ app mở và có mạng thêm một lúc. Lưu xong, lần sau mở app không cần mạng.', 'Keep the app open and online a little longer. Once saved, the app opens without internet.')}</small>`;
+    };
+    App.paintOff = paintOff;
+    const poll = () => { clearTimeout(pollT); App.offlineCheck(); paintOff(); if (!App.offline.ready && polls++ < 600) pollT = setTimeout(poll, 2000); };
     navigator.serviceWorker.addEventListener('message', e => {
       const d = e.data; if (!d || d.t !== 'offst') return;
-      App.offline = { ready: d.have >= d.total, have: d.have, total: d.total };
-      if (App.offline.ready) try { localStorage.setItem('lingoengo.offok' + (App.channel ? '.' + App.channel : ''), d.v); } catch (er) { }
+      const was = App.offline.ready;
+      App.offline = { ready: d.have >= d.total, have: d.have, total: d.total, known: true };
+      paintOff();
+      if (App.offline.ready) {
+        let seen = true; try { seen = !!localStorage.getItem(OKK); localStorage.setItem(OKK, '1'); } catch (er) { }
+        /* báo 1 lần khi lần đầu lưu đủ; đợi thông báo khác (thành tựu…) tắt rồi mới báo, để không bị đè */
+        if (!seen) { let n = 0; const show = () => { const t = document.getElementById('toast'); if (t && t.classList.contains('on') && n++ < 12) return setTimeout(show, 1500); App.toast(tt('✅ Đã lưu bài học vào máy · từ giờ mở app học được cả khi không có mạng', '✅ Lessons saved on this device · from now on the app works without internet'), 5000); }; show(); }
+      } else if (was) poll();
     });
-    setTimeout(App.offlineCheck, 1500);
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      REG = reg;
+      const chk = () => { if (navigator.onLine !== false) reg.update().catch(() => { }); };
+      setInterval(chk, 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) { chk(); if (!App.offline.ready) { filled = false; poll(); } } });
+      /* 4.2.2: vừa có mạng lại → hỏi ngay có bài / bản mới không (không đợi 30 phút), tải bù tệp còn thiếu */
+      addEventListener('online', () => setTimeout(() => { chk(); filled = false; poll(); }, 1500));
+      polls = 0; setTimeout(poll, 600);
+    }).catch(() => { });
+    addEventListener('hashchange', () => setTimeout(paintOff, 350));
+    /* 4.2.2: xin trình duyệt giữ dữ liệu app (không tự xoá khi máy đầy bộ nhớ) */
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
     /* báo khi mất mạng / có mạng lại: học tiếp bình thường, tiến độ lưu trên máy rồi tự đồng bộ */
     const offMsg = () => App.toast(tt('📴 Đang không có mạng · vẫn học bình thường, tiến độ lưu trên máy và tự đồng bộ khi có mạng lại', '📴 You are offline · keep learning, progress is saved on this device and syncs when you are back online'), 4500);
     addEventListener('offline', offMsg);
@@ -714,13 +740,7 @@ App.boot = function () {
     let reloading = false;
     const doReload = () => { if (reloading) return; reloading = true; App.save(true); location.reload(); };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadCtl) { /* lần cài đầu tiên: không cần tải lại; báo đã lưu bài học để dùng không cần mạng */
-        setTimeout(() => { App.offlineCheck(); let k = 'lingoengo.offmsg' + (App.channel ? '.' + App.channel : ''), seen = true; try { seen = !!localStorage.getItem(k); localStorage.setItem(k, '1'); } catch (er) { }
-          /* đợi thông báo khác (thành tựu…) tắt rồi mới báo, để không bị đè */
-          let n = 0; const show = () => { const t = document.getElementById('toast'); if (t && t.classList.contains('on') && n++ < 12) return setTimeout(show, 1500); App.toast(tt('✅ Đã lưu bài học vào máy · từ giờ mở app học được cả khi không có mạng', '✅ Lessons saved on this device · from now on the app works without internet'), 5000); };
-          if (!seen) show(); }, 800);
-        return;
-      }
+      if (!hadCtl) { setTimeout(() => { polls = 0; poll(); }, 300); return; } /* lần cài đầu tiên: không cần tải lại */
       if (document.hidden) return doReload();
       const t = document.createElement('div'); t.className = 'updbar';
       t.innerHTML = '<span>✨ Đã có bản Lingo Engo mới.</span><button class="btn sm">Cập nhật ngay</button>';
