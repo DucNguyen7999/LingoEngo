@@ -226,11 +226,27 @@ A.fire.ai = async (prompt, o = {}) => {
   throw last || aiE('off');
 };
 /* đã đăng nhập từ trước → tự đồng bộ khi mở app */
-setTimeout(async () => {
+let booted = false, booting = false, curU = null;
+async function fireBoot() {
+  if (booted || booting) return; booting = true;
   try {
     await load();
     F.au.getRedirectResult(auth).catch(() => { });
-    F.au.onAuthStateChanged(auth, u => { if (u) start(u); else if (uid) { uid = null; A.fire.user = null; setSt('off', 'Chỉ lưu trên máy này'); } try { window.dispatchEvent(new CustomEvent('le-fire-user', { detail: !!u })); } catch (e) { } });
-  } catch (e) { A.fire.state = 'err'; }
-}, 200);
+    F.au.onAuthStateChanged(auth, u => { curU = u || null; if (u) start(u); else if (uid) { uid = null; A.fire.user = null; setSt('off', 'Chỉ lưu trên máy này'); } try { window.dispatchEvent(new CustomEvent('le-fire-user', { detail: !!u })); } catch (e) { } });
+    booted = true;
+  } catch (e) { A.fire.state = 'err'; F = null; }
+  booting = false;
+}
+setTimeout(fireBoot, 200);
+/* 4.2.2: mở app lúc không có mạng rồi mới có mạng lại → tải Firebase và đồng bộ ngay, không cần mở lại app.
+   Đang đăng nhập mà lần đồng bộ trước lỗi (mất mạng) → đồng bộ lại: gộp bản trên mạng rồi ghi phần học lúc offline lên. */
+let reT = 0;
+const resync = () => { clearTimeout(reT); reT = setTimeout(() => {
+  if (navigator.onLine === false) return;
+  if (!booted) return fireBoot();
+  if (curU && (A.fire.state === 'err' || !unsub)) start(curU);
+  else if (uid) { clearTimeout(wT); write(); }
+}, 1200); };
+addEventListener('online', resync);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (!booted || A.fire.state === 'err')) resync(); });
 })();

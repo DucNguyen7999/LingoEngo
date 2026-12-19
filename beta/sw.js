@@ -1,6 +1,6 @@
 /* Tự học tiếng Anh — chạy offline: lưu sẵn khung ứng dụng + dữ liệu; ảnh lưu dần khi xem. */
 const PFX = 'lingoengo-beta-'; /* kênh BETA */
-const V = PFX + '4.2.2-beta.2-261218.2';
+const V = PFX + '4.2.2-beta.2-261219.1';
 const CORE = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'js/core.js', 'js/ui.js', 'js/v-home.js', 'js/v-kids.js', 'js/v-gen.js', 'js/v-ielts.js', 'js/v-ielts2.js', 'js/v-cam.js', 'js/games.js', 'js/v-play.js', 'js/v-more.js', 'js/v-quest.js', 'js/v-level.js', 'js/v-profile.js', 'js/v-band.js', 'js/v-fest.js', 'js/v-festw.js', 'js/v-install.js', 'js/v-save.js', 'js/fire-config.js', 'js/v-fire.js', 'js/v-tidy.js', 'js/v-rank.js', 'js/v-acct.js', 'js/v-exp.js', 'js/v-event.js', 'js/v-kids2.js', 'js/v-kids3.js', 'js/v-phon.js', 'js/i18n-en.js', 'js/v-i18n.js', 'data/kplus.js', 'data/camx.js', 'data/genx.js', 'data/festw.js',
   'data/core.js', 'data/vocab.js', 'data/cefr.js', 'data/homo.js', 'data/gen.js', 'data/kids.js', 'data/ielts.js', 'data/search.js', 'data/img1.js', 'data/img2.js', 'data/img3.js', 'data/img4.js', 'data/img5.js', 'data/img6.js', 'data/img7.js', 'data/img8.js', 'icons/le4-192.png', 'icons/le4-512.png', 'icons/le4-maskable-512.png', 'icons/le4-apple-180.png', 'icons/le4-16.png', 'icons/le4-32.png', 'icons/le4-48.png', 'icons/le4.svg', 'icons/le4-beta-192.png', 'icons/le4-beta-512.png', 'icons/le4-beta-maskable-512.png', 'icons/le4-beta-apple-180.png',
   'fonts/baloo-2-latin-800-normal.woff2', 'fonts/baloo-2-vietnamese-800-normal.woff2', 'fonts/be-vietnam-pro-latin-400-normal.woff2',
@@ -35,7 +35,7 @@ const LIBS = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js', 'f
 const libGet = req => caches.open(LIB).then(c => c.match(req).then(r => r || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; })));
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
-    const ks = await caches.keys(), first = !ks.some(k => k.startsWith(PFX) && k !== V);
+    const ks = await caches.keys(), first = !ks.some(k => k.startsWith(PFX) && k !== V && !(PFX === 'lingoengo-' && k.startsWith('lingoengo-beta-')));
     const c = await caches.open(V);
     await c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
     await fillRest(c, !first);
@@ -56,9 +56,11 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   if (u.origin !== location.origin) { if (u.href.startsWith(LIBURL)) e.respondWith(libGet(e.request)); return; }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(res => {
+  /* trang beta (/beta/) có service worker riêng: bản chính không lưu hộ, không trả tệp của beta */
+  const SC = new URL('./', location).pathname; if (PFX === 'lingoengo-' && u.pathname.startsWith(SC + 'beta/')) return;
+  e.respondWith(caches.open(V).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request).then(res => {
     /* như HanyuPro: tệp nào đã tải qua mạng thì giữ lại trên máy (trừ sw.js) */
     if (res.ok && res.type === 'basic' && !u.pathname.endsWith('/sw.js')) { const cp = res.clone(); caches.open(V).then(c => c.put(u.pathname.startsWith(new URL('./', location).pathname) ? new URL(u.pathname, location).href : e.request, cp)); }
     return res;
-  }).catch(() => e.request.mode === 'navigate' || /\.html$|\/$/.test(u.pathname) ? caches.match('index.html') : Response.error())));
+  }).catch(() => e.request.mode === 'navigate' || /\.html$|\/$/.test(u.pathname) ? caches.open(V).then(c => c.match('index.html')) : Response.error())));
 });
